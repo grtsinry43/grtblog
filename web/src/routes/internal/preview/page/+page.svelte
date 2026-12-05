@@ -4,6 +4,7 @@
 	import PageDetail from '$lib/features/page/components/PageDetail.svelte';
 	import type { PageDetail as PageDetailModel, TOCNode } from '$lib/features/page/types';
 	import { windowMessage } from '$lib/shared/actions/window-message';
+	import type { ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewPagePayload = {
 		id?: number;
@@ -20,12 +21,18 @@
 		metrics?: PageDetailModel['metrics'];
 		createdAt?: string;
 		updatedAt?: string;
+		devExtensions?: ExtensionResolvedRef[];
+		devReloadNonce?: number;
 	};
 
 	let pageModel = $state<PageDetailModel | null>(null);
+	let devExtensions = $state<ExtensionResolvedRef[]>([]);
+	let devReloadNonce = $state(0);
 
 	const applyPayload = (payload: PreviewPagePayload) => {
 		const nowIso = new Date().toISOString();
+		devExtensions = Array.isArray(payload.devExtensions) ? payload.devExtensions : [];
+		devReloadNonce = typeof payload.devReloadNonce === 'number' ? payload.devReloadNonce : 0;
 		pageModel = {
 			id: payload.id ?? 0,
 			title: payload.title ?? '未命名页面',
@@ -61,7 +68,7 @@
 
 <div class="min-h-screen" use:windowMessage={{ handler: handleMessage }}>
 	{#if pageModel}
-		<PageDetail page={pageModel} />
+		<PageDetail page={pageModel} preview {devExtensions} {devReloadNonce} />
 	{:else}
 		<div class="flex min-h-screen items-center justify-center text-sm text-ink-400">
 			等待预览数据...

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  NAlert,
   NButton,
   NCard,
   NForm,
@@ -8,6 +9,7 @@ import {
   NModal,
   NSpace,
   NSwitch,
+  NTag,
   useThemeVars,
   useMessage,
 } from 'naive-ui'
@@ -31,6 +33,7 @@ import {
   type CompletionPace,
   type RealtimeAIStatus,
 } from '@/composables/markdown-editor/use-realtime-ai'
+import { useInstalledExtensionsQuery } from '@/features/extensions/composables/use-extensions-query'
 import { uploadFile } from '@/services/uploads'
 import { cah } from '@/utils/chromaHelper'
 
@@ -94,10 +97,13 @@ const editorStyle = computed(() => ({
   '--cm-syntax-punctuation': themeVars.value.textColor3,
 }))
 
+const { extensions: installedExtensions } = useInstalledExtensionsQuery()
+
 // 1. 初始化 CodeMirror
 const { view, onViewUpdate } = useCodeMirror(editorRef, {
   initialDoc: props.modelValue,
   onChange: (val) => emit('update:modelValue', val),
+  getExtensions: () => installedExtensions.value,
   // 点击图标时，触发 inserter
   onComponentEdit: (payload) => inserter.open(payload),
   onUploadImage: async (file) => {
@@ -113,7 +119,9 @@ const { view, onViewUpdate } = useCodeMirror(editorRef, {
 })
 
 // 2. 挂载组件插入逻辑
-const inserter = useComponentInserter(view)
+const inserter = useComponentInserter(view, {
+  getExtensions: () => installedExtensions.value,
+})
 
 // 3. 挂载浮动菜单逻辑
 const { isVisible, menuPos, activeFormats, selectedText, executeCommand, formatPangu } =
@@ -301,6 +309,75 @@ defineExpose({
         :title="inserter.componentMeta.value?.label ?? '组件参数'"
         size="small"
       >
+        <div
+          v-if="inserter.extensionContext.value"
+          class="mb-3 space-y-2"
+        >
+          <div class="flex flex-wrap items-center gap-1.5">
+            <NTag
+              v-if="inserter.extensionContext.value.extId"
+              size="small"
+              bordered
+            >
+              <span class="font-mono text-xs">{{ inserter.extensionContext.value.extId }}</span>
+            </NTag>
+            <NTag
+              v-if="inserter.extensionContext.value.extension"
+              size="small"
+              type="info"
+              :bordered="false"
+            >
+              v{{ inserter.extensionContext.value.extension.version }}
+            </NTag>
+            <NTag
+              v-if="inserter.extensionContext.value.extension"
+              size="small"
+              :type="
+                inserter.extensionContext.value.extension.isolation === 'light'
+                  ? 'warning'
+                  : 'default'
+              "
+              :bordered="false"
+            >
+              {{
+                inserter.extensionContext.value.extension.isolation === 'light'
+                  ? 'Light DOM'
+                  : 'Shadow DOM'
+              }}
+            </NTag>
+            <NTag
+              size="small"
+              :type="
+                inserter.extensionContext.value.status === 'enabled'
+                  ? 'success'
+                  : inserter.extensionContext.value.status === 'disabled'
+                    ? 'warning'
+                    : 'error'
+              "
+              :bordered="false"
+            >
+              {{
+                inserter.extensionContext.value.status === 'enabled'
+                  ? '已启用'
+                  : inserter.extensionContext.value.status === 'disabled'
+                    ? '已停用'
+                    : '未安装'
+              }}
+            </NTag>
+          </div>
+          <NAlert
+            v-if="inserter.extensionContext.value.status !== 'enabled'"
+            :type="inserter.extensionContext.value.status === 'disabled' ? 'warning' : 'error'"
+            :bordered="false"
+          >
+            {{
+              inserter.extensionContext.value.status === 'disabled'
+                ? '该扩展当前已停用，前台渲染会降级展示占位卡片；仍可安全编辑已有参数与正文。'
+                : '未在扩展管理中找到该 use ID，前台将展示降级占位；仍可保留并编辑现有参数。'
+            }}
+          </NAlert>
+        </div>
+
         <NForm
           label-placement="left"
           label-width="110px"
@@ -319,7 +396,19 @@ defineExpose({
               v-else
               :value="inserter.state.attrs[attr.key] ?? attr.defaultValue ?? ''"
               :placeholder="attr.placeholder"
+              :input-props="attr.inputType === 'number' ? { inputmode: 'decimal' } : undefined"
               @update:value="(val) => inserter.updateAttr(attr.key, val)"
+            />
+          </NFormItem>
+          <NFormItem
+            v-for="extraKey in inserter.extensionContext.value?.extraAttrKeys ?? []"
+            :key="extraKey"
+            :label="extraKey"
+          >
+            <NInput
+              :value="inserter.state.attrs[extraKey] ?? ''"
+              placeholder="额外自定义属性"
+              @update:value="(val) => inserter.updateAttr(extraKey, val)"
             />
           </NFormItem>
           <NFormItem

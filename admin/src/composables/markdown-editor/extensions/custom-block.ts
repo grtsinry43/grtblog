@@ -18,6 +18,10 @@ const blockLineEnd = Decoration.line({ class: 'cm-custom-block cm-custom-block-e
 const labelMark = Decoration.mark({ class: 'cm-custom-block-label' })
 const VALID_COMPONENTS = markdownComponentNames
 
+function isSupportedComponent(name: string): boolean {
+  return name === 'ext' || VALID_COMPONENTS.has(name)
+}
+
 // 2. 构建逻辑：使用行扫描代替全文正则
 function buildDecorations(view: EditorView): DecorationSet {
   const decorations: { from: number; to: number; value: Decoration }[] = []
@@ -38,7 +42,7 @@ function buildDecorations(view: EditorView): DecorationSet {
       const content = line.text.trim().slice(3).trim()
       const { name: componentName } = parseComponentInfo(content)
 
-      if (VALID_COMPONENTS.has(componentName)) {
+      if (isSupportedComponent(componentName)) {
         // 这是一个合法的开始标记
         if (!inBlock) {
           inBlock = true

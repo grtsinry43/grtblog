@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/grtsinry43/grtblog-v2/server/internal/app/extension"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/federation"
 
 	"github.com/yuin/goldmark"
@@ -28,6 +29,7 @@ type edit struct {
 // CleanMarkdown keeps Markdown source and code verbatim while removing our
 // presentation-only container syntax and resolving relative media/link URLs.
 func CleanMarkdown(source, canonical string) string {
+	source = extension.DegradeExtBlocks(source, canonical, nil)
 	raw := []byte(source)
 	doc := markdownParser.Parser().Parse(text.NewReader(raw))
 	var code [][2]int

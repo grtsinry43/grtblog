@@ -132,17 +132,17 @@ type MomentMetrics struct {
 func (MomentMetrics) TableName() string { return "moment_metrics" }
 
 type Page struct {
-	ID          int64          `gorm:"column:id;primaryKey"`
-	Title       string         `gorm:"column:title;size:255;not null"`
-	Description string         `gorm:"column:description;size:255"`
-	AISummary   string         `gorm:"column:ai_summary;type:text"`
-	ShortURL    string         `gorm:"column:short_url;size:255;not null"`
-	IsEnabled   bool           `gorm:"column:is_enabled"`
-	IsBuiltin   bool           `gorm:"column:is_builtin"`
-	TOC         []byte         `gorm:"column:toc;type:jsonb;not null"`
-	Content     string         `gorm:"column:content;type:text;not null"`
-	ContentHash string         `gorm:"column:content_hash;size:32;not null"`
-	CommentID   *int64         `gorm:"column:comment_id"`
+	ID               int64          `gorm:"column:id;primaryKey"`
+	Title            string         `gorm:"column:title;size:255;not null"`
+	Description      string         `gorm:"column:description;size:255"`
+	AISummary        string         `gorm:"column:ai_summary;type:text"`
+	ShortURL         string         `gorm:"column:short_url;size:255;not null"`
+	IsEnabled        bool           `gorm:"column:is_enabled"`
+	IsBuiltin        bool           `gorm:"column:is_builtin"`
+	TOC              []byte         `gorm:"column:toc;type:jsonb;not null"`
+	Content          string         `gorm:"column:content;type:text;not null"`
+	ContentHash      string         `gorm:"column:content_hash;size:32;not null"`
+	CommentID        *int64         `gorm:"column:comment_id"`
 	ExtInfo          []byte         `gorm:"column:ext_info;type:jsonb"`
 	ContentUpdatedAt time.Time      `gorm:"column:content_updated_at"`
 	CreatedAt        time.Time      `gorm:"column:created_at;autoCreateTime"`

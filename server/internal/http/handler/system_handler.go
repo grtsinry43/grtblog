@@ -57,19 +57,19 @@ func NewSystemHandler(appCfg config.AppConfig, db *gorm.DB, redisClient *redis.C
 }
 
 type SystemStatus struct {
-	App          AppInfo           `json:"app"`
-	CPU          CPUInfo           `json:"cpu"`
-	Memory       MemoryInfo        `json:"memory"`
-	Disk         DiskInfo          `json:"disk"`
-	Storage      StorageInfo       `json:"storage"`
-	Database     DatabaseStatus    `json:"database"`
-	Redis        RedisStatus       `json:"redis"`
-	Platform     PlatformInfo      `json:"platform"`
-	Components   []ComponentHealth `json:"components"`
-	Update       SystemUpdateInfo  `json:"update"`
-	HealthState  uint8             `json:"healthState"`
-	HealthMode   string            `json:"healthMode"`
-	Maintenance  bool              `json:"maintenance"`
+	App         AppInfo           `json:"app"`
+	CPU         CPUInfo           `json:"cpu"`
+	Memory      MemoryInfo        `json:"memory"`
+	Disk        DiskInfo          `json:"disk"`
+	Storage     StorageInfo       `json:"storage"`
+	Database    DatabaseStatus    `json:"database"`
+	Redis       RedisStatus       `json:"redis"`
+	Platform    PlatformInfo      `json:"platform"`
+	Components  []ComponentHealth `json:"components"`
+	Update      SystemUpdateInfo  `json:"update"`
+	HealthState uint8             `json:"healthState"`
+	HealthMode  string            `json:"healthMode"`
+	Maintenance bool              `json:"maintenance"`
 }
 
 type AppInfo struct {

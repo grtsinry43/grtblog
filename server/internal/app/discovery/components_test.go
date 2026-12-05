@@ -16,6 +16,7 @@ func TestExportCustomComponents(t *testing.T) {
 		{"blockquote", "> ::: year-card{slug=2023}\n> 正文\n> :::", "> > 年度总结（引用：2023）\n> 正文\n> "},
 		{"mention", "感谢 <@starnighter@example.com> 的帮助。", "感谢 @starnighter@example.com 的帮助。"},
 		{"expanded mention", `<fed-mention user="a" instance="example.com" status="pending">@a@example.com</fed-mention>`, "@a@example.com"},
+		{"ext block", "::: ext use=\"grtblog-demo/svelte-counter\" label=\"计数器\"\n{\"initial\":1}\n:::", "> [交互组件：计数器]（[前往原文查看](<https://blog.example/posts/current/>)）"},
 		{"more unchanged", "正文\n<!--more-->\n后续", "正文\n<!--more-->\n后续"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

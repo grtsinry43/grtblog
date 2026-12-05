@@ -9,6 +9,7 @@
 	} from '$lib/features/moment/types';
 	import { windowMessage } from '$lib/shared/actions/window-message';
 	import { momentDetailCtx } from '$lib/features/moment/context';
+	import type { ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewMomentPayload = {
 		id?: number;
@@ -34,6 +35,8 @@
 		createdAt?: string;
 		updatedAt?: string;
 		authorId?: number;
+		devExtensions?: ExtensionResolvedRef[];
+		devReloadNonce?: number;
 	};
 
 	momentDetailCtx.mountModelData(() => null);
@@ -41,9 +44,13 @@
 	const momentStore = momentDetailCtx.selectModelData((d) => d);
 
 	let hasPayload = $state(false);
+	let devExtensions = $state<ExtensionResolvedRef[]>([]);
+	let devReloadNonce = $state(0);
 
 	const applyPayload = (payload: PreviewMomentPayload) => {
 		const nowIso = new Date().toISOString();
+		devExtensions = Array.isArray(payload.devExtensions) ? payload.devExtensions : [];
+		devReloadNonce = typeof payload.devReloadNonce === 'number' ? payload.devReloadNonce : 0;
 		updateModelData(() => ({
 			id: payload.id ?? 0,
 			title: payload.title ?? '未命名',
@@ -90,7 +97,7 @@
 
 <div class="min-h-screen" use:windowMessage={{ handler: handleMessage }}>
 	{#if hasPayload && $momentStore}
-		<MomentDetail moment={$momentStore} />
+		<MomentDetail moment={$momentStore} preview {devExtensions} {devReloadNonce} />
 	{:else}
 		<div class="flex min-h-screen items-center justify-center text-sm text-ink-400">
 			等待预览数据...

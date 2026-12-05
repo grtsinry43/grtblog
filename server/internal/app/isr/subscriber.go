@@ -357,3 +357,23 @@ func RegisterTagContentCacheSubscribers(bus appEvent.Bus, redisClient *redis.Cli
 	bus.Subscribe(moment.MomentUnpublished{}.Name(), invalidate)
 	bus.Subscribe(moment.MomentDeleted{}.Name(), invalidate)
 }
+
+// RegisterExtensionSubscribers invalidates pages depending on an extension whenever it changes.
+func RegisterExtensionSubscribers(bus appEvent.Bus, service *Service) {
+	if bus == nil || service == nil {
+		return
+	}
+
+	bus.Subscribe("extension.updated", handlerFunc(func(ctx context.Context, event appEvent.Event) error {
+		generic, ok := event.(appEvent.Generic)
+		if !ok {
+			return nil
+		}
+		extID, _ := generic.Payload["ExtID"].(string)
+		extID = strings.TrimSpace(extID)
+		if extID == "" {
+			return nil
+		}
+		return service.Invalidate(ctx, []string{"ext:" + extID}, nil)
+	}))
+}

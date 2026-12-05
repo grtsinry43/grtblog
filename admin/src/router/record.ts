@@ -517,19 +517,41 @@ export const routeRecordRaw: MenuMixedOptions[] = [
     path: 'plugins',
     name: 'pluginManagement',
     icon: 'iconify ph--puzzle-piece',
-    label: '插件与云函数',
+    label: '扩展管理',
     redirect: 'plugins/list',
     children: [
       {
         path: 'list',
         name: 'pluginList',
-        label: '插件与云函数',
+        label: '已安装扩展',
         icon: 'iconify ph--puzzle-piece',
         meta: {
           componentName: 'PluginList',
           showTab: true,
         },
         component: 'plugins/index',
+      },
+      {
+        path: 'market',
+        name: 'pluginMarket',
+        label: '扩展市场',
+        icon: 'iconify ph--storefront',
+        meta: {
+          componentName: 'PluginMarket',
+          showTab: true,
+        },
+        component: 'plugins/market',
+      },
+      {
+        path: 'dev',
+        name: 'pluginDev',
+        label: '扩展开发',
+        icon: 'iconify ph--code-block',
+        meta: {
+          componentName: 'PluginDev',
+          showTab: true,
+        },
+        component: 'plugins/dev',
       },
     ],
   },

@@ -20,6 +20,7 @@ import (
 	appcomment "github.com/grtsinry43/grtblog-v2/server/internal/app/comment"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/email"
 	appEvent "github.com/grtsinry43/grtblog-v2/server/internal/app/event"
+	appext "github.com/grtsinry43/grtblog-v2/server/internal/app/extension"
 	appfed "github.com/grtsinry43/grtblog-v2/server/internal/app/federation"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/friendlink"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/health"
@@ -66,6 +67,7 @@ type Dependencies struct {
 	FederationHTTPClient *http.Client
 	Backup               *backupapp.Service
 	MediaGate            *mediaapp.MutationGate
+	Extension            *appext.Service
 }
 
 // Register wires up all HTTP endpoints with middlewares.
@@ -230,6 +232,9 @@ func Register(app *fiber.App, deps Dependencies) {
 	registerEmailPublicRoutes(v2, deps, sysCfgSvc)
 	registerAuthRoutes(v2, deps, sysCfgSvc)
 	deps.EventBus = eventBus
+	if deps.Extension == nil {
+		deps.Extension = registerExtensionRoutes(app, v2, deps, eventBus, isrSvc)
+	}
 	registerWSRoutes(v2, wsManager, deps)
 	registerArticlePublicRoutes(v2, deps)
 	registerMomentPublicRoutes(v2, deps)

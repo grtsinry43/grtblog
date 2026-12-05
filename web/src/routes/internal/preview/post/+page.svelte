@@ -6,6 +6,7 @@
 	import type { PostDetail as PostDetailModel, TOCNode, Tag } from '$lib/features/post/types';
 	import { windowMessage } from '$lib/shared/actions/window-message';
 	import { postDetailCtx } from '$lib/features/post/context';
+	import type { ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewPostPayload = {
 		id?: number;
@@ -29,15 +30,21 @@
 		createdAt?: string;
 		updatedAt?: string;
 		authorId?: number;
+		devExtensions?: ExtensionResolvedRef[];
+		devReloadNonce?: number;
 	};
 
 	postDetailCtx.mountModelData(() => null);
 	const { updateModelData } = postDetailCtx.useModelActions();
 
 	let hasPayload = $state(false);
+	let devExtensions = $state<ExtensionResolvedRef[]>([]);
+	let devReloadNonce = $state(0);
 
 	const applyPayload = (payload: PreviewPostPayload) => {
 		const nowIso = new Date().toISOString();
+		devExtensions = Array.isArray(payload.devExtensions) ? payload.devExtensions : [];
+		devReloadNonce = typeof payload.devReloadNonce === 'number' ? payload.devReloadNonce : 0;
 		updateModelData(() => ({
 			id: payload.id ?? 0,
 			title: payload.title ?? '未命名',
@@ -82,7 +89,7 @@
 
 <div class="min-h-screen" use:windowMessage={{ handler: handleMessage }}>
 	{#if hasPayload}
-		<PostDetail />
+		<PostDetail preview {devExtensions} {devReloadNonce} />
 	{:else}
 		<div class="flex min-h-screen items-center justify-center text-sm text-ink-400">
 			等待预览数据...

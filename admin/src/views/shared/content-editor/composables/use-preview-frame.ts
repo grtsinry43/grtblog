@@ -1,5 +1,6 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
+import { useExtensionDevOverrides } from '@/features/extensions/composables/use-extension-dev-overrides'
 import { listWebsiteInfo } from '@/services/website-info'
 
 import type { MessageApi } from 'naive-ui'
@@ -16,12 +17,15 @@ function normalizePublicUrl(value: string) {
   return value.trim().replace(/\/+$/, '')
 }
 
-export function usePreviewFrame<TPayload>(options: UsePreviewFrameOptions<TPayload>) {
+export function usePreviewFrame<TPayload extends Record<string, unknown>>(
+  options: UsePreviewFrameOptions<TPayload>,
+) {
   const showPreview = ref(false)
   const previewMode = ref<'markdown' | 'page'>('markdown')
   const previewFrameRef = ref<HTMLIFrameElement | null>(null)
   const previewReady = ref(false)
   const publicUrl = ref('')
+  const { overrides, devReloadNonce, getActiveDevOverrideRefs } = useExtensionDevOverrides()
 
   const previewUrl = computed(() => {
     const base = normalizePublicUrl(publicUrl.value)
@@ -58,8 +62,16 @@ export function usePreviewFrame<TPayload>(options: UsePreviewFrameOptions<TPaylo
     const frame = previewFrameRef.value
     if (!frame?.contentWindow) return
 
+    const devExtensions = getActiveDevOverrideRefs()
     frame.contentWindow.postMessage(
-      { type: options.postType, payload: options.buildPayload() },
+      {
+        type: options.postType,
+        payload: {
+          ...options.buildPayload(),
+          devExtensions,
+          devReloadNonce: devReloadNonce.value,
+        },
+      },
       previewOrigin.value,
     )
   }
@@ -103,6 +115,14 @@ export function usePreviewFrame<TPayload>(options: UsePreviewFrameOptions<TPaylo
       previewTimer = null
     }
   }
+
+  watch(
+    [overrides, devReloadNonce],
+    () => {
+      schedulePreviewPayload()
+    },
+    { deep: true },
+  )
 
   return {
     showPreview,

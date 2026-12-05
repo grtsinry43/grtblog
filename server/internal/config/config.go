@@ -17,6 +17,7 @@ type Config struct {
 	GeoIP     GeoIPConfig
 	Backup    BackupConfig
 	Export    ExportConfig
+	Extension ExtensionConfig
 }
 
 // AppConfig contains Fiber specific settings.
@@ -97,6 +98,14 @@ type ExportConfig struct {
 	MaxExternalBytes int64
 }
 
+// ExtensionConfig controls Git-based extension fetching and content-addressed asset storage.
+type ExtensionConfig struct {
+	RootDir      string
+	SecretKey    string
+	CloneTimeout time.Duration
+	MaxRepoBytes int64
+}
+
 // Load builds a Config struct with sane defaults overridden by environment variables.
 func Load() Config {
 	return Config{
@@ -168,6 +177,12 @@ func Load() Config {
 			ExternalWorkers:  int(getEnvAsInt64("EXPORT_EXTERNAL_WORKERS", 4)),
 			ExternalTimeout:  getEnvAsDuration("EXPORT_EXTERNAL_TIMEOUT", 15*time.Second),
 			MaxExternalBytes: getEnvAsInt64("EXPORT_MAX_EXTERNAL_BYTES", 25<<20),
+		},
+		Extension: ExtensionConfig{
+			RootDir:      getEnv("EXTENSION_ROOT_DIR", "storage/extensions"),
+			SecretKey:    getEnv("EXTENSION_SECRET_KEY", getEnv("AUTH_SECRET", "change-me")),
+			CloneTimeout: getEnvAsDuration("EXTENSION_CLONE_TIMEOUT", 60*time.Second),
+			MaxRepoBytes: getEnvAsInt64("EXTENSION_MAX_REPO_BYTES", 50<<20),
 		},
 	}
 }

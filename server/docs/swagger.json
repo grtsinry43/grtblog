@@ -1656,6 +1656,451 @@
                 }
             }
         },
+        "/admin/extension-sources": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "获取扩展 Git 源列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/contract.ExtensionSourceResp"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "添加扩展 Git 源",
+                "parameters": [
+                    {
+                        "description": "Git 源参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.CreateExtensionSourceReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionSourceResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/extension-sources/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "更新扩展 Git 源",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "源 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "更新参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.UpdateExtensionSourceReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionSourceResp"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "删除扩展 Git 源",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "源 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {}
+                    }
+                }
+            }
+        },
+        "/admin/extension-sources/{id}/sync": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "同步并预览 Git 源中的扩展及变更对比",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "源 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionSyncResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/extensions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "获取已安装扩展列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/contract.ExtensionResp"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/extensions/catalog": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "读取所有扩展源的缓存目录并合并安装状态",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionCatalogResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/extensions/check-updates": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "按 TTL 或强制刷新检查所有扩展源更新",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "description": "是否忽略 30 分钟缓存强制检查全部源",
+                        "name": "force",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionCatalogResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/extensions/install": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "从已同步的 Git 源安装扩展",
+                "parameters": [
+                    {
+                        "description": "安装参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.InstallExtensionReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/extensions/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "卸载扩展并清理本地产物",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "扩展 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {}
+                    }
+                }
+            }
+        },
+        "/admin/extensions/{id}/enabled": {
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "启用或停用扩展",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "扩展 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "启停状态",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.ToggleExtensionEnabledReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/extensions/{id}/rollback": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "回滚扩展到上一版本",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "扩展 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/extensions/{id}/upgrade": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "手动升级已安装扩展到指定 Commit",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "扩展 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "升级参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.UpgradeExtensionReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionResp"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/federation/authors/search": {
             "get": {
                 "security": [
@@ -7101,6 +7546,37 @@
                 }
             }
         },
+        "/public/extensions/resolve": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "批量解析公开可用扩展的不可变资源映射",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "逗号分隔的扩展 ID（如 ns/a,ns/b）",
+                        "name": "ids",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/contract.ExtensionRefResp"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/public/friend-links": {
             "get": {
                 "produces": [
@@ -7186,6 +7662,34 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/contract.FriendTimelineListResp"
+                        }
+                    }
+                }
+            }
+        },
+        "/public/game-lookup": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "OwnerStatus"
+                ],
+                "summary": "按名称查询游戏元数据（Steam 兜底源）",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "游戏名称",
+                        "name": "name",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.GenericMessageEnvelope"
                         }
                     }
                 }
@@ -8274,6 +8778,9 @@
                 "friendLinkApplications": {
                     "type": "integer"
                 },
+                "pendingComments": {
+                    "type": "integer"
+                },
                 "unviewedComments": {
                     "type": "integer"
                 }
@@ -9002,6 +9509,12 @@
                 },
                 "extInfo": {
                     "type": "object"
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.ExtensionRefResp"
+                    }
                 },
                 "fediverseObjectUrl": {
                     "type": "string"
@@ -9854,6 +10367,23 @@
                 }
             }
         },
+        "contract.CreateExtensionSourceReq": {
+            "type": "object",
+            "properties": {
+                "authToken": {
+                    "type": "string"
+                },
+                "gitUrl": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "ref": {
+                    "type": "string"
+                }
+            }
+        },
         "contract.CreateMomentReq": {
             "type": "object",
             "required": [
@@ -10357,6 +10887,344 @@
                 },
                 "msg": {
                     "type": "string"
+                }
+            }
+        },
+        "contract.ExtensionCatalogItemResp": {
+            "type": "object",
+            "properties": {
+                "addedFiles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "changedFiles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "commitSha": {
+                    "type": "string"
+                },
+                "conflictWithOtherSource": {
+                    "type": "boolean"
+                },
+                "extId": {
+                    "type": "string"
+                },
+                "filesDigest": {
+                    "type": "string"
+                },
+                "hasUpdate": {
+                    "type": "boolean"
+                },
+                "installed": {
+                    "type": "boolean"
+                },
+                "installedCommitSha": {
+                    "type": "string"
+                },
+                "installedDigest": {
+                    "type": "string"
+                },
+                "installedId": {
+                    "type": "integer"
+                },
+                "installedVersion": {
+                    "type": "string"
+                },
+                "lockfile": {
+                    "type": "object"
+                },
+                "manifest": {
+                    "type": "object"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "namespace": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "removedFiles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "sourceId": {
+                    "type": "integer"
+                },
+                "sourceName": {
+                    "type": "string"
+                },
+                "valid": {
+                    "type": "boolean"
+                },
+                "validationErrors": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "contract.ExtensionCatalogResp": {
+            "type": "object",
+            "properties": {
+                "checkedSources": {
+                    "type": "integer"
+                },
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.ExtensionCatalogItemResp"
+                    }
+                },
+                "sources": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.ExtensionSourceResp"
+                    }
+                },
+                "updatableCount": {
+                    "type": "integer"
+                }
+            }
+        },
+        "contract.ExtensionRefResp": {
+            "type": "object",
+            "properties": {
+                "assetBase": {
+                    "type": "string"
+                },
+                "digest": {
+                    "type": "string"
+                },
+                "entry": {
+                    "type": "string"
+                },
+                "fallbackText": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isolation": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "reserveHeight": {
+                    "type": "string"
+                },
+                "style": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.ExtensionResp": {
+            "type": "object",
+            "properties": {
+                "assetBase": {
+                    "type": "string"
+                },
+                "commitSha": {
+                    "type": "string"
+                },
+                "enabled": {
+                    "type": "boolean"
+                },
+                "extId": {
+                    "type": "string"
+                },
+                "filesDigest": {
+                    "type": "string"
+                },
+                "hasPreviousVersion": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "installedAt": {
+                    "type": "string"
+                },
+                "isolation": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "lockfile": {
+                    "type": "object"
+                },
+                "manifest": {
+                    "type": "object"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "namespace": {
+                    "type": "string"
+                },
+                "previousCommitSha": {
+                    "type": "string"
+                },
+                "previousFilesDigest": {
+                    "type": "string"
+                },
+                "previousVersion": {
+                    "type": "string"
+                },
+                "sourceId": {
+                    "type": "integer"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.ExtensionSourceResp": {
+            "type": "object",
+            "properties": {
+                "cachedCount": {
+                    "type": "integer"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "gitUrl": {
+                    "type": "string"
+                },
+                "hasAuthToken": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "lastCommitSha": {
+                    "type": "string"
+                },
+                "lastError": {
+                    "type": "string"
+                },
+                "lastSyncedAt": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "namespace": {
+                    "type": "string"
+                },
+                "ref": {
+                    "type": "string"
+                },
+                "updatableCount": {
+                    "type": "integer"
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.ExtensionSyncItemResp": {
+            "type": "object",
+            "properties": {
+                "addedFiles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "changedFiles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "conflictWithOtherSource": {
+                    "type": "boolean"
+                },
+                "extId": {
+                    "type": "string"
+                },
+                "filesDigest": {
+                    "type": "string"
+                },
+                "hasUpdate": {
+                    "type": "boolean"
+                },
+                "installed": {
+                    "type": "boolean"
+                },
+                "installedCommitSha": {
+                    "type": "string"
+                },
+                "installedDigest": {
+                    "type": "string"
+                },
+                "installedId": {
+                    "type": "integer"
+                },
+                "installedVersion": {
+                    "type": "string"
+                },
+                "manifest": {
+                    "type": "object"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "removedFiles": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "valid": {
+                    "type": "boolean"
+                },
+                "validationErrors": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "contract.ExtensionSyncResp": {
+            "type": "object",
+            "properties": {
+                "commitSha": {
+                    "type": "string"
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.ExtensionSyncItemResp"
+                    }
+                },
+                "namespace": {
+                    "type": "string"
+                },
+                "source": {
+                    "$ref": "#/definitions/contract.ExtensionSourceResp"
                 }
             }
         },
@@ -11871,6 +12739,20 @@
                 }
             }
         },
+        "contract.InstallExtensionReq": {
+            "type": "object",
+            "properties": {
+                "commitSha": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "sourceId": {
+                    "type": "integer"
+                }
+            }
+        },
         "contract.ListThinkingResp": {
             "type": "object",
             "properties": {
@@ -11941,6 +12823,9 @@
                     }
                 },
                 "isViewed": {
+                    "type": "boolean"
+                },
+                "markAll": {
                     "type": "boolean"
                 }
             }
@@ -12100,6 +12985,12 @@
                 },
                 "extInfo": {
                     "type": "object"
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.ExtensionRefResp"
+                    }
                 },
                 "id": {
                     "type": "integer"
@@ -12376,6 +13267,12 @@
                 },
                 "extInfo": {
                     "type": "object"
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.ExtensionRefResp"
+                    }
                 },
                 "id": {
                     "type": "integer"
@@ -13132,6 +14029,14 @@
                 }
             }
         },
+        "contract.ToggleExtensionEnabledReq": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                }
+            }
+        },
         "contract.TrackLikeReq": {
             "type": "object",
             "properties": {
@@ -13341,6 +14246,26 @@
                 }
             }
         },
+        "contract.UpdateExtensionSourceReq": {
+            "type": "object",
+            "properties": {
+                "authToken": {
+                    "type": "string"
+                },
+                "clearAuthToken": {
+                    "type": "boolean"
+                },
+                "gitUrl": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "ref": {
+                    "type": "string"
+                }
+            }
+        },
         "contract.UpdateMomentReq": {
             "type": "object",
             "required": [
@@ -13502,6 +14427,14 @@
                 "url": {
                     "type": "string",
                     "maxLength": 512
+                }
+            }
+        },
+        "contract.UpgradeExtensionReq": {
+            "type": "object",
+            "properties": {
+                "commitSha": {
+                    "type": "string"
                 }
             }
         },

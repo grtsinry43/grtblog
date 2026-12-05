@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { getPageDetail } from '$lib/features/page/api';
 import { trackISRDeps } from '$lib/server/isr-deps';
+import { collectExtensionISRDeps } from '$lib/shared/extensions/isr';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -9,7 +10,11 @@ export const load: PageServerLoad = async (event) => {
 	if (!page || !page.isEnabled) {
 		error(404, 'Page not found');
 	}
-	trackISRDeps(event, `page:detail:${page.id}`);
+	trackISRDeps(
+		event,
+		`page:detail:${page.id}`,
+		...collectExtensionISRDeps(page.content, page.extensions)
+	);
 
 	return { page };
 };

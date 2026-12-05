@@ -4,11 +4,20 @@ import {
   getMarkdownComponent,
   serializeComponentAttributes,
 } from '@/composables/markdown/shared/components'
+import { resolveExtensionBlockContext } from '@/features/extensions/model/editor-adapter'
 
 import type { ComponentEditPayload } from '@/composables/markdown-editor/extensions/component-editor'
+import type { ExtensionRecord } from '@/features/extensions/model/types'
 import type { EditorView } from 'codemirror'
 
-export function useComponentInserter(view: Ref<EditorView | undefined>) {
+interface UseComponentInserterOptions {
+  getExtensions?: () => readonly ExtensionRecord[]
+}
+
+export function useComponentInserter(
+  view: Ref<EditorView | undefined>,
+  options: UseComponentInserterOptions = {},
+) {
   const state = reactive({
     show: false,
     name: '',
@@ -21,7 +30,18 @@ export function useComponentInserter(view: Ref<EditorView | undefined>) {
   })
 
   const touchedKeys = new Set<string>()
-  const componentMeta = computed(() => getMarkdownComponent(state.name))
+  const extensionContext = computed(() =>
+    state.name === 'ext'
+      ? resolveExtensionBlockContext(
+          state.attrs.use ?? '',
+          options.getExtensions?.() ?? [],
+          state.attrs,
+        )
+      : null,
+  )
+  const componentMeta = computed(() =>
+    extensionContext.value ? extensionContext.value.meta : getMarkdownComponent(state.name),
+  )
 
   const open = (payload: ComponentEditPayload) => {
     state.name = payload.name
@@ -40,9 +60,13 @@ export function useComponentInserter(view: Ref<EditorView | undefined>) {
     const definedKeys = meta?.attrs?.map((attr) => attr.key) ?? []
     const extraKeys = Object.keys(state.attrs).filter((key) => !definedKeys.includes(key))
 
-    const keys = [...definedKeys, ...extraKeys].filter(
+    let keys = [...definedKeys, ...extraKeys].filter(
       (key) => key in state.attrs || touchedKeys.has(key),
     )
+
+    if (state.name === 'ext' && keys.includes('use')) {
+      keys = ['use', ...keys.filter((key) => key !== 'use')]
+    }
 
     const attrsByKey = Object.fromEntries(keys.map((key) => [key, state.attrs[key] ?? '']))
     const attrsString = serializeComponentAttributes(attrsByKey, keys)
@@ -87,6 +111,7 @@ export function useComponentInserter(view: Ref<EditorView | undefined>) {
 
   return {
     state,
+    extensionContext,
     componentMeta,
     open,
     updateAttr,

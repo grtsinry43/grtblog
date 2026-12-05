@@ -2,6 +2,7 @@ package rss
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -288,5 +289,41 @@ func TestBuildIncludesItemCoverImage(t *testing.T) {
 	}
 	if momentImage != "https://cdn.example.com/m1.png" {
 		t.Fatalf("unexpected moment image url: %q", momentImage)
+	}
+}
+
+func TestBuildDegradesExtBlocks(t *testing.T) {
+	now := time.Date(2026, 2, 6, 12, 0, 0, 0, time.UTC)
+	svc := NewService(
+		&fakeContentRepo{
+			articles: []*content.Article{{
+				ID:        1,
+				Title:     "Ext Post",
+				ShortURL:  "ext-post",
+				Content:   "Before\n\n::: ext use=\"grtblog-demo/svelte-counter\" label=\"互动计数器\"\n{\"secret\":true}\n:::\n\nAfter",
+				CreatedAt: now,
+			}},
+		},
+		nil,
+		newTestSysCfg(map[string]string{
+			"website_name": "My Site",
+			"public_url":   "https://example.com",
+		}),
+		nil,
+	)
+
+	feed, err := svc.Build(context.Background(), "http://localhost:8080", 10)
+	if err != nil {
+		t.Fatalf("Build returned error: %v", err)
+	}
+	if len(feed.Items) != 1 {
+		t.Fatalf("expected 1 item, got %d", len(feed.Items))
+	}
+	desc := feed.Items[0].Description
+	if strings.Contains(desc, `{"secret":true}`) || strings.Contains(desc, "::: ext") {
+		t.Fatalf("expected raw ext block stripped from RSS description, got %s", desc)
+	}
+	if !strings.Contains(desc, "互动计数器") || !strings.Contains(desc, "https://example.com/posts/ext-post") {
+		t.Fatalf("expected degraded label and link in RSS description, got %s", desc)
 	}
 }

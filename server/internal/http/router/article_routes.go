@@ -18,7 +18,7 @@ func registerArticlePublicRoutes(v2 fiber.Router, deps Dependencies) {
 	publicGroup.Get("/:id/same-period-moments", articleHandler.ListSamePeriodMoments)
 	publicGroup.Get("/short/:shortUrl", articleHandler.GetArticleByShortURL) // GET /api/v2/articles/short/abc123
 	publicGroup.Post("/:id/latest", articleHandler.CheckArticleLatest)       // POST /api/v2/articles/123/latest
-	publicGroup.Get("/:id/metrics", articleHandler.GetArticleMetrics)       // GET /api/v2/articles/123/metrics
+	publicGroup.Get("/:id/metrics", articleHandler.GetArticleMetrics)        // GET /api/v2/articles/123/metrics
 
 	v2.Get("/categories/short/:shortUrl/articles", articleHandler.ListArticlesByCategoryShortURL)
 }
@@ -53,11 +53,15 @@ func newArticleHandler(deps Dependencies) *handler.ArticleHandler {
 	commentRepo := persistence.NewCommentRepository(deps.DB)
 	identityRepo := persistence.NewIdentityRepository(deps.DB)
 	articleSvc := article.NewService(contentRepo, commentRepo, deps.EventBus)
-	return handler.NewArticleHandler(articleSvc, contentRepo, commentRepo, identityRepo, deps.SysConfig,
+	h := handler.NewArticleHandler(articleSvc, contentRepo, commentRepo, identityRepo, deps.SysConfig,
 		handler.WithFederationRepos(
 			persistence.NewOutboundDeliveryRepository(deps.DB),
 			persistence.NewFederatedPostCacheRepository(deps.DB),
 			persistence.NewFederationInstanceRepository(deps.DB),
 		),
 	)
+	if deps.Extension != nil {
+		h.SetExtensionResolver(deps.Extension)
+	}
+	return h
 }

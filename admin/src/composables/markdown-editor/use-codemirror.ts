@@ -9,7 +9,7 @@ import { codeMirrorTheme } from './codemirror-theme'
 import { aiGhostTextExtension } from './extensions/ai-ghost-text'
 import { aiInlineLintExtension } from './extensions/ai-inline-lint'
 import { aiMarginNotesExtension } from './extensions/ai-margin-notes'
-import { componentAttributeSource } from './extensions/component-attrs'
+import { createComponentAttributeSource } from './extensions/component-attrs'
 import {
   createComponentEditorExtension,
   type ComponentEditPayload,
@@ -17,10 +17,11 @@ import {
 import { customBlockExtension } from './extensions/custom-block'
 import { federationHighlightPlugin } from './extensions/federation-highlight'
 import './editor.css'
-import { slashCommandSource } from './extensions/slash-command'
+import { createSlashCommandExtension } from './extensions/slash-command'
 import { slashHintExtension } from './extensions/slash-hint'
 import { addUpload, removeUpload, uploadStateField } from './use-upload-extensions'
 
+import type { ExtensionRecord } from '@/features/extensions/model/types'
 import type { ViewUpdate } from '@codemirror/view'
 
 interface UseCodeMirrorProps {
@@ -29,6 +30,7 @@ interface UseCodeMirrorProps {
   readonly?: boolean
   onComponentEdit?: (payload: ComponentEditPayload) => void
   onUploadImage?: (file: File) => Promise<string>
+  getExtensions?: () => readonly ExtensionRecord[]
   // 允许传入额外的 extensions (如果需要)
   extensions?: Extension[]
 }
@@ -118,10 +120,11 @@ export function useCodeMirror(container: Ref<HTMLElement | undefined>, props: Us
 
         // 功能扩展
         autocompletion({
-          override: [slashCommandSource, componentAttributeSource],
+          override: [createComponentAttributeSource(props.getExtensions)],
           icons: false,
           defaultKeymap: true,
         }),
+        createSlashCommandExtension(props.getExtensions),
         customBlockExtension,
         slashHintExtension,
         federationHighlightPlugin,

@@ -24,7 +24,7 @@ ENV VITE_APP_BASE=${VITE_APP_BASE} \
 
 RUN pnpm build
 
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /src/server
 

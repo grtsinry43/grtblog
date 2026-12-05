@@ -26,6 +26,7 @@ type MomentHandler struct {
 	commentRepo domaincomment.CommentRepository
 	userRepo    identity.Repository
 	sysCfg      *sysconfig.Service
+	extResolver contentExtensionResolver
 }
 
 func NewMomentHandler(svc *moment.Service, contentRepo content.Repository, commentRepo domaincomment.CommentRepository, userRepo identity.Repository, sysCfg *sysconfig.Service) *MomentHandler {
@@ -36,6 +37,11 @@ func NewMomentHandler(svc *moment.Service, contentRepo content.Repository, comme
 		userRepo:    userRepo,
 		sysCfg:      sysCfg,
 	}
+}
+
+// SetExtensionResolver configures optional ::: ext block resolution on responses.
+func (h *MomentHandler) SetExtensionResolver(resolver contentExtensionResolver) {
+	h.extResolver = resolver
 }
 
 // CreateMoment godoc
@@ -788,6 +794,7 @@ func (h *MomentHandler) toMomentResp(ctx context.Context, momentItem *content.Mo
 		AllowComment:               h.allowCommentByAreaID(ctx, momentItem.CommentID),
 		IsOriginal:                 momentItem.IsOriginal,
 		ExtInfo:                    jsonRawFromBytes(momentItem.ExtInfo),
+		Extensions:                 resolveContentExtensionRefs(ctx, h.extResolver, momentItem.Content),
 		ContentUpdatedAt:           momentItem.ContentUpdatedAt,
 		CreatedAt:                  momentItem.CreatedAt.In(siteTZ),
 		UpdatedAt:                  momentItem.UpdatedAt,

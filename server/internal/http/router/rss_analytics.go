@@ -29,4 +29,3 @@ func newRSSAccessAnalyticsService(deps Dependencies) *apprss.AccessAnalyticsServ
 	}
 	return apprss.NewAccessAnalyticsService(deps.DB, geoResolver)
 }
-

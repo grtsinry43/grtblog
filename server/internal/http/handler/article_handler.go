@@ -30,6 +30,7 @@ type ArticleHandler struct {
 	deliveryRepo  domainfed.OutboundDeliveryRepository
 	postCacheRepo domainfed.FederatedPostCacheRepository
 	instanceRepo  domainfed.FederationInstanceRepository
+	extResolver   contentExtensionResolver
 }
 
 func NewArticleHandler(svc *article.Service, contentRepo content.Repository, commentRepo domaincomment.CommentRepository, userRepo identity.Repository, apCfgSvc *sysconfig.Service, opts ...ArticleHandlerOption) *ArticleHandler {
@@ -56,6 +57,11 @@ func WithFederationRepos(deliveryRepo domainfed.OutboundDeliveryRepository, post
 		h.postCacheRepo = postCacheRepo
 		h.instanceRepo = instanceRepo
 	}
+}
+
+// SetExtensionResolver configures optional ::: ext block resolution on responses.
+func (h *ArticleHandler) SetExtensionResolver(resolver contentExtensionResolver) {
+	h.extResolver = resolver
 }
 
 // CreateArticle godoc
@@ -820,6 +826,7 @@ func (h *ArticleHandler) toArticleResp(ctx context.Context, article *content.Art
 	}
 	resp.TOC = mapTOCNodes(article.TOC)
 	resp.ExtInfo = jsonRawFromBytes(article.ExtInfo)
+	resp.Extensions = resolveContentExtensionRefs(ctx, h.extResolver, article.Content)
 	resp.AllowComment = h.allowCommentByAreaID(ctx, article.CommentID)
 	resp.FediverseObjectURL = h.buildFediverseObjectURL(ctx, article)
 

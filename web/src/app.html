@@ -4,8 +4,9 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<script>
-			// Apply reading prefs before first paint (see lib/features/reading/prefs.svelte.ts).
+			// Apply JS capability marker and reading prefs before first paint (see lib/features/reading/prefs.svelte.ts).
 			(function () {
+				document.documentElement.dataset.js = '1';
 				try {
 					var p = JSON.parse(localStorage.getItem('reading-prefs') || '{}');
 					var d = document.documentElement.dataset;

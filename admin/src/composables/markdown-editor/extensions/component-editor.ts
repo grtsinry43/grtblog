@@ -29,8 +29,7 @@ export const createComponentEditorExtension = (options: ComponentEditorOptions) 
     const info = trimmed.slice(3).trim()
     if (!info) return null
     const parsed = parseComponentInfo(info)
-    const component = getMarkdownComponent(parsed.name)
-    if (!component) return null
+    if (parsed.name !== 'ext' && !getMarkdownComponent(parsed.name)) return null
 
     return {
       line,

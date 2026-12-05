@@ -25,12 +25,14 @@ import Timeline from '$lib/ui/markdown/Timeline.svelte';
 import ChatHistory from '$lib/ui/markdown/ChatHistory.svelte';
 import FederationCitation from '$lib/ui/markdown/FederationCitation.svelte';
 import FederationMention from '$lib/ui/markdown/FederationMention.svelte';
+import ExtensionBlock from '$lib/ui/markdown/ExtensionBlock.svelte';
 import { federationMentionPlugin } from '$lib/shared/markdown/federation-mention-plugin';
 
 // 显式确保这些块被解析
-const componentBlocks = Object.fromEntries(
-	componentDefinitions.map((component) => [component.name, true] as const)
-) as SvmdParseOptions['componentBlocks'];
+const componentBlocks = {
+	...Object.fromEntries(componentDefinitions.map((component) => [component.name, true] as const)),
+	ext: true
+} as SvmdParseOptions['componentBlocks'];
 
 export const markdownComponents: SvmdComponentMap = {
 	h1: MarkdownHeading,
@@ -62,7 +64,8 @@ export const markdownComponents: SvmdComponentMap = {
 	'year-card': YearCard,
 	'link-card': LinkCard,
 	'fed-citation': FederationCitation,
-	'fed-mention': FederationMention
+	'fed-mention': FederationMention,
+	ext: ExtensionBlock
 };
 
 export const markdownParseOptions: SvmdParseOptions = {

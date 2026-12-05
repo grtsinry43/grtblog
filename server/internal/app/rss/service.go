@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	appext "github.com/grtsinry43/grtblog-v2/server/internal/app/extension"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/sysconfig"
 	"github.com/grtsinry43/grtblog-v2/server/internal/domain/content"
 	"github.com/grtsinry43/grtblog-v2/server/internal/domain/identity"
@@ -116,11 +117,12 @@ func (s *Service) Build(ctx context.Context, requestBaseURL string, limit int) (
 				continue
 			}
 			articlePath := "/posts/" + article.ShortURL
+			articleURL := buildURL(baseURL, articlePath)
 			coverURL := resolveMediaURL(baseURL, stringValue(article.Cover))
 			items = append(items, Item{
 				Title:       article.Title,
-				Description: buildRSSDescription(buildURL(baseURL, articlePath), renderHTML(article.Content)),
-				Link:        buildURL(baseURL, articlePath),
+				Description: buildRSSDescription(articleURL, renderHTML(appext.DegradeExtBlocks(article.Content, articleURL, nil))),
+				Link:        articleURL,
 				GUID:        fmt.Sprintf("article-%d", article.ID),
 				Category:    "article",
 				ImageURL:    coverURL,
@@ -150,11 +152,12 @@ func (s *Service) Build(ctx context.Context, requestBaseURL string, limit int) (
 				localCreated.Format("02"),
 				moment.ShortURL,
 			)
+			momentURL := buildURL(baseURL, momentPath)
 			coverURL := resolveMediaURL(baseURL, firstCSVValue(moment.Image))
 			items = append(items, Item{
 				Title:       moment.Title,
-				Description: buildRSSDescription(buildURL(baseURL, momentPath), renderHTML(moment.Content)),
-				Link:        buildURL(baseURL, momentPath),
+				Description: buildRSSDescription(momentURL, renderHTML(appext.DegradeExtBlocks(moment.Content, momentURL, nil))),
+				Link:        momentURL,
 				GUID:        fmt.Sprintf("moment-%d", moment.ID),
 				Category:    "moment",
 				ImageURL:    coverURL,
@@ -180,10 +183,11 @@ func (s *Service) Build(ctx context.Context, requestBaseURL string, limit int) (
 				continue
 			}
 			pagePath := "/" + page.ShortURL
+			pageURL := buildURL(baseURL, pagePath)
 			items = append(items, Item{
 				Title:       page.Title,
-				Description: buildRSSDescription(buildURL(baseURL, pagePath), renderHTML(page.Content)),
-				Link:        buildURL(baseURL, pagePath),
+				Description: buildRSSDescription(pageURL, renderHTML(appext.DegradeExtBlocks(page.Content, pageURL, nil))),
+				Link:        pageURL,
 				GUID:        fmt.Sprintf("page-%d", page.ID),
 				Category:    "page",
 				PublishedAt: page.CreatedAt,

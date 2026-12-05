@@ -7,10 +7,43 @@
 	import { buildColumnPath } from '$lib/shared/utils/content-path';
 	import MomentDetailPaper from './moment-detail/MomentDetailPaper.svelte';
 	import MomentDetailTocSidebar from './moment-detail/MomentDetailTocSidebar.svelte';
+	import { extensionRefsCtx } from '$lib/shared/extensions/context';
 	import { detailHeroBgSrc } from '$lib/shared/stores/detailHeroBg';
+	import type { ExtensionResolvedRef } from '$shared/extensions';
 	import { onDestroy } from 'svelte';
 
-	let { moment }: { moment: MomentDetail } = $props();
+	let {
+		moment,
+		preview = false,
+		devExtensions = [],
+		devReloadNonce = 0
+	}: {
+		moment: MomentDetail;
+		preview?: boolean;
+		devExtensions?: ExtensionResolvedRef[];
+		devReloadNonce?: number;
+	} = $props();
+
+	const devOverrides = $derived.by(() => {
+		if (!preview || !devExtensions.length) return undefined;
+		const map: Record<string, ExtensionResolvedRef> = {};
+		for (const item of devExtensions) {
+			if (item?.id) map[item.id] = item;
+		}
+		return map;
+	});
+
+	extensionRefsCtx.mountModelData(() => ({
+		contentType: preview ? 'preview' : 'moment',
+		contentId: moment.id,
+		slug: moment.shortUrl,
+		title: moment.title,
+		extensions: moment.extensions ?? [],
+		allowClientResolve: preview,
+		allowDevOverride: preview,
+		devOverrides,
+		devReloadNonce
+	}));
 
 	const dateStr = $derived(formatDateDotted(moment.createdAt));
 	const dateNo = $derived(formatDateCompact(moment.createdAt));

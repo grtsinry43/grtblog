@@ -17,6 +17,7 @@ import (
 type PageHandler struct {
 	svc         *page.Service
 	commentRepo domaincomment.CommentRepository
+	extResolver contentExtensionResolver
 }
 
 func NewPageHandler(svc *page.Service, commentRepo domaincomment.CommentRepository) *PageHandler {
@@ -24,6 +25,11 @@ func NewPageHandler(svc *page.Service, commentRepo domaincomment.CommentReposito
 		svc:         svc,
 		commentRepo: commentRepo,
 	}
+}
+
+// SetExtensionResolver configures optional ::: ext block resolution on responses.
+func (h *PageHandler) SetExtensionResolver(resolver contentExtensionResolver) {
+	h.extResolver = resolver
 }
 
 // CreatePage godoc
@@ -533,6 +539,7 @@ func (h *PageHandler) toPageResp(ctx context.Context, pageItem *content.Page) (*
 		IsHot:            false,
 		AllowComment:     h.allowCommentByAreaID(ctx, pageItem.CommentID),
 		ExtInfo:          jsonRawFromBytes(pageItem.ExtInfo),
+		Extensions:       resolveContentExtensionRefs(ctx, h.extResolver, pageItem.Content),
 		ContentUpdatedAt: pageItem.ContentUpdatedAt,
 		Metrics: &contract.MetricsResp{
 			Views:    0,

@@ -42,6 +42,18 @@ export const componentBlockExtension: MarkdownExtension = (md) => {
     },
   )
 
+  // ::: ext use="<namespace>/<name>"
+  registerContainer(
+    'ext',
+    (info) => parseComponentInfo(info),
+    (params) => {
+      const trimmed = params.trim()
+      return (
+        /^(?:ext|\[ext\])(?:\s|$)/.test(trimmed) && !trimmed.includes('{') && !trimmed.includes('}')
+      )
+    },
+  )
+
   // ::: <component-name> key="value"
   markdownComponents.forEach((component) => {
     const prefix = component.name

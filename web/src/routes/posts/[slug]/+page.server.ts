@@ -1,6 +1,7 @@
 import { getPostDetail, getPostRelatedMoments } from '$lib/features/post/api';
 import type { PostRelatedMoment } from '$lib/features/post/types';
 import { trackISRDeps } from '$lib/server/isr-deps';
+import { collectExtensionISRDeps } from '$lib/shared/extensions/isr';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
@@ -10,7 +11,11 @@ export const load: PageServerLoad = async (event) => {
 	if (!post) {
 		error(404, 'Post not found');
 	}
-	trackISRDeps(event, `post:detail:${post.id}`);
+	trackISRDeps(
+		event,
+		`post:detail:${post.id}`,
+		...collectExtensionISRDeps(post.content, post.extensions)
+	);
 
 	const relatedMoments: PostRelatedMoment[] = await getPostRelatedMoments(fetch, post.id).catch(
 		() => []

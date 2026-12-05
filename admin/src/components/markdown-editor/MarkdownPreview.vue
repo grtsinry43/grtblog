@@ -3,7 +3,11 @@ import { ref, watch, nextTick, onBeforeUnmount, render, h, type Component } from
 
 import { useMarkdownIt } from '@/composables/markdown-it/use-markdown-it.ts'
 import { getMarkdownComponent } from '@/composables/markdown/shared/components'
+import { useInstalledExtensionsQuery } from '@/features/extensions/composables/use-extensions-query'
+import { resolveExtensionBlockContext } from '@/features/extensions/model/editor-adapter'
 import { toRefsPreferencesStore } from '@/stores/preferences'
+
+import type { MarkdownComponentAttribute } from '@shared/markdown/components'
 
 // --- Props 定义 ---
 interface Props {
@@ -25,6 +29,7 @@ const props = withDefaults(defineProps<Props>(), {
 const containerRef = ref<HTMLElement | null>(null)
 // 使用我们封装好的 hook
 const { isDark } = toRefsPreferencesStore()
+const { extensions: installedExtensions } = useInstalledExtensionsQuery()
 const { html } = useMarkdownIt(() => props.source, {}, [() => isDark.value])
 const renderKey = ref(0)
 
@@ -46,19 +51,26 @@ const parseProps = (raw?: string) => {
   }
 }
 
-const buildPropsHtml = (componentName: string | undefined, props: Record<string, string>) => {
-  const meta = getMarkdownComponent(componentName)
-  const entries = meta?.attrs?.length
-    ? meta.attrs.map((attr) => ({
-        key: attr.key,
-        value: props[attr.key] ?? attr.defaultValue ?? attr.placeholder ?? '',
-        isEmpty: props[attr.key] === undefined || props[attr.key] === '',
-      }))
-    : Object.entries(props).map(([key, value]) => ({
-        key,
-        value,
-        isEmpty: value === '',
-      }))
+const buildPropsEntriesHtml = (
+  definedAttrs: readonly MarkdownComponentAttribute[] | undefined,
+  props: Record<string, string>,
+  skipKeys: Set<string> = new Set(),
+) => {
+  const entries = definedAttrs?.length
+    ? definedAttrs
+        .filter((attr) => !skipKeys.has(attr.key))
+        .map((attr) => ({
+          key: attr.key,
+          value: props[attr.key] ?? attr.defaultValue ?? attr.placeholder ?? '',
+          isEmpty: props[attr.key] === undefined || props[attr.key] === '',
+        }))
+    : Object.entries(props)
+        .filter(([key]) => !skipKeys.has(key))
+        .map(([key, value]) => ({
+          key,
+          value,
+          isEmpty: value === '',
+        }))
 
   if (entries.length === 0) return ''
 
@@ -76,6 +88,47 @@ const buildPropsHtml = (componentName: string | undefined, props: Record<string,
     .join('')
 
   return `<div class="md-component-fallback__props">${tags}</div>`
+}
+
+const buildPropsHtml = (componentName: string | undefined, props: Record<string, string>) => {
+  const meta = getMarkdownComponent(componentName)
+  return buildPropsEntriesHtml(meta?.attrs, props)
+}
+
+const buildExtFallbackHtml = (props: Record<string, string>) => {
+  const ctx = resolveExtensionBlockContext(props.use ?? '', installedExtensions.value, props)
+  const safeLabel = escapeHtml(ctx.meta.label)
+  const safeExtId = escapeHtml(ctx.extId || '未指定 use 属性')
+  const propsHtml = buildPropsEntriesHtml(ctx.meta.attrs, props, new Set(['use']))
+
+  const statusText =
+    ctx.status === 'enabled' ? '已启用' : ctx.status === 'disabled' ? '已停用' : '未安装'
+  const statusClass = `is-${ctx.status}`
+  const versionBadge = ctx.extension
+    ? `<span class="md-component-fallback__badge">v${escapeHtml(ctx.extension.version)}</span>`
+    : ''
+  const isolationBadge =
+    ctx.extension?.isolation === 'light'
+      ? '<span class="md-component-fallback__badge is-disabled">Light DOM</span>'
+      : ''
+  const hintText =
+    ctx.status === 'enabled'
+      ? '将在最终文章 / 预览页面由前端异步加载并挂载'
+      : ctx.status === 'disabled'
+        ? '该扩展当前已停用，前台将降级展示占位卡片'
+        : '未找到已安装的扩展，请检查 use 参数或在扩展管理中安装'
+
+  return `<div class="md-component-fallback">
+    <div class="md-component-fallback__header">
+      <span class="md-component-fallback__label">扩展组件</span>
+      <span class="md-component-fallback__badge ${statusClass}">${statusText}</span>
+      ${versionBadge}
+      ${isolationBadge}
+    </div>
+    <span class="md-component-fallback__name">${safeLabel} <code class="md-component-fallback__id">${safeExtId}</code></span>
+    ${propsHtml}
+    <span class="md-component-fallback__hint">${hintText}</span>
+  </div>`
 }
 
 // 存储已挂载的组件容器，用于清理，防止内存泄漏
@@ -118,6 +171,8 @@ const mountDynamicComponents = async () => {
 
       // 4. 记录下来以便后续销毁
       mountedApps.push(el)
+    } else if (componentName === 'ext') {
+      el.innerHTML = buildExtFallbackHtml(componentProps)
     } else {
       // 如果找不到组件，显示占位提示
       const safeName = escapeHtml(componentName || 'unknown')
@@ -150,6 +205,15 @@ watch(
     cleanupComponents()
     renderKey.value += 1
     await nextTick()
+    mountDynamicComponents()
+  },
+  { flush: 'post' },
+)
+
+watch(
+  installedExtensions,
+  () => {
+    cleanupComponents()
     mountDynamicComponents()
   },
   { flush: 'post' },
@@ -353,6 +417,43 @@ onBeforeUnmount(() => {
 
 :deep(.md-component-fallback__prop-sep) {
   opacity: 0.6;
+}
+
+:deep(.md-component-fallback__header) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+:deep(.md-component-fallback__badge) {
+  padding: 1px 6px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: 1px solid var(--md-component-border);
+  background: var(--md-component-bg);
+  color: var(--md-component-name);
+}
+
+:deep(.md-component-fallback__badge.is-enabled) {
+  color: #059669;
+  border-color: rgba(5, 150, 105, 0.35);
+}
+
+:deep(.md-component-fallback__badge.is-disabled) {
+  color: #d97706;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+:deep(.md-component-fallback__badge.is-missing) {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+:deep(.md-component-fallback__id) {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.75;
 }
 
 :deep(.md-component-fallback__hint) {
