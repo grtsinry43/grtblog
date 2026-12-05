@@ -96,10 +96,9 @@
 	--text-micro--line-height: 1.5;
 	--text-caption: 12px;
 	--text-caption--line-height: 1.6;
-
-	/* Motion: two curves cover enter/exit and playful overshoot. */
-	--ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
-	--ease-spring: cubic-bezier(0.18, 0.89, 0.32, 1.28);
+	/* Latin-only decorative labels (ARCHIVE, NOW, ...). Never use for text that may contain CJK. */
+	--text-label: 10px;
+	--text-label--line-height: 1.4;
 
 	/* Surfaces */
 	--color-paper: #fbf9f5;
@@ -108,6 +107,19 @@
 	--radius-default: 3px;
 	--radius-4xl: 2rem;
 	--radius-5xl: 2.5rem;
+}
+
+/* Motion tokens. `static` keeps them emitted even when no utility references them,
+   so component <style> blocks can use var(--ease-*) / var(--transition-duration-*) safely.
+   Durations: fast = color/opacity feedback, base = movement/expand, slow = entrances. */
+@theme static {
+	--ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+	--ease-spring: cubic-bezier(0.18, 0.89, 0.32, 1.28);
+
+	--transition-duration-fast: 160ms;
+	--transition-duration-base: 240ms;
+	--transition-duration-slow: 420ms;
 }
 
 /* Stacking scale. Usage: z-(--z-modal) */
@@ -205,7 +217,7 @@ body {
 
 /* Only animate on forward client-side navigation */
 :root[data-nav-type='forward'] .article-enter {
-	animation: article-enter 0.8s cubic-bezier(0.23, 1, 0.32, 1) both;
+	animation: article-enter 0.8s var(--ease-out-soft) both;
 }
 
 @keyframes article-enter {
@@ -223,7 +235,7 @@ body {
 }
 
 @utility slide-in-right {
-	animation: slide-in-right 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: slide-in-right 0.8s var(--ease-out-soft) both;
 	animation-delay: 0.2s;
 }
 
@@ -242,7 +254,7 @@ body {
 }
 
 @utility animate-settle {
-	animation: settle 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+	animation: settle 0.8s var(--ease-out-soft) forwards;
 }
 
 @keyframes settle {
@@ -265,7 +277,7 @@ body {
 
 /* Only animate on forward client-side navigation */
 :root[data-nav-type='forward'] .animate-sheet-enter {
-	animation: sheet-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: sheet-enter 0.7s var(--ease-out-soft) both;
 }
 
 @keyframes sheet-enter {
@@ -449,12 +461,12 @@ button {
 
 /* Forward: slide-in entry */
 :root[data-nav-type='forward']::view-transition-new(moment-sheet) {
-	animation: sheet-slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: sheet-slide-in 0.4s var(--ease-out-soft) both;
 }
 
 /* Back: paper sink-out exit (moment only) */
 :root[data-nav-type='back']::view-transition-old(moment-sheet) {
-	animation: sheet-sink-out 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+	animation: sheet-sink-out 0.2s var(--ease-in-soft) both;
 }
 
 @keyframes sheet-sink-out {

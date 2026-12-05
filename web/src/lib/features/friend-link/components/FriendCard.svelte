@@ -7,6 +7,9 @@
 
 	const safeUrl = $derived(safeHttpUrl(friend.url));
 	const safeLogo = $derived(safeHttpUrl(friend.logo));
+	let logoFailed = $state(false);
+	const showLogo = $derived(!!safeLogo && !logoFailed);
+	const initial = $derived([...String(friend.name ?? '').trim()][0]?.toUpperCase() ?? '·');
 </script>
 
 <a
@@ -30,11 +33,21 @@
 		<div
 			class="w-13 h-13 rounded-full bg-ink-50 dark:bg-ink-950 flex-shrink-0 border border-ink-200/80 dark:border-ink-700/80 group-hover:border-jade-500/40 transition-all duration-500 overflow-hidden ring-4 ring-transparent group-hover:ring-jade-500/5"
 		>
-			<img
-				src={safeLogo || undefined}
-				alt={friend.name}
-				class="w-full h-full object-cover grayscale-[0.4] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-700 ease-out"
-			/>
+			{#if showLogo}
+				<img
+					src={safeLogo}
+					alt={friend.name}
+					onerror={() => (logoFailed = true)}
+					class="w-full h-full object-cover grayscale-[0.4] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-700 ease-out"
+				/>
+			{:else}
+				<span
+					aria-hidden="true"
+					class="flex h-full w-full items-center justify-center font-serif text-lg text-ink-400 transition-colors duration-500 group-hover:text-jade-600 dark:text-ink-500 dark:group-hover:text-jade-400"
+				>
+					{initial}
+				</span>
+			{/if}
 		</div>
 		<div class="min-w-0">
 			<h3
@@ -45,13 +58,13 @@
 			<div class="mt-0.5 flex items-center gap-2">
 				{#if friend.category}
 					<span
-						class="text-[10px] text-jade-600 dark:text-jade-400 font-mono font-bold uppercase tracking-widest bg-jade-500/5 px-1 rounded-sm"
+						class="text-micro text-jade-600 dark:text-jade-400 font-mono font-bold uppercase tracking-widest bg-jade-500/5 px-1 rounded-sm"
 					>
 						{friend.category}
 					</span>
 				{:else}
 					<span
-						class="text-[10px] text-ink-400 dark:text-ink-500 font-mono uppercase tracking-widest"
+						class="text-micro text-ink-400 dark:text-ink-500 font-mono uppercase tracking-widest"
 					>
 						友人
 					</span>

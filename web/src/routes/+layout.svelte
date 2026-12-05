@@ -9,6 +9,7 @@
 	import Toaster from '$lib/ui/primitives/toaster/Toaster.svelte';
 	import QueryRoot from '$lib/ui/common/QueryRoot.svelte';
 	import Loading from '$lib/ui/common/Loading.svelte';
+	import RouteProgress from '$lib/ui/common/RouteProgress.svelte';
 	import { navigating } from '$app/stores';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
@@ -435,6 +436,8 @@
 		onOpenPresence={openPresenceWindow}
 	/>
 </div>
+
+<RouteProgress />
 
 {#if showRouteLoading}
 	<div

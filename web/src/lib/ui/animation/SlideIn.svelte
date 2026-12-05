@@ -93,7 +93,7 @@
 	style:opacity={currentOpacity}
 	style:transform={currentTransform}
 	style:transition={!useSpring && !reducedMotion
-		? `opacity ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms, transform ${duration}ms cubic-bezier(0.16, 1, 0.3, 1) ${delay}ms`
+		? `opacity ${duration}ms var(--ease-out-soft) ${delay}ms, transform ${duration}ms var(--ease-out-soft) ${delay}ms`
 		: 'none'}
 >
 	{@render children()}

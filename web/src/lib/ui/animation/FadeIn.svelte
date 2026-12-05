@@ -100,7 +100,7 @@
 	scale({currentScale})"
 	style:filter="blur({currentBlur}px)"
 	style:transition={!useSpring && !reducedMotion
-		? `opacity ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${delay}ms, transform ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${delay}ms, filter ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${delay}ms`
+		? `opacity ${duration}ms var(--ease-out-soft) ${delay}ms, transform ${duration}ms var(--ease-out-soft) ${delay}ms, filter ${duration}ms var(--ease-out-soft) ${delay}ms`
 		: 'none'}
 >
 	{@render children()}

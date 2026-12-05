@@ -69,8 +69,8 @@
 	>
 		<!-- Progress Bar -->
 		<div
-			class="absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-jade-400 to-jade-600 transition-all duration-150 ease-out dark:from-jade-500 dark:to-jade-700"
-			style="width: {progress}%"
+			class="absolute bottom-0 left-0 h-[2px] w-full origin-left bg-gradient-to-r from-jade-400 to-jade-600 transition-transform duration-fast ease-out dark:from-jade-500 dark:to-jade-700"
+			style:transform="scaleX({progress / 100})"
 		></div>
 
 		<div class="mx-auto flex h-full max-w-[1400px] items-center justify-between px-4 lg:px-8">

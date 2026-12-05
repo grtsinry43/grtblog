@@ -40,7 +40,7 @@
 					</div>
 				</SlideIn>
 
-				<StaggerList staggerDelay={100} y={16} class="flex flex-col">
+				<StaggerList y={16} class="flex flex-col">
 					{#each data.recentPosts.items as post (post.id)}
 						<HomeArticleItem {post} />
 					{/each}
@@ -69,7 +69,7 @@
 					</div>
 				</SlideIn>
 
-				<StaggerList staggerDelay={100} y={16} class="flex flex-col">
+				<StaggerList y={16} class="flex flex-col">
 					{#each data.recentMoments.items as moment (moment.id)}
 						<HomeMomentItem {moment} />
 					{/each}

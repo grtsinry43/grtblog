@@ -95,6 +95,15 @@
 	const wordStats = $derived(stats?.words);
 	const githubStats = $derived(stats?.github);
 
+	// Tech-stack card absorbs the leftover cells of the stats row so the grid has no holes.
+	// md (4 cols): energy + stats fill row 3 onward; lg (6 cols): stats share the row after energy.
+	function fillSpan(cols: number, used: number): number {
+		const rest = cols - (((used % cols) + cols) % cols);
+		return rest >= 2 ? rest : cols;
+	}
+	const techSpanMd = $derived(fillSpan(4, statItems.length + 1));
+	const techSpanLg = $derived(fillSpan(6, statItems.length - 1));
+
 	function resolveIcon(
 		name: HomeInspirationIconName | undefined,
 		fallback: typeof Quote
@@ -205,7 +214,7 @@
 					<div class="flex items-start gap-3">
 						<ItemIcon size={16} class="mt-0.5 text-ink-400" />
 						<div>
-							<div class="text-[10px] font-mono text-ink-400 uppercase">{item.label}</div>
+							<div class="text-micro font-mono text-ink-400 uppercase">{item.label}</div>
 							<div class="text-sm font-medium">{item.value}</div>
 						</div>
 					</div>
@@ -237,12 +246,15 @@
 				<div>
 					<div
 						class="text-2xl font-serif {isStatMissing(stat, wordStats, githubStats)
-							? 'text-cinnabar-500 dark:text-cinnabar-400'
+							? 'text-ink-300 dark:text-ink-600'
 							: stat.colorClass || 'text-jade-500'}"
+						title={isStatMissing(stat, wordStats, githubStats) ? '暂不可用' : undefined}
 					>
-						{resolveDynamicStatValue(stat, wordStats, githubStats)}
+						{isStatMissing(stat, wordStats, githubStats)
+							? '—'
+							: resolveDynamicStatValue(stat, wordStats, githubStats)}
 					</div>
-					<div class="text-[10px] font-mono uppercase tracking-tighter text-ink-400">
+					<div class="text-micro font-mono uppercase tracking-tighter text-ink-400">
 						{stat.label}
 					</div>
 				</div>
@@ -250,10 +262,12 @@
 		{/each}
 
 		<div
-			class="col-span-1 md:col-span-2 lg:col-span-3 row-span-1 bento-card px-6 flex items-center justify-between overflow-hidden relative"
+			class="tech-card col-span-1 row-span-1 bento-card px-6 flex items-center justify-between overflow-hidden relative"
+			style:--tech-span-md={techSpanMd}
+			style:--tech-span-lg={techSpanLg}
 		>
 			<div class="flex flex-col">
-				<div class="text-[10px] font-mono text-ink-400 uppercase mb-1">{techTitle}</div>
+				<div class="text-micro font-mono text-ink-400 uppercase mb-1">{techTitle}</div>
 				<div class="flex gap-4">
 					{#each techItems as item (`stack-${item}`)}
 						<span class="text-sm font-medium hover:text-jade-500 cursor-default transition-colors">
@@ -296,5 +310,17 @@
 
 	.bento-card:hover {
 		@apply -translate-y-1 border-ink-200 dark:border-ink-700;
+	}
+
+	@media (min-width: 768px) {
+		.tech-card {
+			grid-column: span var(--tech-span-md, 2) / span var(--tech-span-md, 2);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.tech-card {
+			grid-column: span var(--tech-span-lg, 3) / span var(--tech-span-lg, 3);
+		}
 	}
 </style>

@@ -77,7 +77,7 @@
 	<nav class="relative flex w-full flex-1 flex-col items-center gap-4 px-2 mt-6">
 		<span
 			aria-hidden="true"
-			class="pointer-events-none absolute left-0 top-0 w-[3px] rounded-r-full bg-jade-500 transition-opacity duration-200 dark:bg-jade-400"
+			class="pointer-events-none absolute left-0 top-0 w-[3px] rounded-r-full bg-jade-500 transition-opacity duration-fast dark:bg-jade-400"
 			style:transform="translateY({indicatorY.current}px)"
 			style:height="{Math.max(0, indicatorH.current)}px"
 			style:opacity={indicatorTarget ? (indicatorIsPreview ? 0.45 : 1) : 0}
@@ -98,7 +98,7 @@
 					href={/^(https?:|\/\/)/i.test(item.url) ? item.url : resolveHref(item.url)}
 					aria-label={item.name}
 					aria-current={active ? 'page' : undefined}
-					class="relative z-20 flex h-10 w-10 items-center justify-center rounded-default transition-colors duration-200
+					class="relative z-20 flex h-10 w-10 items-center justify-center rounded-default transition-colors duration-fast
                     {active
 						? 'bg-jade-500/10 text-jade-700 dark:bg-jade-400/10 dark:text-jade-300'
 						: 'hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-ink-800 dark:hover:text-ink-100'}"
@@ -174,7 +174,7 @@
 					data-window-dock
 					onclick={() => windowStore.restore()}
 					aria-label={`恢复窗口：${windowStore.title}`}
-					class="relative flex h-10 w-10 items-center justify-center rounded-default border border-ink-200 bg-white text-ink-600 shadow-subtle transition-[color,border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-jade-500/40 hover:text-jade-700 hover:shadow-float dark:border-ink-700 dark:bg-ink-800 dark:text-ink-300 dark:hover:border-jade-400/40 dark:hover:text-jade-300"
+					class="relative flex h-10 w-10 items-center justify-center rounded-default border border-ink-200 bg-white text-ink-600 shadow-subtle transition-[color,border-color,box-shadow,translate] duration-fast hover:-translate-y-0.5 hover:border-jade-500/40 hover:text-jade-700 hover:shadow-float dark:border-ink-700 dark:bg-ink-800 dark:text-ink-300 dark:hover:border-jade-400/40 dark:hover:text-jade-300"
 					in:scale={{ start: 0.4, duration: 380, delay: 420, easing: backOut }}
 					out:scale={{ start: 0.6, duration: 160 }}
 				>
@@ -187,7 +187,7 @@
 					</span>
 				</button>
 				<div
-					class="pointer-events-none absolute top-1/2 left-[calc(100%+0.5rem)] -translate-x-1 -translate-y-1/2 whitespace-nowrap opacity-0 transition-[opacity,translate] duration-200 group-hover/dock:translate-x-0 group-hover/dock:opacity-100"
+					class="pointer-events-none absolute top-1/2 left-[calc(100%+0.5rem)] -translate-x-1 -translate-y-1/2 whitespace-nowrap opacity-0 transition-[opacity,translate] duration-fast group-hover/dock:translate-x-0 group-hover/dock:opacity-100"
 					aria-hidden="true"
 				>
 					<div

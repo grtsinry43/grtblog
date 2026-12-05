@@ -51,7 +51,7 @@
 	<div class="flex items-center gap-4">
 		<Button
 			variant="ghost"
-			class="!h-auto !p-0 font-mono text-[10px] font-semibold tracking-[0.2em] text-ink-400 uppercase hover:!bg-transparent hover:text-ink-900 group"
+			class="!h-auto !p-0 font-mono text-micro font-semibold tracking-[0.2em] text-ink-400 uppercase hover:!bg-transparent hover:text-ink-900 group"
 			onclick={goBack}
 			content={backContent}
 		/>
@@ -64,12 +64,12 @@
 			{#if $categoryShortUrlStore}
 				<a
 					href={resolvePath(buildCategoryPath($categoryShortUrlStore))}
-					class="font-mono text-[10px] tracking-[0.3em] text-ink-400 uppercase hover:text-jade-600 dark:hover:text-jade-400 transition-colors"
+					class="font-mono text-micro tracking-[0.3em] text-ink-400 uppercase hover:text-jade-600 dark:hover:text-jade-400 transition-colors"
 				>
 					{categoryLabelStore}
 				</a>
 			{:else}
-				<span class="font-mono text-[10px] tracking-[0.3em] text-ink-400 uppercase"
+				<span class="font-mono text-micro tracking-[0.3em] text-ink-400 uppercase"
 					>{categoryLabelStore}</span
 				>
 			{/if}
@@ -83,7 +83,7 @@
 
 		<div class="flex flex-col gap-4">
 			<div
-				class="flex flex-wrap items-center gap-5 font-mono text-[10px] tracking-widest text-ink-400 uppercase"
+				class="flex flex-wrap items-center gap-5 font-mono text-micro tracking-widest text-ink-400 uppercase"
 			>
 				{#if $isHotStore}
 					{#snippet hotIcon()}

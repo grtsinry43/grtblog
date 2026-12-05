@@ -11,7 +11,7 @@
 
 	let isExpanded = $state(false);
 	let contentHeight = $state(0);
-	const COLLAPSED_HEIGHT = 60;
+	const COLLAPSED_HEIGHT = 72;
 	const summaryHeight = spring(COLLAPSED_HEIGHT, { stiffness: 0.15, damping: 0.6 });
 	// Only offer the toggle when the content actually overflows the collapsed height.
 	const collapsible = $derived(contentHeight > COLLAPSED_HEIGHT + 4);
@@ -36,7 +36,7 @@
 				<Sparkles size={12} strokeWidth={2.5} />
 			</div>
 			<span
-				class="font-mono text-[10px] font-bold tracking-widest text-jade-700 uppercase dark:text-jade-400"
+				class="font-mono text-micro font-bold tracking-widest text-jade-700 uppercase dark:text-jade-400"
 				>AI 摘要</span
 			>
 		</div>
@@ -62,7 +62,7 @@
 	>
 		<div
 			bind:clientHeight={contentHeight}
-			class="markdown-preview max-w-none font-sans text-xs leading-relaxed text-ink-700 dark:text-ink-300 [&>p]:mb-1.5 [&>p]:last:mb-0"
+			class="markdown-preview max-w-none font-sans text-[13.5px] leading-[1.75] text-ink-700 dark:text-ink-300 [&>p]:mb-1.5 [&>p]:last:mb-0"
 		>
 			<MarkdownView content={summary} />
 		</div>

@@ -3,6 +3,7 @@
 	import { Spring } from 'svelte/motion';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { intersect } from '$lib/shared/actions/intersect';
+	import { isVisibleOnFirstPaint } from '$lib/shared/dom/first-paint';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
@@ -12,7 +13,7 @@
 
 	let {
 		children,
-		staggerDelay = 100,
+		staggerDelay = 60,
 		y = 16,
 		duration = 700,
 		threshold = 0,
@@ -40,6 +41,8 @@
 	let wrapper: HTMLElement | undefined = $state();
 	let revealed = $state(false);
 	let reducedMotion = $state(false);
+	// SSR content already painted in the first viewport must not be snapped to hidden.
+	let paintedOnLoad = $state(false);
 	let springs: Spring<number>[] = $state([]);
 	let timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -53,11 +56,16 @@
 		}
 	});
 
-	const shouldAnimate = $derived(!skip && !reducedMotion);
+	const shouldAnimate = $derived(!skip && !reducedMotion && !paintedOnLoad);
 
 	// Hide items on client mount; create Springs initialized at 0
 	$effect(() => {
 		if (!browser || !wrapper || !shouldAnimate) return;
+		// Checked here (not in a separate effect) so hiding can never run before the check.
+		if (isVisibleOnFirstPaint(wrapper)) {
+			paintedOnLoad = true;
+			return;
+		}
 
 		const items = wrapper.querySelectorAll<HTMLElement>(itemSelector);
 		for (const item of items) {
@@ -118,7 +126,7 @@
 		const items = wrapper.querySelectorAll<HTMLElement>(itemSelector);
 		items.forEach((item, index) => {
 			const itemDelay = index * staggerDelay;
-			item.style.transition = `opacity ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${itemDelay}ms, transform ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${itemDelay}ms, filter ${duration}ms cubic-bezier(0.23, 1, 0.32, 1) ${itemDelay}ms`;
+			item.style.transition = `opacity ${duration}ms var(--ease-out-soft) ${itemDelay}ms, transform ${duration}ms var(--ease-out-soft) ${itemDelay}ms, filter ${duration}ms var(--ease-out-soft) ${itemDelay}ms`;
 			item.style.opacity = '1';
 			item.style.transform = 'translateY(0)';
 			item.style.filter = 'blur(0)';
