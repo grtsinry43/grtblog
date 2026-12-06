@@ -2,6 +2,7 @@ import { useStorage } from '@vueuse/core'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
 import { ref } from 'vue'
 
+import { getExtensionSettings } from '@/features/extensions/api/extensions-api'
 import router from '@/router'
 import { resetUpgradeGuideCheck } from '@/router/guard'
 import { resolveMenu, resolveRoute } from '@/router/helper'
@@ -48,6 +49,36 @@ export const useUserStore = defineStore('userStore', () => {
   const menuList = ref<MenuOption[]>([])
 
   const routeList = ref<RouteRecordRaw[]>([])
+  const rawMenuSource = ref<MenuMixedOptions[]>([])
+  const extensionDeveloperMode = ref(false)
+
+  function filterDeveloperMenu(options: MenuMixedOptions[], showDev: boolean): MenuMixedOptions[] {
+    if (showDev) return options
+    return options.map((item) => {
+      if (!('type' in item) && 'children' in item && Array.isArray(item.children)) {
+        return {
+          ...item,
+          children: item.children.filter(
+            (child) => !('name' in child && child.name === 'pluginDev'),
+          ),
+        } as MenuMixedOptions
+      }
+      return item
+    })
+  }
+
+  function rebuildMenuList() {
+    menuList.value =
+      resolveMenu(filterDeveloperMenu(rawMenuSource.value, extensionDeveloperMode.value)) || []
+  }
+
+  function setExtensionDeveloperMode(enabled: boolean) {
+    if (extensionDeveloperMode.value === enabled) return
+    extensionDeveloperMode.value = enabled
+    if (rawMenuSource.value.length > 0) {
+      rebuildMenuList()
+    }
+  }
 
   function payloadFromToken(value: string | null) {
     if (!value) return null
@@ -126,7 +157,19 @@ export const useUserStore = defineStore('userStore', () => {
       }
     })
 
-    const resolvedMenu = resolveMenu(res) || []
+    if (isAdmin) {
+      try {
+        const settings = await getExtensionSettings()
+        extensionDeveloperMode.value = settings.mode === 'developer'
+      } catch {
+        extensionDeveloperMode.value = false
+      }
+    } else {
+      extensionDeveloperMode.value = false
+    }
+
+    rawMenuSource.value = res
+    const resolvedMenu = resolveMenu(filterDeveloperMenu(res, extensionDeveloperMode.value)) || []
     const resolvedRoute = resolveRoute(res) || []
 
     menuList.value = resolvedMenu
@@ -170,6 +213,8 @@ export const useUserStore = defineStore('userStore', () => {
     }
 
     menuList.value = []
+    rawMenuSource.value = []
+    extensionDeveloperMode.value = false
 
     routeList.value = []
   }
@@ -179,9 +224,11 @@ export const useUserStore = defineStore('userStore', () => {
     token,
     menuList,
     routeList,
+    extensionDeveloperMode,
     setAuth,
     refreshAccessInfo,
     resolveMenuRoute,
+    setExtensionDeveloperMode,
     cleanup,
   }
 })

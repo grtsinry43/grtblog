@@ -28,3 +28,8 @@ type UpgradeExtensionReq struct {
 type ToggleExtensionEnabledReq struct {
 	Enabled bool `json:"enabled"`
 }
+
+type UpdateExtensionModeReq struct {
+	Mode             string `json:"mode"`
+	AcceptDisclaimer bool   `json:"acceptDisclaimer"`
+}

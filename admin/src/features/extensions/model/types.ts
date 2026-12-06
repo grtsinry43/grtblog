@@ -5,12 +5,31 @@ import type {
   ExtensionManifest,
 } from '@shared/extensions'
 
+export type ExtensionTrust = 'official' | 'community'
+export type ExtensionMode = 'official' | 'community' | 'developer'
+
+export interface ExtensionSettings {
+  mode: ExtensionMode
+  disclaimerAccepted: boolean
+  disclaimerAcceptedAt: string
+}
+
+export interface UpdateExtensionModePayload {
+  mode: ExtensionMode
+  acceptDisclaimer?: boolean
+}
+
+export interface UpdateExtensionModeResult extends ExtensionSettings {
+  disabledCount: number
+}
+
 export interface ExtensionSourceRecord {
   id: number
   name: string
   gitUrl: string
   ref: string
   namespace: string
+  trust?: ExtensionTrust
   hasAuthToken: boolean
   lastCommitSha: string
   lastSyncedAt: string | null
@@ -66,6 +85,7 @@ export interface ExtensionSyncResult {
 export interface ExtensionCatalogItem extends ExtensionSyncItem {
   sourceId: number
   sourceName: string
+  sourceTrust?: ExtensionTrust
   commitSha: string
   namespace: string
   lockfile?: ExtensionLockfile
@@ -81,6 +101,7 @@ export interface ExtensionCatalogResponse {
 export interface ExtensionRecord {
   id: number
   sourceId: number
+  sourceTrust?: ExtensionTrust
   extId: string
   namespace: string
   name: string

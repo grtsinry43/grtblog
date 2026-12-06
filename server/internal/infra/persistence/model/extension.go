@@ -12,6 +12,7 @@ type ExtensionSource struct {
 	GitURL        string         `gorm:"column:git_url;type:text;uniqueIndex;not null"`
 	Ref           string         `gorm:"column:ref;size:128;not null;default:'main'"`
 	Namespace     string         `gorm:"column:namespace;size:64;not null;default:''"`
+	Trust         string         `gorm:"column:trust;size:16;not null;default:'community'"`
 	AuthTokenEnc  string         `gorm:"column:auth_token_enc;type:text;not null;default:''"`
 	LastCommitSHA string         `gorm:"column:last_commit_sha;size:64;not null;default:''"`
 	LastSyncedAt  *time.Time     `gorm:"column:last_synced_at"`

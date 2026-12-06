@@ -138,6 +138,13 @@ function needsConsent(item: ExtensionCatalogItem): boolean {
                   <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
                     <NTag
                       size="tiny"
+                      :type="item.sourceTrust === 'official' ? 'info' : 'warning'"
+                      :bordered="false"
+                    >
+                      {{ item.sourceTrust === 'official' ? '官方' : '第三方' }}
+                    </NTag>
+                    <NTag
+                      size="tiny"
                       :bordered="false"
                     >
                       {{ kindLabel(item.manifest?.kind) }}

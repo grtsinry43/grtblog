@@ -23,7 +23,9 @@ func NewExtensionRepository(db *gorm.DB) *ExtensionRepository {
 
 func (r *ExtensionRepository) ListSources(ctx context.Context) ([]*domainext.Source, error) {
 	var rows []model.ExtensionSource
-	if err := r.db.WithContext(ctx).Order("id ASC").Find(&rows).Error; err != nil {
+	if err := r.db.WithContext(ctx).
+		Order("CASE WHEN trust = 'official' THEN 0 ELSE 1 END ASC, id ASC").
+		Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	res := make([]*domainext.Source, 0, len(rows))
@@ -67,6 +69,7 @@ func (r *ExtensionRepository) UpdateSource(ctx context.Context, src *domainext.S
 			"git_url":         src.GitURL,
 			"ref":             src.Ref,
 			"namespace":       src.Namespace,
+			"trust":           normalizeTrust(src.Trust),
 			"auth_token_enc":  src.AuthTokenEnc,
 			"last_commit_sha": src.LastCommitSHA,
 			"last_synced_at":  src.LastSyncedAt,
@@ -217,6 +220,13 @@ func nullableJSONBytes(raw json.RawMessage) any {
 	return datatypes.JSON(raw)
 }
 
+func normalizeTrust(trust string) string {
+	if strings.TrimSpace(trust) == domainext.TrustOfficial {
+		return domainext.TrustOfficial
+	}
+	return domainext.TrustCommunity
+}
+
 func mapSourceToModel(src *domainext.Source) model.ExtensionSource {
 	return model.ExtensionSource{
 		ID:            src.ID,
@@ -224,6 +234,7 @@ func mapSourceToModel(src *domainext.Source) model.ExtensionSource {
 		GitURL:        src.GitURL,
 		Ref:           src.Ref,
 		Namespace:     src.Namespace,
+		Trust:         normalizeTrust(src.Trust),
 		AuthTokenEnc:  src.AuthTokenEnc,
 		LastCommitSHA: src.LastCommitSHA,
 		LastSyncedAt:  src.LastSyncedAt,
@@ -239,6 +250,7 @@ func mapSourceToDomain(rec *model.ExtensionSource) *domainext.Source {
 		GitURL:        rec.GitURL,
 		Ref:           rec.Ref,
 		Namespace:     rec.Namespace,
+		Trust:         normalizeTrust(rec.Trust),
 		AuthTokenEnc:  rec.AuthTokenEnc,
 		LastCommitSHA: rec.LastCommitSHA,
 		LastSyncedAt:  rec.LastSyncedAt,

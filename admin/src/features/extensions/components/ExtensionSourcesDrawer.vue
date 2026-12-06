@@ -83,6 +83,22 @@ const emit = defineEmits<{
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="font-medium">{{ source.name }}</span>
                       <NTag
+                        v-if="source.trust === 'official'"
+                        size="small"
+                        type="info"
+                        :bordered="false"
+                      >
+                        官方内置
+                      </NTag>
+                      <NTag
+                        v-else
+                        size="small"
+                        type="warning"
+                        :bordered="false"
+                      >
+                        第三方
+                      </NTag>
+                      <NTag
                         size="small"
                         :bordered="false"
                       >
@@ -125,6 +141,7 @@ const emit = defineEmits<{
                       编辑
                     </NButton>
                     <NPopconfirm
+                      v-if="source.trust !== 'official'"
                       positive-text="删除"
                       negative-text="取消"
                       @positive-click="emit('delete', source)"

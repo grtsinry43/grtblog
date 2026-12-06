@@ -204,6 +204,51 @@ func (h *ExtensionHandler) CheckUpdates(c *fiber.Ctx) error {
 	return response.Success(c, mapCatalogResp(res))
 }
 
+// GetSettings godoc
+// @Summary 获取扩展运行模式与设置
+// @Tags Extension
+// @Produce json
+// @Success 200 {object} contract.ExtensionSettingsResp
+// @Security BearerAuth
+// @Router /admin/extensions/settings [get]
+func (h *ExtensionHandler) GetSettings(c *fiber.Ctx) error {
+	settings, err := h.svc.GetSettings(c.Context())
+	if err != nil {
+		return mapExtensionErr(err)
+	}
+	return response.Success(c, contract.ExtensionSettingsResp{
+		Mode:                 settings.Mode,
+		DisclaimerAccepted:   settings.DisclaimerAccepted,
+		DisclaimerAcceptedAt: settings.DisclaimerAcceptedAt,
+	})
+}
+
+// UpdateMode godoc
+// @Summary 切换扩展运行模式
+// @Tags Extension
+// @Accept json
+// @Produce json
+// @Param request body contract.UpdateExtensionModeReq true "模式设置"
+// @Success 200 {object} contract.UpdateExtensionModeResp
+// @Security BearerAuth
+// @Router /admin/extensions/settings [put]
+func (h *ExtensionHandler) UpdateMode(c *fiber.Ctx) error {
+	var req contract.UpdateExtensionModeReq
+	if err := c.BodyParser(&req); err != nil {
+		return response.NewBizErrorWithMsg(response.ParamsError, "请求参数解析失败")
+	}
+	res, err := h.svc.UpdateMode(c.Context(), req.Mode, req.AcceptDisclaimer)
+	if err != nil {
+		return mapExtensionErr(err)
+	}
+	return response.Success(c, contract.UpdateExtensionModeResp{
+		Mode:                 res.Mode,
+		DisclaimerAccepted:   res.DisclaimerAccepted,
+		DisclaimerAcceptedAt: res.DisclaimerAcceptedAt,
+		DisabledCount:        res.DisabledCount,
+	})
+}
+
 // ListExtensions godoc
 // @Summary 获取已安装扩展列表
 // @Tags Extension
@@ -216,9 +261,14 @@ func (h *ExtensionHandler) ListExtensions(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	trustMap, _ := h.svc.SourceTrustMap(c.Context())
 	resp := make([]contract.ExtensionResp, 0, len(items))
 	for _, item := range items {
-		resp = append(resp, mapExtensionResp(item))
+		mapped := mapExtensionResp(item)
+		if t, ok := trustMap[item.SourceID]; ok {
+			mapped.SourceTrust = t
+		}
+		resp = append(resp, mapped)
 	}
 	return response.Success(c, resp)
 }
@@ -473,6 +523,7 @@ func mapSourceResp(s appext.SourceView) contract.ExtensionSourceResp {
 		GitURL:         s.GitURL,
 		Ref:            s.Ref,
 		Namespace:      s.Namespace,
+		Trust:          s.Trust,
 		HasAuthToken:   s.HasAuthToken,
 		LastCommitSHA:  s.LastCommitSHA,
 		LastSyncedAt:   s.LastSyncedAt,
@@ -494,6 +545,7 @@ func mapCatalogResp(res *appext.CatalogResult) contract.ExtensionCatalogResp {
 		items = append(items, contract.ExtensionCatalogItemResp{
 			SourceID:                it.SourceID,
 			SourceName:              it.SourceName,
+			SourceTrust:             it.SourceTrust,
 			CommitSHA:               it.CommitSHA,
 			Namespace:               it.Namespace,
 			ExtID:                   it.ExtID,
@@ -528,6 +580,7 @@ func mapExtensionResp(e *domainext.Extension) contract.ExtensionResp {
 	return contract.ExtensionResp{
 		ID:                  e.ID,
 		SourceID:            e.SourceID,
+		SourceTrust:         domainext.TrustCommunity,
 		ExtID:               e.ExtID,
 		Namespace:           e.Namespace,
 		Name:                e.Name,
@@ -553,6 +606,9 @@ func mapExtensionErr(err error) error {
 	switch {
 	case errors.Is(err, domainext.ErrSourceNotFound), errors.Is(err, domainext.ErrExtensionNotFound):
 		return response.NewBizErrorWithMsg(response.NotFound, err.Error())
+	case errors.Is(err, domainext.ErrOfficialSourceProtected),
+		errors.Is(err, domainext.ErrModeRestricted):
+		return response.NewBizErrorWithMsg(response.Unauthorized, err.Error())
 	case errors.Is(err, domainext.ErrSourceURLConflict),
 		errors.Is(err, domainext.ErrExtensionConflict),
 		errors.Is(err, domainext.ErrSourceHasInstalledExtensions),
@@ -562,7 +618,9 @@ func mapExtensionErr(err error) error {
 		errors.Is(err, domainext.ErrInvalidManifest),
 		errors.Is(err, domainext.ErrIntegrityViolation),
 		errors.Is(err, domainext.ErrSymlinkForbidden),
-		errors.Is(err, domainext.ErrLimitExceeded):
+		errors.Is(err, domainext.ErrLimitExceeded),
+		errors.Is(err, domainext.ErrDisclaimerRequired),
+		errors.Is(err, domainext.ErrInvalidMode):
 		return response.NewBizErrorWithMsg(response.ParamsError, err.Error())
 	default:
 		return err

@@ -8,6 +8,7 @@ type ExtensionSourceResp struct {
 	GitURL         string     `json:"gitUrl"`
 	Ref            string     `json:"ref"`
 	Namespace      string     `json:"namespace"`
+	Trust          string     `json:"trust"`
 	HasAuthToken   bool       `json:"hasAuthToken"`
 	LastCommitSHA  string     `json:"lastCommitSha"`
 	LastSyncedAt   *time.Time `json:"lastSyncedAt"`
@@ -48,6 +49,7 @@ type ExtensionSyncResp struct {
 type ExtensionCatalogItemResp struct {
 	SourceID                int64    `json:"sourceId"`
 	SourceName              string   `json:"sourceName"`
+	SourceTrust             string   `json:"sourceTrust"`
 	CommitSHA               string   `json:"commitSha"`
 	Namespace               string   `json:"namespace"`
 	ExtID                   string   `json:"extId"`
@@ -80,6 +82,7 @@ type ExtensionCatalogResp struct {
 type ExtensionResp struct {
 	ID                  int64     `json:"id"`
 	SourceID            int64     `json:"sourceId"`
+	SourceTrust         string    `json:"sourceTrust"`
 	ExtID               string    `json:"extId"`
 	Namespace           string    `json:"namespace"`
 	Name                string    `json:"name"`
@@ -111,4 +114,17 @@ type ExtensionRefResp struct {
 	Digest        string `json:"digest"`
 	ReserveHeight string `json:"reserveHeight,omitempty"`
 	FallbackText  string `json:"fallbackText,omitempty"`
+}
+
+type ExtensionSettingsResp struct {
+	Mode                 string `json:"mode"`
+	DisclaimerAccepted   bool   `json:"disclaimerAccepted"`
+	DisclaimerAcceptedAt string `json:"disclaimerAcceptedAt"`
+}
+
+type UpdateExtensionModeResp struct {
+	Mode                 string `json:"mode"`
+	DisclaimerAccepted   bool   `json:"disclaimerAccepted"`
+	DisclaimerAcceptedAt string `json:"disclaimerAcceptedAt"`
+	DisabledCount        int    `json:"disabledCount"`
 }

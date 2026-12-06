@@ -93,6 +93,18 @@ func (r *SysConfigRepository) Upsert(ctx context.Context, configs []config.SysCo
 	now := time.Now()
 	records := make([]model.SysConfig, len(configs))
 	for i, cfg := range configs {
+		enumOptions := cfg.EnumOptions
+		if len(enumOptions) == 0 {
+			enumOptions = []byte("[]")
+		}
+		visibleWhen := cfg.VisibleWhen
+		if len(visibleWhen) == 0 {
+			visibleWhen = []byte("[]")
+		}
+		meta := cfg.Meta
+		if len(meta) == 0 {
+			meta = []byte("{}")
+		}
 		records[i] = model.SysConfig{
 			ConfigKey:    cfg.Key,
 			Value:        cfg.Value,
@@ -101,11 +113,11 @@ func (r *SysConfigRepository) Upsert(ctx context.Context, configs []config.SysCo
 			Label:        cfg.Label,
 			Description:  cfg.Description,
 			ValueType:    cfg.ValueType,
-			EnumOptions:  datatypes.JSON(cfg.EnumOptions),
+			EnumOptions:  datatypes.JSON(enumOptions),
 			DefaultValue: cfg.DefaultValue,
-			VisibleWhen:  datatypes.JSON(cfg.VisibleWhen),
+			VisibleWhen:  datatypes.JSON(visibleWhen),
 			Sort:         cfg.Sort,
-			Meta:         datatypes.JSON(cfg.Meta),
+			Meta:         datatypes.JSON(meta),
 			UpdatedAt:    now,
 		}
 	}

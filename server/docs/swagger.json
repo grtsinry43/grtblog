@@ -1947,6 +1947,66 @@
                 }
             }
         },
+        "/admin/extensions/settings": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "获取扩展运行模式与设置",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.ExtensionSettingsResp"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "切换扩展运行模式",
+                "parameters": [
+                    {
+                        "description": "模式设置",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.UpdateExtensionModeReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UpdateExtensionModeResp"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/extensions/{id}": {
             "delete": {
                 "security": [
@@ -10962,6 +11022,9 @@
                 "sourceName": {
                     "type": "string"
                 },
+                "sourceTrust": {
+                    "type": "string"
+                },
                 "valid": {
                     "type": "boolean"
                 },
@@ -11088,10 +11151,27 @@
                 "sourceId": {
                     "type": "integer"
                 },
+                "sourceTrust": {
+                    "type": "string"
+                },
                 "updatedAt": {
                     "type": "string"
                 },
                 "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.ExtensionSettingsResp": {
+            "type": "object",
+            "properties": {
+                "disclaimerAccepted": {
+                    "type": "boolean"
+                },
+                "disclaimerAcceptedAt": {
+                    "type": "string"
+                },
+                "mode": {
                     "type": "string"
                 }
             }
@@ -11130,6 +11210,9 @@
                     "type": "string"
                 },
                 "ref": {
+                    "type": "string"
+                },
+                "trust": {
                     "type": "string"
                 },
                 "updatableCount": {
@@ -14243,6 +14326,34 @@
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "contract.UpdateExtensionModeReq": {
+            "type": "object",
+            "properties": {
+                "acceptDisclaimer": {
+                    "type": "boolean"
+                },
+                "mode": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.UpdateExtensionModeResp": {
+            "type": "object",
+            "properties": {
+                "disabledCount": {
+                    "type": "integer"
+                },
+                "disclaimerAccepted": {
+                    "type": "boolean"
+                },
+                "disclaimerAcceptedAt": {
+                    "type": "string"
+                },
+                "mode": {
+                    "type": "string"
                 }
             }
         },

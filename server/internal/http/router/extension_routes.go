@@ -25,7 +25,9 @@ func registerExtensionRoutes(app *fiber.App, v2 fiber.Router, deps Dependencies,
 	}
 
 	repo := persistence.NewExtensionRepository(deps.DB)
+	cfgRepo := persistence.NewSysConfigRepository(deps.DB)
 	svc := appext.NewService(repo, fetcher, store, box, eventBus)
+	svc.SetConfigRepository(cfgRepo)
 	extHandler := handler.NewExtensionHandler(svc, store)
 
 	// Public content-addressed immutable asset endpoint
@@ -45,6 +47,8 @@ func registerExtensionRoutes(app *fiber.App, v2 fiber.Router, deps Dependencies,
 	adminGroup.Delete("/extension-sources/:id", extHandler.DeleteSource)
 	adminGroup.Post("/extension-sources/:id/sync", extHandler.SyncSource)
 
+	adminGroup.Get("/extensions/settings", extHandler.GetSettings)
+	adminGroup.Put("/extensions/settings", extHandler.UpdateMode)
 	adminGroup.Get("/extensions", extHandler.ListExtensions)
 	adminGroup.Get("/extensions/catalog", extHandler.ListCatalog)
 	adminGroup.Post("/extensions/check-updates", extHandler.CheckUpdates)

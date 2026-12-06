@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { NBadge, NButton, NCard, NInput, NSelect, NSpace, NTag, useMessage } from 'naive-ui'
+import {
+  NBadge,
+  NButton,
+  NCard,
+  NDivider,
+  NInput,
+  NSelect,
+  NSpace,
+  NSwitch,
+  NTag,
+  useMessage,
+} from 'naive-ui'
 import { computed, ref } from 'vue'
 
 import { ScrollContainer } from '@/components'
@@ -8,6 +19,7 @@ import { useExtensionsCenter } from '../composables/use-extensions-center'
 
 import ExtensionDetailDrawer from './ExtensionDetailDrawer.vue'
 import ExtensionMarketCatalog from './ExtensionMarketCatalog.vue'
+import ExtensionModeModals from './ExtensionModeModals.vue'
 import ExtensionSourceFormDrawer from './ExtensionSourceFormDrawer.vue'
 import ExtensionSourcesDrawer from './ExtensionSourcesDrawer.vue'
 
@@ -16,6 +28,12 @@ import type { SelectOption } from 'naive-ui'
 const message = useMessage()
 
 const {
+  disclaimerAccepted,
+  isCommunityAllowed,
+  isDeveloperMode,
+  modeSwitching,
+  switchExtensionMode,
+  extensions,
   sources,
   catalogItems,
   updatableCount,
@@ -51,6 +69,7 @@ const {
 
 const keyword = ref('')
 const selectedSourceId = ref<number | null>(null)
+const modeModalsRef = ref<InstanceType<typeof ExtensionModeModals> | null>(null)
 
 const sourceOptions = computed<SelectOption[]>(() => [
   { label: '全部扩展源', value: 0 },
@@ -81,6 +100,25 @@ const hasSourceError = computed(() => sources.value.some((src) => Boolean(src.la
 const hasSearch = computed(() =>
   Boolean(keyword.value.trim() || (selectedSourceId.value && selectedSourceId.value !== 0)),
 )
+const enabledCommunityCount = computed(
+  () => extensions.value.filter((item) => item.enabled && item.sourceTrust !== 'official').length,
+)
+
+function handleToggleCommunity(next: boolean) {
+  if (next) {
+    if (!disclaimerAccepted.value) {
+      modeModalsRef.value?.openDisclaimer('community')
+      return
+    }
+    void switchExtensionMode('community', false)
+    return
+  }
+  if (enabledCommunityCount.value > 0) {
+    modeModalsRef.value?.openDowngrade()
+    return
+  }
+  void switchExtensionMode('official', false)
+}
 </script>
 
 <template>
@@ -89,6 +127,14 @@ const hasSearch = computed(() =>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <div class="text-lg font-medium">扩展市场</div>
+          <NTag
+            v-if="!isCommunityAllowed"
+            size="small"
+            type="info"
+            :bordered="false"
+          >
+            官方源
+          </NTag>
           <NTag
             v-if="updatableCount > 0"
             size="small"
@@ -110,6 +156,7 @@ const hasSearch = computed(() =>
             style="width: 220px"
           />
           <NSelect
+            v-if="isCommunityAllowed && sources.length > 1"
             v-model:value="selectedSourceId"
             clearable
             placeholder="全部扩展源"
@@ -123,7 +170,10 @@ const hasSearch = computed(() =>
           >
             检查更新
           </NButton>
-          <NBadge :dot="hasSourceError">
+          <NBadge
+            v-if="isCommunityAllowed"
+            :dot="hasSourceError"
+          >
             <NButton
               secondary
               @click="openSourcesDrawer"
@@ -131,6 +181,16 @@ const hasSearch = computed(() =>
               管理扩展源
             </NButton>
           </NBadge>
+          <NDivider vertical />
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-[var(--text-color-2)]">第三方源</span>
+            <NSwitch
+              size="small"
+              :value="isCommunityAllowed"
+              :loading="modeSwitching"
+              @update:value="handleToggleCommunity"
+            />
+          </div>
         </NSpace>
       </div>
     </NCard>
@@ -171,6 +231,7 @@ const hasSearch = computed(() =>
     <ExtensionDetailDrawer
       v-model:visible="detailDrawerVisible"
       :target="detailTarget"
+      :developer-mode="isDeveloperMode"
       :action-loading="catalogActionExtId !== null"
       :toggling="togglingId !== null"
       :rolling-back="rollingBackId !== null"
@@ -180,6 +241,13 @@ const hasSearch = computed(() =>
       @toggle-enabled="handleToggleEnabled"
       @rollback="handleRollback"
       @uninstall="handleUninstall"
+    />
+
+    <ExtensionModeModals
+      ref="modeModalsRef"
+      :switching="modeSwitching"
+      :enabled-community-count="enabledCommunityCount"
+      @confirm="switchExtensionMode"
     />
   </ScrollContainer>
 </template>

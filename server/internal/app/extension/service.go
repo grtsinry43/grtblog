@@ -13,18 +13,33 @@ import (
 	"time"
 
 	appEvent "github.com/grtsinry43/grtblog-v2/server/internal/app/event"
+	domainconfig "github.com/grtsinry43/grtblog-v2/server/internal/domain/config"
 	domainext "github.com/grtsinry43/grtblog-v2/server/internal/domain/extension"
 	"github.com/grtsinry43/grtblog-v2/server/internal/security/secretbox"
 	"github.com/grtsinry43/grtblog-v2/server/internal/security/ssrf"
 )
 
 const (
-	EventExtensionUpdated = "extension.updated"
-	defaultUpdateCheckTTL = 30 * time.Minute
+	EventExtensionUpdated         = "extension.updated"
+	defaultUpdateCheckTTL         = 30 * time.Minute
+	configKeyExtensionMode        = "extension.mode"
+	configKeyDisclaimerAcceptedAt = "extension.community_disclaimer_accepted_at"
 )
+
+type Settings struct {
+	Mode                 string `json:"mode"`
+	DisclaimerAccepted   bool   `json:"disclaimerAccepted"`
+	DisclaimerAcceptedAt string `json:"disclaimerAcceptedAt"`
+}
+
+type UpdateModeResult struct {
+	Settings
+	DisabledCount int `json:"disabledCount"`
+}
 
 type Service struct {
 	repo    domainext.Repository
+	cfgRepo domainconfig.SysConfigRepository
 	fetcher GitFetcher
 	store   AssetStore
 	box     *secretbox.Box
@@ -51,12 +66,171 @@ func NewService(
 	}
 }
 
+func (s *Service) SetConfigRepository(cfgRepo domainconfig.SysConfigRepository) {
+	s.cfgRepo = cfgRepo
+}
+
+func normalizeMode(raw string) string {
+	switch strings.TrimSpace(strings.ToLower(raw)) {
+	case domainext.ModeCommunity:
+		return domainext.ModeCommunity
+	case domainext.ModeDeveloper:
+		return domainext.ModeDeveloper
+	default:
+		return domainext.ModeOfficial
+	}
+}
+
+func normalizeSourceTrust(trust string) string {
+	if strings.TrimSpace(trust) == domainext.TrustOfficial {
+		return domainext.TrustOfficial
+	}
+	return domainext.TrustCommunity
+}
+
+func (s *Service) GetSettings(ctx context.Context) (Settings, error) {
+	if s.cfgRepo == nil {
+		// Unconfigured in-memory service (e.g. legacy unit tests without sys_config): allow all modes.
+		return Settings{
+			Mode:               domainext.ModeDeveloper,
+			DisclaimerAccepted: true,
+		}, nil
+	}
+
+	items, err := s.cfgRepo.List(ctx, []string{configKeyExtensionMode, configKeyDisclaimerAcceptedAt})
+	if err != nil {
+		return Settings{}, err
+	}
+	kv := make(map[string]string, len(items))
+	for _, it := range items {
+		kv[it.Key] = strings.TrimSpace(it.Value)
+	}
+	mode := normalizeMode(kv[configKeyExtensionMode])
+	acceptedAt := kv[configKeyDisclaimerAcceptedAt]
+	return Settings{
+		Mode:                 mode,
+		DisclaimerAccepted:   acceptedAt != "",
+		DisclaimerAcceptedAt: acceptedAt,
+	}, nil
+}
+
+func (s *Service) allowsCommunity(ctx context.Context) (bool, error) {
+	settings, err := s.GetSettings(ctx)
+	if err != nil {
+		return false, err
+	}
+	return settings.Mode == domainext.ModeCommunity || settings.Mode == domainext.ModeDeveloper, nil
+}
+
+func (s *Service) UpdateMode(ctx context.Context, rawMode string, acceptDisclaimer bool) (*UpdateModeResult, error) {
+	trimmed := strings.TrimSpace(strings.ToLower(rawMode))
+	if trimmed != domainext.ModeOfficial && trimmed != domainext.ModeCommunity && trimmed != domainext.ModeDeveloper {
+		return nil, fmt.Errorf("%w: %q", domainext.ErrInvalidMode, rawMode)
+	}
+
+	current, err := s.GetSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	acceptedAt := current.DisclaimerAcceptedAt
+	if (trimmed == domainext.ModeCommunity || trimmed == domainext.ModeDeveloper) && acceptedAt == "" {
+		if !acceptDisclaimer {
+			return nil, domainext.ErrDisclaimerRequired
+		}
+		acceptedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+
+	if s.cfgRepo != nil {
+		toSave := []domainconfig.SysConfig{
+			{
+				Key:         configKeyExtensionMode,
+				Value:       trimmed,
+				GroupPath:   "extension/internal",
+				Label:       "扩展运行模式",
+				Description: "控制扩展中心权限等级：official / community / developer",
+				ValueType:   "string",
+				EnumOptions: json.RawMessage("[]"),
+				VisibleWhen: json.RawMessage("[]"),
+				Sort:        1,
+				Meta:        json.RawMessage("{}"),
+			},
+		}
+		if acceptedAt != current.DisclaimerAcceptedAt {
+			toSave = append(toSave, domainconfig.SysConfig{
+				Key:         configKeyDisclaimerAcceptedAt,
+				Value:       acceptedAt,
+				GroupPath:   "extension/internal",
+				Label:       "第三方扩展免责声明同意时间",
+				Description: "管理员同意第三方扩展风险提示的时间戳（RFC3339）",
+				ValueType:   "string",
+				EnumOptions: json.RawMessage("[]"),
+				VisibleWhen: json.RawMessage("[]"),
+				Sort:        2,
+				Meta:        json.RawMessage("{}"),
+			})
+		}
+		if err := s.cfgRepo.Upsert(ctx, toSave); err != nil {
+			return nil, err
+		}
+	}
+
+	disabledCount := 0
+	if trimmed == domainext.ModeOfficial {
+		count, err := s.disableCommunityExtensions(ctx)
+		if err != nil {
+			return nil, err
+		}
+		disabledCount = count
+	}
+
+	return &UpdateModeResult{
+		Settings: Settings{
+			Mode:                 trimmed,
+			DisclaimerAccepted:   acceptedAt != "",
+			DisclaimerAcceptedAt: acceptedAt,
+		},
+		DisabledCount: disabledCount,
+	}, nil
+}
+
+func (s *Service) disableCommunityExtensions(ctx context.Context) (int, error) {
+	sources, err := s.repo.ListSources(ctx)
+	if err != nil {
+		return 0, err
+	}
+	officialIDs := make(map[int64]bool, len(sources))
+	for _, src := range sources {
+		if src.IsOfficial() {
+			officialIDs[src.ID] = true
+		}
+	}
+	exts, err := s.repo.ListExtensions(ctx)
+	if err != nil {
+		return 0, err
+	}
+	disabled := 0
+	for _, ext := range exts {
+		if !ext.Enabled || officialIDs[ext.SourceID] {
+			continue
+		}
+		ext.Enabled = false
+		if err := s.repo.UpdateExtension(ctx, ext); err != nil {
+			return disabled, err
+		}
+		s.publishUpdated(ctx, ext, "auto_disabled")
+		disabled++
+	}
+	return disabled, nil
+}
+
 type SourceView struct {
 	ID             int64      `json:"id"`
 	Name           string     `json:"name"`
 	GitURL         string     `json:"gitUrl"`
 	Ref            string     `json:"ref"`
 	Namespace      string     `json:"namespace"`
+	Trust          string     `json:"trust"`
 	HasAuthToken   bool       `json:"hasAuthToken"`
 	LastCommitSHA  string     `json:"lastCommitSha"`
 	LastSyncedAt   *time.Time `json:"lastSyncedAt"`
@@ -86,11 +260,12 @@ type CachedSourceCatalog struct {
 }
 
 type CatalogItem struct {
-	SourceID   int64     `json:"sourceId"`
-	SourceName string    `json:"sourceName"`
-	CommitSHA  string    `json:"commitSha"`
-	Namespace  string    `json:"namespace"`
-	Lockfile   *Lockfile `json:"lockfile,omitempty"`
+	SourceID    int64     `json:"sourceId"`
+	SourceName  string    `json:"sourceName"`
+	SourceTrust string    `json:"sourceTrust"`
+	CommitSHA   string    `json:"commitSha"`
+	Namespace   string    `json:"namespace"`
+	Lockfile    *Lockfile `json:"lockfile,omitempty"`
 	SyncExtensionItem
 }
 
@@ -156,6 +331,7 @@ func toSourceView(s *domainext.Source) SourceView {
 		GitURL:        s.GitURL,
 		Ref:           s.Ref,
 		Namespace:     s.Namespace,
+		Trust:         normalizeSourceTrust(s.Trust),
 		HasAuthToken:  s.AuthTokenEnc != "",
 		LastCommitSHA: s.LastCommitSHA,
 		LastSyncedAt:  s.LastSyncedAt,
@@ -182,6 +358,13 @@ func (s *Service) ListSources(ctx context.Context) ([]SourceView, error) {
 }
 
 func (s *Service) CreateSource(ctx context.Context, input CreateSourceInput) (*SourceView, error) {
+	allowed, err := s.allowsCommunity(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !allowed {
+		return nil, domainext.ErrModeRestricted
+	}
 	name := strings.TrimSpace(input.Name)
 	gitURL := strings.TrimSpace(input.GitURL)
 	ref := strings.TrimSpace(input.Ref)
@@ -204,6 +387,7 @@ func (s *Service) CreateSource(ctx context.Context, input CreateSourceInput) (*S
 		Name:         name,
 		GitURL:       gitURL,
 		Ref:          ref,
+		Trust:        domainext.TrustCommunity,
 		AuthTokenEnc: encToken,
 	}
 	if err := s.repo.CreateSource(ctx, src); err != nil {
@@ -218,6 +402,15 @@ func (s *Service) UpdateSource(ctx context.Context, id int64, input UpdateSource
 	if err != nil {
 		return nil, err
 	}
+	if !src.IsOfficial() {
+		allowed, err := s.allowsCommunity(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !allowed {
+			return nil, domainext.ErrModeRestricted
+		}
+	}
 
 	if input.Name != nil {
 		name := strings.TrimSpace(*input.Name)
@@ -228,6 +421,9 @@ func (s *Service) UpdateSource(ctx context.Context, id int64, input UpdateSource
 	}
 	if input.GitURL != nil {
 		gitURL := strings.TrimSpace(*input.GitURL)
+		if src.IsOfficial() && gitURL != src.GitURL {
+			return nil, domainext.ErrOfficialSourceProtected
+		}
 		if err := ssrf.ValidateHTTPSURL(ctx, gitURL); err != nil {
 			return nil, fmt.Errorf("%w: %v", domainext.ErrInvalidURL, err)
 		}
@@ -258,6 +454,20 @@ func (s *Service) UpdateSource(ctx context.Context, id int64, input UpdateSource
 }
 
 func (s *Service) DeleteSource(ctx context.Context, id int64) error {
+	src, err := s.repo.GetSourceByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if src.IsOfficial() {
+		return domainext.ErrOfficialSourceProtected
+	}
+	allowed, err := s.allowsCommunity(ctx)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return domainext.ErrModeRestricted
+	}
 	return s.repo.DeleteSource(ctx, id)
 }
 
@@ -265,6 +475,15 @@ func (s *Service) SyncSource(ctx context.Context, id int64) (*SyncSourceResult, 
 	src, err := s.repo.GetSourceByID(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	if !src.IsOfficial() {
+		allowed, err := s.allowsCommunity(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !allowed {
+			return nil, domainext.ErrModeRestricted
+		}
 	}
 
 	fetched, err := s.fetchSource(ctx, src)
@@ -366,6 +585,10 @@ func (s *Service) SyncSource(ctx context.Context, id int64) (*SyncSourceResult, 
 }
 
 func (s *Service) ListCatalog(ctx context.Context) (*CatalogResult, error) {
+	allowedCommunity, err := s.allowsCommunity(ctx)
+	if err != nil {
+		return nil, err
+	}
 	sources, err := s.repo.ListSources(ctx)
 	if err != nil {
 		return nil, err
@@ -381,6 +604,9 @@ func (s *Service) ListCatalog(ctx context.Context) (*CatalogResult, error) {
 	}
 
 	for _, src := range sources {
+		if !allowedCommunity && !src.IsOfficial() {
+			continue
+		}
 		snapshot, ok := decodeCachedCatalog(src.CachedCatalog)
 		srcView := toSourceView(src)
 		if ok {
@@ -403,6 +629,7 @@ func (s *Service) ListCatalog(ctx context.Context) (*CatalogResult, error) {
 				result.Items = append(result.Items, CatalogItem{
 					SourceID:          src.ID,
 					SourceName:        src.Name,
+					SourceTrust:       normalizeSourceTrust(src.Trust),
 					CommitSHA:         commitSHA,
 					Namespace:         namespace,
 					Lockfile:          entry.Lockfile,
@@ -420,6 +647,10 @@ func (s *Service) CheckUpdates(ctx context.Context, force bool) (*CatalogResult,
 	s.checkMu.Lock()
 	defer s.checkMu.Unlock()
 
+	allowedCommunity, err := s.allowsCommunity(ctx)
+	if err != nil {
+		return nil, err
+	}
 	sources, err := s.repo.ListSources(ctx)
 	if err != nil {
 		return nil, err
@@ -427,6 +658,9 @@ func (s *Service) CheckUpdates(ctx context.Context, force bool) (*CatalogResult,
 
 	checkedCount := 0
 	for _, src := range sources {
+		if !allowedCommunity && !src.IsOfficial() {
+			continue
+		}
 		if !needsUpdateCheck(src, force, defaultUpdateCheckTTL) {
 			continue
 		}
@@ -446,10 +680,31 @@ func (s *Service) ListExtensions(ctx context.Context) ([]*domainext.Extension, e
 	return s.repo.ListExtensions(ctx)
 }
 
+func (s *Service) SourceTrustMap(ctx context.Context) (map[int64]string, error) {
+	sources, err := s.repo.ListSources(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int64]string, len(sources))
+	for _, src := range sources {
+		out[src.ID] = normalizeSourceTrust(src.Trust)
+	}
+	return out, nil
+}
+
 func (s *Service) Install(ctx context.Context, input InstallInput) (*domainext.Extension, error) {
 	src, err := s.repo.GetSourceByID(ctx, input.SourceID)
 	if err != nil {
 		return nil, err
+	}
+	if !src.IsOfficial() {
+		allowed, err := s.allowsCommunity(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !allowed {
+			return nil, domainext.ErrModeRestricted
+		}
 	}
 	name := strings.TrimSpace(input.Name)
 	expectedSHA := strings.TrimSpace(input.ExpectedCommitSHA)
@@ -512,6 +767,15 @@ func (s *Service) Upgrade(ctx context.Context, id int64, expectedCommitSHA strin
 	if err != nil {
 		return nil, err
 	}
+	if !src.IsOfficial() {
+		allowed, err := s.allowsCommunity(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !allowed {
+			return nil, domainext.ErrModeRestricted
+		}
+	}
 
 	fetched, rawExt, validated, err := s.fetchAndValidatePackage(ctx, src, ext.Name, expectedSHA)
 	if err != nil {
@@ -554,6 +818,19 @@ func (s *Service) Rollback(ctx context.Context, id int64) (*domainext.Extension,
 	ext, err := s.repo.GetExtensionByID(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	src, err := s.repo.GetSourceByID(ctx, ext.SourceID)
+	if err != nil {
+		return nil, err
+	}
+	if !src.IsOfficial() {
+		allowed, err := s.allowsCommunity(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !allowed {
+			return nil, domainext.ErrModeRestricted
+		}
 	}
 	if ext.PreviousFilesDigest == "" || len(ext.PreviousManifest) == 0 || len(ext.PreviousLockfile) == 0 {
 		return nil, domainext.ErrNoPreviousVersion
@@ -599,6 +876,21 @@ func (s *Service) SetEnabled(ctx context.Context, id int64, enabled bool) (*doma
 	ext, err := s.repo.GetExtensionByID(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	if enabled {
+		src, err := s.repo.GetSourceByID(ctx, ext.SourceID)
+		if err != nil {
+			return nil, err
+		}
+		if !src.IsOfficial() {
+			allowed, err := s.allowsCommunity(ctx)
+			if err != nil {
+				return nil, err
+			}
+			if !allowed {
+				return nil, domainext.ErrModeRestricted
+			}
+		}
 	}
 	if ext.Enabled == enabled {
 		return ext, nil

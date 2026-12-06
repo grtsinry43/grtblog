@@ -15,4 +15,8 @@ var (
 	ErrIntegrityViolation           = errors.New("extension artifact integrity check failed")
 	ErrSymlinkForbidden             = errors.New("symbolic links and submodules are forbidden in extension repositories")
 	ErrLimitExceeded                = errors.New("extension repository or bundle exceeds size limits")
+	ErrOfficialSourceProtected      = errors.New("built-in official extension source cannot be deleted or redirected")
+	ErrModeRestricted               = errors.New("operation requires community or developer extension mode")
+	ErrDisclaimerRequired           = errors.New("third-party extension risk disclaimer must be accepted first")
+	ErrInvalidMode                  = errors.New("invalid extension mode")
 )

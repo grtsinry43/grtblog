@@ -4,9 +4,12 @@ import type {
   CreateExtensionSourcePayload,
   ExtensionCatalogResponse,
   ExtensionRecord,
+  ExtensionSettings,
   ExtensionSourceRecord,
   ExtensionSyncResult,
   InstallExtensionPayload,
+  UpdateExtensionModePayload,
+  UpdateExtensionModeResult,
   UpdateExtensionSourcePayload,
   UpgradeExtensionPayload,
 } from '../model/types'
@@ -46,6 +49,17 @@ export function syncExtensionSource(id: number) {
 
 export function listExtensions() {
   return request<ExtensionRecord[]>(extensionsBasePath)
+}
+
+export function getExtensionSettings() {
+  return request<ExtensionSettings>(`${extensionsBasePath}/settings`)
+}
+
+export function updateExtensionMode(payload: UpdateExtensionModePayload) {
+  return request<UpdateExtensionModeResult>(`${extensionsBasePath}/settings`, {
+    method: 'PUT',
+    body: payload,
+  })
 }
 
 export function getExtensionCatalog() {

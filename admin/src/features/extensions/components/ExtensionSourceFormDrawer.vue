@@ -130,6 +130,7 @@ function handleSubmit() {
           >
             <NInput
               v-model:value="form.gitUrl"
+              :disabled="editingSource?.trust === 'official'"
               placeholder="https://github.com/username/grtblog-extensions.git"
             />
           </NFormItem>

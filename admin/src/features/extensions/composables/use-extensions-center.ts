@@ -1,11 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+
+import { useUserStore } from '@/stores/user'
 
 import {
   checkExtensionUpdates,
   createExtensionSource,
   deleteExtensionSource,
   getExtensionCatalog,
+  getExtensionSettings,
   installExtension,
   listExtensions,
   listExtensionSources,
@@ -13,6 +16,7 @@ import {
   syncExtensionSource,
   toggleExtensionEnabled,
   uninstallExtension,
+  updateExtensionMode,
   updateExtensionSource,
   upgradeExtension,
 } from '../api/extensions-api'
@@ -20,6 +24,7 @@ import {
 import {
   ADMIN_EXTENSIONS_QUERY_KEY,
   ADMIN_EXTENSION_CATALOG_QUERY_KEY,
+  ADMIN_EXTENSION_SETTINGS_QUERY_KEY,
   ADMIN_EXTENSION_SOURCES_QUERY_KEY,
   ADMIN_EXTENSION_UPDATE_CHECK_KEY,
   invalidateExtensionsQueries,
@@ -29,6 +34,7 @@ import type {
   CreateExtensionSourcePayload,
   ExtensionCatalogItem,
   ExtensionDetailTarget,
+  ExtensionMode,
   ExtensionRecord,
   ExtensionSourceRecord,
   UpdateExtensionSourcePayload,
@@ -49,6 +55,12 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 export function useExtensionsCenter(message: MessageApi) {
   const queryClient = useQueryClient()
+  const userStore = useUserStore()
+
+  const settingsQuery = useQuery({
+    queryKey: ADMIN_EXTENSION_SETTINGS_QUERY_KEY,
+    queryFn: getExtensionSettings,
+  })
 
   const sourcesQuery = useQuery({
     queryKey: ADMIN_EXTENSION_SOURCES_QUERY_KEY,
@@ -79,6 +91,22 @@ export function useExtensionsCenter(message: MessageApi) {
     staleTime: UPDATE_CHECK_STALE_MS,
     refetchOnWindowFocus: false,
   })
+
+  const extensionMode = computed<ExtensionMode>(() => settingsQuery.data.value?.mode ?? 'official')
+  const disclaimerAccepted = computed(() => settingsQuery.data.value?.disclaimerAccepted ?? false)
+  const isCommunityAllowed = computed(
+    () => extensionMode.value === 'community' || extensionMode.value === 'developer',
+  )
+  const isDeveloperMode = computed(() => extensionMode.value === 'developer')
+  const modeSwitching = ref(false)
+
+  watch(
+    isDeveloperMode,
+    (enabled) => {
+      userStore.setExtensionDeveloperMode(enabled)
+    },
+    { immediate: true },
+  )
 
   const sources = computed(() => catalogQuery.data.value?.sources ?? sourcesQuery.data.value ?? [])
   const extensions = computed(() => extensionsQuery.data.value ?? [])
@@ -365,11 +393,47 @@ export function useExtensionsCenter(message: MessageApi) {
     }
   }
 
+  async function switchExtensionMode(nextMode: ExtensionMode, acceptDisclaimer = false) {
+    modeSwitching.value = true
+    try {
+      const res = await updateExtensionMode({ mode: nextMode, acceptDisclaimer })
+      queryClient.setQueryData(ADMIN_EXTENSION_SETTINGS_QUERY_KEY, {
+        mode: res.mode,
+        disclaimerAccepted: res.disclaimerAccepted,
+        disclaimerAcceptedAt: res.disclaimerAcceptedAt,
+      })
+      userStore.setExtensionDeveloperMode(res.mode === 'developer')
+      const labelMap: Record<ExtensionMode, string> = {
+        official: '官方模式',
+        community: '第三方源模式',
+        developer: '开发者模式',
+      }
+      if (res.mode === 'official' && res.disabledCount > 0) {
+        message.warning(`已切换为官方模式，并自动停用 ${res.disabledCount} 个第三方扩展`)
+      } else {
+        message.success(`已切换为${labelMap[res.mode]}`)
+      }
+      await invalidateExtensionsQueries(queryClient)
+      return true
+    } catch (error) {
+      message.error(getErrorMessage(error, '切换扩展模式失败'))
+      return false
+    } finally {
+      modeSwitching.value = false
+    }
+  }
+
   async function refreshInstalled() {
-    await Promise.all([extensionsQuery.refetch(), catalogQuery.refetch()])
+    await Promise.all([settingsQuery.refetch(), extensionsQuery.refetch(), catalogQuery.refetch()])
   }
 
   return {
+    extensionMode,
+    disclaimerAccepted,
+    isCommunityAllowed,
+    isDeveloperMode,
+    modeSwitching,
+    switchExtensionMode,
     sources,
     extensions,
     catalogItems,

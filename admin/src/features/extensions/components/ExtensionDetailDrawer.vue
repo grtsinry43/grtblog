@@ -27,6 +27,7 @@ const visible = defineModel<boolean>('visible', { required: true })
 
 const props = defineProps<{
   target: ExtensionDetailTarget | null
+  developerMode?: boolean
   actionLoading: boolean
   toggling: boolean
   rollingBack: boolean
@@ -334,7 +335,7 @@ async function copyInsertSnippet() {
           </div>
         </NCard>
 
-        <NCollapse>
+        <NCollapse v-if="developerMode">
           <NCollapseItem
             title="技术信息与文件清单"
             name="tech"
