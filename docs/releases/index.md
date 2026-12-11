@@ -37,6 +37,7 @@
 ## Preview
 
 <!-- preview:start -->
+- [v2.4.0-beta.1](/releases/v2.4.0-beta.1) - 2026-12-11 · preview · beta
 - [v2.1.0-beta.14](/releases/v2.1.0-beta.14) - 2026-04-10 · preview · beta
 - [v2.1.0-beta.13](/releases/v2.1.0-beta.13) - 2026-04-10 · preview · beta
 - [v2.1.0-beta.12](/releases/v2.1.0-beta.12) - 2026-04-10 · preview · beta
