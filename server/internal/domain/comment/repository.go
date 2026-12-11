@@ -1,6 +1,9 @@
 package comment
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 type PublicListOptions struct {
 	AreaID          int64
@@ -22,6 +25,21 @@ type AdminVisitorListOptions struct {
 	PageSize int
 }
 
+type BlockAndDeleteFilter struct {
+	TargetID  int64
+	AuthorID  *int64
+	Email     *string
+	VisitorID *string
+	IP        *string
+	Since     *time.Time
+}
+
+type BlockAndDeleteMatch struct {
+	MatchedCount    int64
+	DeletedCount    int64
+	AffectedAreaIDs []int64
+}
+
 type CommentRepository interface {
 	GetAreaByID(ctx context.Context, id int64) (*CommentArea, error)
 	GetContentTitleByTypeAndID(ctx context.Context, areaType string, contentID int64) (string, error)
@@ -40,7 +58,9 @@ type CommentRepository interface {
 	SetAuthorStatus(ctx context.Context, id int64, isAuthor bool) error
 	UpdateStatus(ctx context.Context, id int64, status string) error
 	SetTopStatus(ctx context.Context, id int64, isTop bool) error
-	ExistsBlockedIdentity(ctx context.Context, authorID *int64, email *string) (bool, error)
+	ExistsBlockedIdentity(ctx context.Context, authorID *int64, email *string, visitorID *string) (bool, error)
+	PreviewBlockAndDelete(ctx context.Context, filter BlockAndDeleteFilter) (*BlockAndDeleteMatch, error)
+	BlockAndDelete(ctx context.Context, filter BlockAndDeleteFilter) (*BlockAndDeleteMatch, error)
 	ListVisitors(ctx context.Context, options AdminVisitorListOptions) ([]VisitorProfile, int64, error)
 	GetVisitorProfile(ctx context.Context, visitorID string, recentLimit int) (*VisitorProfile, []VisitorRecentComment, error)
 	GetVisitorInsights(ctx context.Context, days int) (*VisitorInsights, error)

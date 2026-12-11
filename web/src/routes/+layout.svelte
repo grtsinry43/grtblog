@@ -17,8 +17,10 @@
 	import SearchModal from '$lib/ui/search/SearchModal.svelte';
 	import Footer from '$lib/ui/layout/Footer.svelte';
 	import FloatingWindow from '$lib/ui/common/FloatingWindow.svelte';
+	import TurnstileChallengeWindow from '$lib/ui/common/TurnstileChallengeWindow.svelte';
 	import { uiState } from '$lib/shared/stores/ui.svelte';
 	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import { turnstileChallengeStore } from '$lib/shared/stores/turnstileChallengeStore.svelte';
 	import { presenceStore } from '$lib/features/presence/store.svelte';
 	import { ownerStatusStore } from '$lib/features/owner-status/store.svelte';
 	import { detailHeroBgSrc } from '$lib/shared/stores/detailHeroBg';
@@ -50,6 +52,15 @@
 			uiState.toggleSearch();
 		}
 	}
+
+	$effect(() => {
+		if (
+			turnstileChallengeStore.active &&
+			(!windowStore.isOpen || windowStore.kind !== 'turnstile-challenge')
+		) {
+			turnstileChallengeStore.syncWindowClosed();
+		}
+	});
 
 	function isAlbumDetailPath(pathname: string | null | undefined) {
 		return typeof pathname === 'string' && /^\/albums\/[^/]+$/.test(pathname);
@@ -483,6 +494,8 @@
 		/>
 	{:else if windowStore.kind === 'share-poster'}
 		<QueryRoot loader={() => import('$lib/ui/share/SharePosterWindow.svelte')} />
+	{:else if windowStore.kind === 'turnstile-challenge'}
+		<TurnstileChallengeWindow />
 	{:else if windowStore.kind !== 'login'}
 		<div class="flex flex-col gap-3"></div>
 	{/if}

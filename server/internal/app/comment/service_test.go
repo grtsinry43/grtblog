@@ -18,7 +18,9 @@ type commentRepositoryStub struct {
 	listPublicRootsByAreaIDFn    func(context.Context, domaincomment.PublicListOptions, int, int) ([]*domaincomment.Comment, int64, error)
 	listPublicRepliesByRootIDsFn func(context.Context, domaincomment.PublicListOptions, []int64) ([]*domaincomment.Comment, error)
 	createFn                     func(context.Context, *domaincomment.Comment) error
-	existsBlockedIdentityFn      func(context.Context, *int64, *string) (bool, error)
+	existsBlockedIdentityFn      func(context.Context, *int64, *string, *string) (bool, error)
+	previewBlockAndDeleteFn      func(context.Context, domaincomment.BlockAndDeleteFilter) (*domaincomment.BlockAndDeleteMatch, error)
+	blockAndDeleteFn             func(context.Context, domaincomment.BlockAndDeleteFilter) (*domaincomment.BlockAndDeleteMatch, error)
 }
 
 func (s *commentRepositoryStub) GetAreaByID(ctx context.Context, id int64) (*domaincomment.CommentArea, error) {
@@ -41,11 +43,25 @@ func (s *commentRepositoryStub) Create(ctx context.Context, item *domaincomment.
 	return s.createFn(ctx, item)
 }
 
-func (s *commentRepositoryStub) ExistsBlockedIdentity(ctx context.Context, authorID *int64, email *string) (bool, error) {
+func (s *commentRepositoryStub) ExistsBlockedIdentity(ctx context.Context, authorID *int64, email *string, visitorID *string) (bool, error) {
 	if s.existsBlockedIdentityFn == nil {
 		return false, nil
 	}
-	return s.existsBlockedIdentityFn(ctx, authorID, email)
+	return s.existsBlockedIdentityFn(ctx, authorID, email, visitorID)
+}
+
+func (s *commentRepositoryStub) PreviewBlockAndDelete(ctx context.Context, filter domaincomment.BlockAndDeleteFilter) (*domaincomment.BlockAndDeleteMatch, error) {
+	if s.previewBlockAndDeleteFn == nil {
+		return &domaincomment.BlockAndDeleteMatch{}, nil
+	}
+	return s.previewBlockAndDeleteFn(ctx, filter)
+}
+
+func (s *commentRepositoryStub) BlockAndDelete(ctx context.Context, filter domaincomment.BlockAndDeleteFilter) (*domaincomment.BlockAndDeleteMatch, error) {
+	if s.blockAndDeleteFn == nil {
+		return &domaincomment.BlockAndDeleteMatch{}, nil
+	}
+	return s.blockAndDeleteFn(ctx, filter)
 }
 
 type identityRepositoryStub struct {
@@ -292,4 +308,207 @@ func valueOrEmpty(value *string) string {
 		return ""
 	}
 	return *value
+}
+
+func TestBlockAndDeleteComment(t *testing.T) {
+	t.Parallel()
+
+	anchor := time.Date(2026, time.December, 10, 12, 0, 0, 0, time.UTC)
+	authorID := int64(42)
+	email := "spam@example.com"
+	visitorID := "vis-123"
+	ip := "203.0.113.9"
+
+	baseTarget := func() *domaincomment.Comment {
+		c := testComment(101, 7, nil, 101, 1, "spammer", anchor)
+		c.AuthorID = &authorID
+		c.Email = &email
+		c.VisitorID = &visitorID
+		c.IP = &ip
+		return c
+	}
+
+	tests := []struct {
+		name           string
+		target         *domaincomment.Comment
+		cmd            BlockAndDeleteCommentCmd
+		wantErr        error
+		wantPreview    bool
+		wantExecute    bool
+		wantAuthorID   *int64
+		wantEmail      string
+		wantVisitorID  string
+		wantIP         string
+		wantSinceDelta *time.Duration
+	}{
+		{
+			name: "rejects owner comment",
+			target: func() *domaincomment.Comment {
+				c := baseTarget()
+				c.IsOwner = true
+				return c
+			}(),
+			cmd:     BlockAndDeleteCommentCmd{ID: 101, Range: "24h"},
+			wantErr: domaincomment.ErrCommentCannotBlockOwner,
+		},
+		{
+			name:    "rejects invalid range",
+			target:  baseTarget(),
+			cmd:     BlockAndDeleteCommentCmd{ID: 101, Range: "2d"},
+			wantErr: domaincomment.ErrCommentBlockRangeInvalid,
+		},
+		{
+			name: "dry run forwards selected dimensions and 24h window",
+			target: baseTarget(),
+			cmd: BlockAndDeleteCommentCmd{
+				ID:             101,
+				MatchAuthorID:  true,
+				MatchEmail:     true,
+				MatchVisitorID: true,
+				MatchIP:        false,
+				Range:          "24h",
+				DryRun:         true,
+			},
+			wantPreview:    true,
+			wantAuthorID:   &authorID,
+			wantEmail:      email,
+			wantVisitorID:  visitorID,
+			wantIP:         "",
+			wantSinceDelta: durationPtr(24 * time.Hour),
+		},
+		{
+			name:   "execute with all range and IP enabled",
+			target: baseTarget(),
+			cmd: BlockAndDeleteCommentCmd{
+				ID:      101,
+				MatchIP: true,
+				Range:   "all",
+				DryRun:  false,
+			},
+			wantExecute: true,
+			wantIP:      ip,
+		},
+		{
+			name: "checked dimensions with empty fields fall back to target only",
+			target: func() *domaincomment.Comment {
+				return testComment(101, 7, nil, 101, 1, "anon", anchor)
+			}(),
+			cmd: BlockAndDeleteCommentCmd{
+				ID:             101,
+				MatchAuthorID:  true,
+				MatchEmail:     true,
+				MatchVisitorID: true,
+				MatchIP:        true,
+				Range:          "1h",
+				DryRun:         true,
+			},
+			wantPreview:    true,
+			wantSinceDelta: durationPtr(time.Hour),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var previewCalled, executeCalled bool
+			var captured domaincomment.BlockAndDeleteFilter
+
+			repo := &commentRepositoryStub{
+				findByIDFn: func(context.Context, int64) (*domaincomment.Comment, error) {
+					return tc.target, nil
+				},
+				previewBlockAndDeleteFn: func(_ context.Context, filter domaincomment.BlockAndDeleteFilter) (*domaincomment.BlockAndDeleteMatch, error) {
+					previewCalled = true
+					captured = filter
+					return &domaincomment.BlockAndDeleteMatch{
+						MatchedCount:    5,
+						DeletedCount:    0,
+						AffectedAreaIDs: []int64{7, 9},
+					}, nil
+				},
+				blockAndDeleteFn: func(_ context.Context, filter domaincomment.BlockAndDeleteFilter) (*domaincomment.BlockAndDeleteMatch, error) {
+					executeCalled = true
+					captured = filter
+					return &domaincomment.BlockAndDeleteMatch{
+						MatchedCount:    5,
+						DeletedCount:    5,
+						AffectedAreaIDs: []int64{7, 9},
+					}, nil
+				},
+			}
+			svc := &Service{repo: repo}
+
+			res, err := svc.BlockAndDeleteComment(context.Background(), tc.cmd)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("expected error %v, got %v", tc.wantErr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if previewCalled != tc.wantPreview || executeCalled != tc.wantExecute {
+				t.Fatalf("call mismatch: preview=%v(want %v) execute=%v(want %v)", previewCalled, tc.wantPreview, executeCalled, tc.wantExecute)
+			}
+			if captured.TargetID != tc.cmd.ID {
+				t.Fatalf("expected targetID=%d, got %d", tc.cmd.ID, captured.TargetID)
+			}
+			if (captured.AuthorID == nil) != (tc.wantAuthorID == nil) || (tc.wantAuthorID != nil && *captured.AuthorID != *tc.wantAuthorID) {
+				t.Fatalf("authorID mismatch: got %v, want %v", captured.AuthorID, tc.wantAuthorID)
+			}
+			if valueOrEmpty(captured.Email) != tc.wantEmail {
+				t.Fatalf("email mismatch: got %q, want %q", valueOrEmpty(captured.Email), tc.wantEmail)
+			}
+			if valueOrEmpty(captured.VisitorID) != tc.wantVisitorID {
+				t.Fatalf("visitorID mismatch: got %q, want %q", valueOrEmpty(captured.VisitorID), tc.wantVisitorID)
+			}
+			if valueOrEmpty(captured.IP) != tc.wantIP {
+				t.Fatalf("ip mismatch: got %q, want %q", valueOrEmpty(captured.IP), tc.wantIP)
+			}
+			if tc.wantSinceDelta == nil {
+				if captured.Since != nil {
+					t.Fatalf("expected nil Since for all range, got %v", *captured.Since)
+				}
+			} else {
+				wantSince := anchor.Add(-*tc.wantSinceDelta)
+				if captured.Since == nil || !captured.Since.Equal(wantSince) {
+					t.Fatalf("since mismatch: got %v, want %v", captured.Since, wantSince)
+				}
+			}
+			if tc.wantPreview && (res.MatchedCount != 5 || res.DeletedCount != 0) {
+				t.Fatalf("unexpected preview result: %+v", res)
+			}
+			if tc.wantExecute && (res.MatchedCount != 5 || res.DeletedCount != 5) {
+				t.Fatalf("unexpected execute result: %+v", res)
+			}
+		})
+	}
+}
+
+func TestResolveCreateStatusChecksVisitorID(t *testing.T) {
+	t.Parallel()
+
+	var gotVisitorID string
+	repo := &commentRepositoryStub{
+		existsBlockedIdentityFn: func(_ context.Context, _ *int64, _ *string, visitorID *string) (bool, error) {
+			gotVisitorID = valueOrEmpty(visitorID)
+			return gotVisitorID == "blocked-vis", nil
+		},
+	}
+	svc := &Service{repo: repo}
+
+	vis := "blocked-vis"
+	_, _, err := svc.resolveCreateStatus(context.Background(), false, nil, nil, &vis)
+	if !errors.Is(err, domaincomment.ErrCommentBlocked) {
+		t.Fatalf("expected ErrCommentBlocked, got %v", err)
+	}
+	if gotVisitorID != "blocked-vis" {
+		t.Fatalf("expected visitorID %q to be checked, got %q", "blocked-vis", gotVisitorID)
+	}
+}
+
+func durationPtr(d time.Duration) *time.Duration {
+	return &d
 }

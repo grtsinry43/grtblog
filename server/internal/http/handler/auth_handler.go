@@ -120,6 +120,9 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 }
 
 func (h *AuthHandler) verifyTurnstile(c *fiber.Ctx, token string) error {
+	if verified, ok := c.Locals("turnstile_verified").(bool); ok && verified {
+		return nil
+	}
 	if h.turnstile == nil || h.sysCfg == nil {
 		return nil
 	}

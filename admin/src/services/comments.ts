@@ -9,6 +9,8 @@ import type {
   SetCommentTopPayload,
   SetCommentAreaClosePayload,
   MarkCommentsViewedPayload,
+  BlockAndDeleteCommentPayload,
+  BlockAndDeleteCommentResponse,
   Comment,
 } from '@/types/comments'
 
@@ -68,6 +70,13 @@ export function setCommentAreaClose(areaId: number, payload: SetCommentAreaClose
 export function markCommentsViewed(payload: MarkCommentsViewedPayload) {
   return request<void>('/admin/comments/viewed', {
     method: 'PUT',
+    body: payload,
+  })
+}
+
+export function blockAndDeleteComment(id: string, payload: BlockAndDeleteCommentPayload) {
+  return request<BlockAndDeleteCommentResponse>(`/admin/comments/${id}/block-and-delete`, {
+    method: 'POST',
     body: payload,
   })
 }

@@ -15,6 +15,7 @@ export interface Comment {
   areaClosed?: boolean
   content?: string
   authorId?: number
+  visitorId?: string
   nickName?: string
   avatar?: string
   email?: string
@@ -77,4 +78,21 @@ export interface MarkCommentsViewedPayload {
   ids?: string[]
   markAll?: boolean
   isViewed?: boolean
+}
+
+export type BlockAndDeleteRange = '1h' | '24h' | '7d' | '30d' | 'all'
+
+export interface BlockAndDeleteCommentPayload {
+  matchAuthorId: boolean
+  matchEmail: boolean
+  matchVisitorId: boolean
+  matchIp: boolean
+  range: BlockAndDeleteRange
+  dryRun: boolean
+}
+
+export interface BlockAndDeleteCommentResponse {
+  matchedCount: number
+  deletedCount: number
+  affectedAreaIds: number[]
 }

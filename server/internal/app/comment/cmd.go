@@ -61,6 +61,22 @@ type UpdateCommentStatusCmd struct {
 	Status string
 }
 
+type BlockAndDeleteCommentCmd struct {
+	ID             int64
+	MatchAuthorID  bool
+	MatchEmail     bool
+	MatchVisitorID bool
+	MatchIP        bool
+	Range          string
+	DryRun         bool
+}
+
+type BlockAndDeleteCommentResult struct {
+	MatchedCount    int64
+	DeletedCount    int64
+	AffectedAreaIDs []int64
+}
+
 type SetCommentAuthorCmd struct {
 	ID       int64
 	IsAuthor bool

@@ -72,4 +72,11 @@ var (
 		BizErr:     "TOO_MANY_REQUESTS",
 		Msg:        "请求过于频繁，请稍后再试",
 	}
+
+	TurnstileRequired = BizError{
+		HTTPStatus: fiber.StatusTooManyRequests,
+		Code:       429,
+		BizErr:     "TURNSTILE_REQUIRED",
+		Msg:        "操作太快了，休息一下吧。",
+	}
 )

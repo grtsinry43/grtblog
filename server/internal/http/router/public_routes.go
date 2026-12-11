@@ -31,15 +31,10 @@ func registerPublicRoutes(v2 fiber.Router, deps Dependencies, websiteInfoHandler
 	v2.Get("/onlineStatus", ownerStatusHandler.GetStatus)
 
 	gameLookupHandler := handler.NewGameLookupHandler(gamelookup.NewService(deps.Redis, deps.Config.Redis.Prefix))
-	gameLookupGuard := public.Group("/game-lookup", newRateLimiter(deps, limiter.Config{
+	gameLookupGuard := public.Group("/game-lookup", newSoftRateLimiter(deps, softLimiterConfig{
+		Scope:      "public:game-lookup",
 		Max:        30,
 		Expiration: time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			return c.IP()
-		},
-		LimitReached: func(c *fiber.Ctx) error {
-			return response.NewBizErrorWithMsg(response.TooManyRequests, "")
-		},
 	}))
 	gameLookupGuard.Get("/", gameLookupHandler.Lookup)
 
@@ -76,15 +71,12 @@ func registerPublicRoutes(v2 fiber.Router, deps Dependencies, websiteInfoHandler
 	searchRepo := persistence.NewSearchRepository(deps.DB)
 	searchSvc := appsearch.NewService(searchRepo, deps.Redis, deps.Config.Redis.Prefix)
 	searchHandler := handler.NewSearchHandler(searchSvc)
-	searchGuard := public.Group("/search", newRateLimiter(deps, limiter.Config{
+	searchGuard := public.Group("/search", newSoftRateLimiter(deps, softLimiterConfig{
+		Scope:      "public:search",
 		Max:        30,
 		Expiration: time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			return c.IP()
-		},
-		LimitReached: func(c *fiber.Ctx) error {
+		OnLimitReached: func(c *fiber.Ctx) {
 			handler.Audit(c, "search.rate_limited", map[string]any{"ip": c.IP()})
-			return response.NewBizErrorWithMsg(response.TooManyRequests, "")
 		},
 	}))
 	searchGuard.Get("/", searchHandler.SiteSearch)
@@ -118,15 +110,12 @@ func registerPublicRoutes(v2 fiber.Router, deps Dependencies, websiteInfoHandler
 	likeRepo := persistence.NewLikeRepository(deps.DB)
 	likeSvc := applike.NewService(likeRepo)
 	likeHandler := handler.NewLikeHandler(likeSvc)
-	likeGuard := public.Group("/analytics", newRateLimiter(deps, limiter.Config{
+	likeGuard := public.Group("/analytics", newSoftRateLimiter(deps, softLimiterConfig{
+		Scope:      "analytics:like",
 		Max:        30,
 		Expiration: time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			return c.IP()
-		},
-		LimitReached: func(c *fiber.Ctx) error {
+		OnLimitReached: func(c *fiber.Ctx) {
 			handler.Audit(c, "analytics.like.rate_limited", map[string]any{"ip": c.IP()})
-			return response.NewBizErrorWithMsg(response.TooManyRequests, "")
 		},
 	}))
 	likeGuard.Post("/like", likeHandler.TrackLike)

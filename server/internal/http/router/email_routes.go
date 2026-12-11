@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/limiter"
 
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/email"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/sysconfig"
@@ -26,15 +25,12 @@ func registerEmailPublicRoutes(v2 fiber.Router, deps Dependencies, sysCfgSvc *sy
 	public := v2.Group("/public/email")
 	public.Get("/events", emailHandler.ListPublicEmailEvents)
 
-	guarded := public.Group("", newRateLimiter(deps, limiter.Config{
+	guarded := public.Group("", newSoftRateLimiter(deps, softLimiterConfig{
+		Scope:      "email:subscription",
 		Max:        20,
 		Expiration: time.Minute,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			return c.IP()
-		},
-		LimitReached: func(c *fiber.Ctx) error {
+		OnLimitReached: func(c *fiber.Ctx) {
 			handler.Audit(c, "email.subscription.rate_limited", map[string]any{"ip": c.IP()})
-			return response.NewBizErrorWithMsg(response.TooManyRequests, "")
 		},
 	}))
 	guarded.Use(func(c *fiber.Ctx) error {

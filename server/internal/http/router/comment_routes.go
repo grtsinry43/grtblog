@@ -7,12 +7,10 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/limiter"
 
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/comment"
 	"github.com/grtsinry43/grtblog-v2/server/internal/http/handler"
 	"github.com/grtsinry43/grtblog-v2/server/internal/http/middleware"
-	"github.com/grtsinry43/grtblog-v2/server/internal/http/response"
 	"github.com/grtsinry43/grtblog-v2/server/internal/infra/clientinfo"
 	"github.com/grtsinry43/grtblog-v2/server/internal/infra/geoip"
 	"github.com/grtsinry43/grtblog-v2/server/internal/infra/persistence"
@@ -31,15 +29,12 @@ func registerCommentPublicRoutes(v2 fiber.Router, deps Dependencies) {
 	publicGroup.Get("/areas/:areaId", commentHandler.ListCommentTree)
 	publicGroup.Put("/:id", commentHandler.EditOwnComment)
 	publicGroup.Delete("/:id", commentHandler.DeleteOwnComment)
-	publicGroup.Post("/areas/:areaId/visitor", newRateLimiter(deps, limiter.Config{
+	publicGroup.Post("/areas/:areaId/visitor", newSoftRateLimiter(deps, softLimiterConfig{
+		Scope:      "comment:visitor",
 		Max:        commentVisitorCreateRateMax,
 		Expiration: commentCreateRateWindow,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			return c.IP()
-		},
-		LimitReached: func(c *fiber.Ctx) error {
+		OnLimitReached: func(c *fiber.Ctx) {
 			handler.Audit(c, "comments.visitor.rate_limited", map[string]any{"ip": c.IP(), "areaId": c.Params("areaId")})
-			return response.NewBizErrorWithMsg(response.TooManyRequests, "")
 		},
 	}), commentHandler.CreateCommentVisitor)
 }
@@ -50,16 +45,17 @@ func registerCommentAuthRoutes(v2 fiber.Router, deps Dependencies) {
 	adminTokenRepo := persistence.NewAdminTokenRepository(deps.DB)
 
 	authGroup := v2.Group("/comments", middleware.RequireAuth(deps.JWTManager, identityRepo, adminTokenRepo))
-	authGroup.Post("/areas/:areaId", newRateLimiter(deps, limiter.Config{
+	authGroup.Post("/areas/:areaId", newSoftRateLimiter(deps, softLimiterConfig{
+		Scope:      "comment:login",
 		Max:        commentLoginCreateRateMax,
 		Expiration: commentCreateRateWindow,
-		KeyGenerator: func(c *fiber.Ctx) string {
+		ExtraKeys: func(c *fiber.Ctx) []string {
 			if claims, ok := middleware.GetClaims(c); ok && claims != nil && claims.UserID > 0 {
-				return "uid:" + strconv.FormatInt(claims.UserID, 10)
+				return []string{"uid:" + strconv.FormatInt(claims.UserID, 10)}
 			}
-			return c.IP()
+			return nil
 		},
-		LimitReached: func(c *fiber.Ctx) error {
+		OnLimitReached: func(c *fiber.Ctx) {
 			userID := int64(0)
 			if claims, ok := middleware.GetClaims(c); ok && claims != nil {
 				userID = claims.UserID
@@ -69,7 +65,6 @@ func registerCommentAuthRoutes(v2 fiber.Router, deps Dependencies) {
 				"ip":     c.IP(),
 				"areaId": c.Params("areaId"),
 			})
-			return response.NewBizErrorWithMsg(response.TooManyRequests, "")
 		},
 	}), commentHandler.CreateCommentLogin)
 }

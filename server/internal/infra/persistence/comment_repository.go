@@ -550,22 +550,160 @@ func (r *CommentRepository) SetTopStatus(ctx context.Context, id int64, isTop bo
 		Update("is_top", isTop).Error
 }
 
-func (r *CommentRepository) ExistsBlockedIdentity(ctx context.Context, authorID *int64, email *string) (bool, error) {
-	query := r.db.WithContext(ctx).Unscoped().Model(&model.Comment{}).Where("status = ?", comment.CommentStatusBlocked)
-	switch {
-	case authorID != nil && *authorID > 0:
-		query = query.Where("author_id = ?", *authorID)
-	case email != nil && strings.TrimSpace(*email) != "":
-		query = query.Where("LOWER(email) = LOWER(?)", strings.TrimSpace(*email))
-	default:
+func (r *CommentRepository) ExistsBlockedIdentity(ctx context.Context, authorID *int64, email *string, visitorID *string) (bool, error) {
+	var conds []string
+	var args []any
+
+	if authorID != nil && *authorID > 0 {
+		conds = append(conds, "author_id = ?")
+		args = append(args, *authorID)
+	}
+	if email != nil && strings.TrimSpace(*email) != "" {
+		conds = append(conds, "LOWER(email) = LOWER(?)")
+		args = append(args, strings.TrimSpace(*email))
+	}
+	if visitorID != nil && strings.TrimSpace(*visitorID) != "" {
+		conds = append(conds, "visitor_id = ?")
+		args = append(args, strings.TrimSpace(*visitorID))
+	}
+	if len(conds) == 0 {
 		return false, nil
 	}
 
 	var count int64
-	if err := query.Count(&count).Error; err != nil {
+	if err := r.db.WithContext(ctx).
+		Unscoped().
+		Model(&model.Comment{}).
+		Where("status = ?", comment.CommentStatusBlocked).
+		Where("("+strings.Join(conds, " OR ")+")", args...).
+		Count(&count).Error; err != nil {
 		return false, err
 	}
 	return count > 0, nil
+}
+
+type blockAndDeleteRow struct {
+	ID     int64 `gorm:"column:id"`
+	AreaID int64 `gorm:"column:area_id"`
+}
+
+func buildBlockAndDeleteQuery(db *gorm.DB, filter comment.BlockAndDeleteFilter) *gorm.DB {
+	query := db.Model(&model.Comment{}).Where("is_owner = ?", false)
+
+	var identityConds []string
+	var identityArgs []any
+	if filter.AuthorID != nil && *filter.AuthorID > 0 {
+		identityConds = append(identityConds, "author_id = ?")
+		identityArgs = append(identityArgs, *filter.AuthorID)
+	}
+	if filter.Email != nil && strings.TrimSpace(*filter.Email) != "" {
+		identityConds = append(identityConds, "LOWER(email) = LOWER(?)")
+		identityArgs = append(identityArgs, strings.TrimSpace(*filter.Email))
+	}
+	if filter.VisitorID != nil && strings.TrimSpace(*filter.VisitorID) != "" {
+		identityConds = append(identityConds, "visitor_id = ?")
+		identityArgs = append(identityArgs, strings.TrimSpace(*filter.VisitorID))
+	}
+	if filter.IP != nil && strings.TrimSpace(*filter.IP) != "" {
+		identityConds = append(identityConds, "ip = ?")
+		identityArgs = append(identityArgs, strings.TrimSpace(*filter.IP))
+	}
+
+	if len(identityConds) == 0 {
+		return query.Where("id = ?", filter.TargetID)
+	}
+
+	identityExpr := "(" + strings.Join(identityConds, " OR ") + ")"
+	if filter.Since != nil {
+		args := make([]any, 0, len(identityArgs)+2)
+		args = append(args, filter.TargetID)
+		args = append(args, identityArgs...)
+		args = append(args, *filter.Since)
+		return query.Where("id = ? OR ("+identityExpr+" AND created_at >= ?)", args...)
+	}
+
+	args := make([]any, 0, len(identityArgs)+1)
+	args = append(args, filter.TargetID)
+	args = append(args, identityArgs...)
+	return query.Where("id = ? OR "+identityExpr, args...)
+}
+
+func collectUniqueAreaIDs(rows []blockAndDeleteRow) []int64 {
+	seen := make(map[int64]struct{}, len(rows))
+	areaIDs := make([]int64, 0, len(rows))
+	for _, row := range rows {
+		if _, ok := seen[row.AreaID]; ok {
+			continue
+		}
+		seen[row.AreaID] = struct{}{}
+		areaIDs = append(areaIDs, row.AreaID)
+	}
+	sort.Slice(areaIDs, func(i, j int) bool { return areaIDs[i] < areaIDs[j] })
+	return areaIDs
+}
+
+func (r *CommentRepository) PreviewBlockAndDelete(ctx context.Context, filter comment.BlockAndDeleteFilter) (*comment.BlockAndDeleteMatch, error) {
+	var rows []blockAndDeleteRow
+	if err := buildBlockAndDeleteQuery(r.db.WithContext(ctx), filter).
+		Select("id, area_id").
+		Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	return &comment.BlockAndDeleteMatch{
+		MatchedCount:    int64(len(rows)),
+		DeletedCount:    0,
+		AffectedAreaIDs: collectUniqueAreaIDs(rows),
+	}, nil
+}
+
+func (r *CommentRepository) BlockAndDelete(ctx context.Context, filter comment.BlockAndDeleteFilter) (*comment.BlockAndDeleteMatch, error) {
+	var result *comment.BlockAndDeleteMatch
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var rows []blockAndDeleteRow
+		if err := buildBlockAndDeleteQuery(tx, filter).
+			Select("id, area_id").
+			Find(&rows).Error; err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			result = &comment.BlockAndDeleteMatch{
+				MatchedCount:    0,
+				DeletedCount:    0,
+				AffectedAreaIDs: []int64{},
+			}
+			return nil
+		}
+
+		ids := make([]int64, 0, len(rows))
+		for _, row := range rows {
+			ids = append(ids, row.ID)
+		}
+
+		if err := tx.Model(&model.Comment{}).
+			Where("id IN ?", ids).
+			Updates(map[string]any{
+				"status":    comment.CommentStatusBlocked,
+				"is_viewed": true,
+			}).Error; err != nil {
+			return err
+		}
+
+		delRes := tx.Where("id IN ?", ids).Delete(&model.Comment{})
+		if delRes.Error != nil {
+			return delRes.Error
+		}
+
+		result = &comment.BlockAndDeleteMatch{
+			MatchedCount:    int64(len(ids)),
+			DeletedCount:    delRes.RowsAffected,
+			AffectedAreaIDs: collectUniqueAreaIDs(rows),
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 func (r *CommentRepository) ListVisitors(ctx context.Context, options comment.AdminVisitorListOptions) ([]comment.VisitorProfile, int64, error) {

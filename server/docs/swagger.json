@@ -923,6 +923,51 @@
                 }
             }
         },
+        "/admin/comments/{id}/block-and-delete": {
+            "post": {
+                "security": [
+                    {
+                        "JWTAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "CommentAdmin"
+                ],
+                "summary": "封禁评论作者并批量删除期间评论（管理端）",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "评论ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "封禁并删除参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.BlockAndDeleteCommentReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.BlockAndDeleteCommentResp"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/comments/{id}/reply": {
             "post": {
                 "security": [
@@ -9090,6 +9135,9 @@
                 "updatedAt": {
                     "type": "string"
                 },
+                "visitorId": {
+                    "type": "string"
+                },
                 "website": {
                     "type": "string"
                 }
@@ -9889,6 +9937,49 @@
                 },
                 "status": {
                     "type": "string"
+                }
+            }
+        },
+        "contract.BlockAndDeleteCommentReq": {
+            "type": "object",
+            "required": [
+                "range"
+            ],
+            "properties": {
+                "dryRun": {
+                    "type": "boolean"
+                },
+                "matchAuthorId": {
+                    "type": "boolean"
+                },
+                "matchEmail": {
+                    "type": "boolean"
+                },
+                "matchIp": {
+                    "type": "boolean"
+                },
+                "matchVisitorId": {
+                    "type": "boolean"
+                },
+                "range": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.BlockAndDeleteCommentResp": {
+            "type": "object",
+            "properties": {
+                "affectedAreaIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "deletedCount": {
+                    "type": "integer"
+                },
+                "matchedCount": {
+                    "type": "integer"
                 }
             }
         },

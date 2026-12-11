@@ -445,6 +445,48 @@ func (h *CommentHandler) UpdateCommentStatus(c *fiber.Ctx) error {
 	return response.SuccessWithMessage[any](c, nil, "评论状态已更新")
 }
 
+// BlockAndDeleteComment godoc
+// @Summary 封禁评论作者并批量删除期间评论（管理端）
+// @Tags CommentAdmin
+// @Accept json
+// @Produce json
+// @Param id path int true "评论ID"
+// @Param request body contract.BlockAndDeleteCommentReq true "封禁并删除参数"
+// @Success 200 {object} contract.BlockAndDeleteCommentResp
+// @Security JWTAuth
+// @Router /admin/comments/{id}/block-and-delete [post]
+func (h *CommentHandler) BlockAndDeleteComment(c *fiber.Ctx) error {
+	id, err := parseInt64Param(c, "id")
+	if err != nil {
+		return response.NewBizErrorWithMsg(response.ParamsError, "无效的评论ID")
+	}
+	var req contract.BlockAndDeleteCommentReq
+	if err := c.BodyParser(&req); err != nil {
+		return response.NewBizErrorWithCause(response.ParamsError, "请求体解析失败", err)
+	}
+	res, err := h.svc.BlockAndDeleteComment(c.Context(), comment.BlockAndDeleteCommentCmd{
+		ID:             id,
+		MatchAuthorID:  req.MatchAuthorID,
+		MatchEmail:     req.MatchEmail,
+		MatchVisitorID: req.MatchVisitorID,
+		MatchIP:        req.MatchIP,
+		Range:          req.Range,
+		DryRun:         req.DryRun,
+	})
+	if err != nil {
+		return h.mapCommentError(c, err)
+	}
+	resp := contract.BlockAndDeleteCommentResp{
+		MatchedCount:    res.MatchedCount,
+		DeletedCount:    res.DeletedCount,
+		AffectedAreaIDs: res.AffectedAreaIDs,
+	}
+	if req.DryRun {
+		return response.Success(c, resp)
+	}
+	return response.SuccessWithMessage(c, resp, "已封禁并删除相关评论")
+}
+
 // SetCommentAuthor godoc
 // @Summary 标记评论为作者评论（管理端）
 // @Tags CommentAdmin
@@ -636,6 +678,10 @@ func (h *CommentHandler) mapCommentError(c *fiber.Ctx, err error) error {
 		return response.NewBizErrorWithMsg(response.Unauthorized, "无权操作此评论")
 	case errors.Is(err, domaincomment.ErrCommentAlreadyDeleted):
 		return response.NewBizErrorWithMsg(response.ParamsError, "评论已被删除")
+	case errors.Is(err, domaincomment.ErrCommentCannotBlockOwner):
+		return response.NewBizErrorWithMsg(response.ParamsError, "不能封禁博主本人的评论")
+	case errors.Is(err, domaincomment.ErrCommentBlockRangeInvalid):
+		return response.NewBizErrorWithMsg(response.ParamsError, "无效的时间范围")
 	default:
 		return err
 	}
@@ -786,6 +832,7 @@ func toAdminCommentResp(item *domaincomment.Comment) contract.AdminCommentResp {
 		AreaClosed:        item.AreaClosed,
 		Content:           content,
 		AuthorID:          item.AuthorID,
+		VisitorID:         item.VisitorID,
 		NickName:          item.NickName,
 		Avatar:            item.Avatar,
 		Email:             item.Email,

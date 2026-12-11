@@ -74,6 +74,7 @@ func registerAdminRoutes(v2 fiber.Router, deps Dependencies, websiteInfoHandler 
 	admin.Post("/comments/import", commentHandler.ImportComment)
 	admin.Post("/comments/:id/reply", commentHandler.ReplyComment)
 	admin.Put("/comments/:id/status", commentHandler.UpdateCommentStatus)
+	admin.Post("/comments/:id/block-and-delete", commentHandler.BlockAndDeleteComment)
 	admin.Put("/comments/:id/author", commentHandler.SetCommentAuthor)
 	admin.Put("/comments/:id/top", commentHandler.SetCommentTop)
 	admin.Delete("/comments/:id", commentHandler.DeleteComment)

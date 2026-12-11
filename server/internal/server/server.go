@@ -222,7 +222,7 @@ func NewWithOptions(cfg config.Config, db *gorm.DB, opts Options) *Server {
 			}
 			return false
 		},
-		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-Request-ID",
+		AllowHeaders:     "Origin, Content-Type, Accept, Authorization, X-Request-ID, X-Visitor-Id, X-Turnstile-Token",
 		AllowMethods:     "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 		AllowCredentials: true,
 		MaxAge:           3600,

@@ -13,11 +13,13 @@ export interface ApiResponse<T> {
 export class BusinessError extends Error {
 	code: number;
 	bizErr: string;
+	data?: unknown;
 
-	constructor(code: number, msg: string, bizErr: string) {
+	constructor(code: number, msg: string, bizErr: string, data?: unknown) {
 		super(msg);
 		this.name = 'BusinessError';
 		this.code = code;
 		this.bizErr = bizErr;
+		this.data = data;
 	}
 }

@@ -132,7 +132,8 @@ func (s *Service) CreateCommentLogin(ctx context.Context, userID int64, cmd Crea
 		isFriend = active
 	}
 
-	status, isViewed, err := s.resolveCreateStatus(ctx, user.IsAdmin, &user.ID, emailPtr)
+	visitorIDPtr := toPtr(visitorID)
+	status, isViewed, err := s.resolveCreateStatus(ctx, user.IsAdmin, &user.ID, emailPtr, visitorIDPtr)
 	if err != nil {
 		return nil, err
 	}
@@ -206,7 +207,8 @@ func (s *Service) CreateCommentVisitor(ctx context.Context, cmd CreateCommentVis
 	emailPtr := toPtr(email)
 	visitorID := strings.TrimSpace(cmd.VisitorID)
 
-	status, isViewed, err := s.resolveCreateStatus(ctx, false, nil, emailPtr)
+	visitorIDPtr := toPtr(visitorID)
+	status, isViewed, err := s.resolveCreateStatus(ctx, false, nil, emailPtr, visitorIDPtr)
 	if err != nil {
 		return nil, err
 	}
@@ -720,6 +722,111 @@ func (s *Service) UpdateCommentStatus(ctx context.Context, cmd UpdateCommentStat
 	return nil
 }
 
+func (s *Service) BlockAndDeleteComment(ctx context.Context, cmd BlockAndDeleteCommentCmd) (*BlockAndDeleteCommentResult, error) {
+	commentEntity, err := s.repo.FindByID(ctx, cmd.ID)
+	if err != nil {
+		return nil, err
+	}
+	if commentEntity.IsOwner {
+		return nil, domaincomment.ErrCommentCannotBlockOwner
+	}
+
+	since, err := resolveBlockAndDeleteSince(commentEntity.CreatedAt, cmd.Range)
+	if err != nil {
+		return nil, err
+	}
+
+	filter := domaincomment.BlockAndDeleteFilter{
+		TargetID: commentEntity.ID,
+		Since:    since,
+	}
+	if cmd.MatchAuthorID && commentEntity.AuthorID != nil && *commentEntity.AuthorID > 0 {
+		authorID := *commentEntity.AuthorID
+		filter.AuthorID = &authorID
+	}
+	if cmd.MatchEmail && commentEntity.Email != nil && strings.TrimSpace(*commentEntity.Email) != "" {
+		email := strings.TrimSpace(*commentEntity.Email)
+		filter.Email = &email
+	}
+	if cmd.MatchVisitorID && commentEntity.VisitorID != nil && strings.TrimSpace(*commentEntity.VisitorID) != "" {
+		visitorID := strings.TrimSpace(*commentEntity.VisitorID)
+		filter.VisitorID = &visitorID
+	}
+	if cmd.MatchIP && commentEntity.IP != nil && strings.TrimSpace(*commentEntity.IP) != "" {
+		ip := strings.TrimSpace(*commentEntity.IP)
+		filter.IP = &ip
+	}
+
+	if cmd.DryRun {
+		match, err := s.repo.PreviewBlockAndDelete(ctx, filter)
+		if err != nil {
+			return nil, err
+		}
+		return &BlockAndDeleteCommentResult{
+			MatchedCount:    match.MatchedCount,
+			DeletedCount:    0,
+			AffectedAreaIDs: match.AffectedAreaIDs,
+		}, nil
+	}
+
+	match, err := s.repo.BlockAndDelete(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+
+	if s.events != nil {
+		now := time.Now()
+		for _, areaID := range match.AffectedAreaIDs {
+			_ = s.events.Publish(ctx, appEvent.Generic{
+				EventName: "comment.blocked",
+				At:        now,
+				Payload: map[string]any{
+					"ID":           cmd.ID,
+					"AreaID":       areaID,
+					"Status":       domaincomment.CommentStatusBlocked,
+					"DeletedCount": match.DeletedCount,
+				},
+			})
+			_ = s.events.Publish(ctx, appEvent.Generic{
+				EventName: "comment.deleted",
+				At:        now,
+				Payload: map[string]any{
+					"ID":           cmd.ID,
+					"AreaID":       areaID,
+					"DeletedCount": match.DeletedCount,
+				},
+			})
+		}
+	}
+
+	return &BlockAndDeleteCommentResult{
+		MatchedCount:    match.MatchedCount,
+		DeletedCount:    match.DeletedCount,
+		AffectedAreaIDs: match.AffectedAreaIDs,
+	}, nil
+}
+
+func resolveBlockAndDeleteSince(anchor time.Time, rawRange string) (*time.Time, error) {
+	switch strings.ToLower(strings.TrimSpace(rawRange)) {
+	case "1h":
+		since := anchor.Add(-time.Hour)
+		return &since, nil
+	case "24h":
+		since := anchor.Add(-24 * time.Hour)
+		return &since, nil
+	case "7d":
+		since := anchor.Add(-7 * 24 * time.Hour)
+		return &since, nil
+	case "30d":
+		since := anchor.Add(-30 * 24 * time.Hour)
+		return &since, nil
+	case "all":
+		return nil, nil
+	default:
+		return nil, domaincomment.ErrCommentBlockRangeInvalid
+	}
+}
+
 func (s *Service) SetCommentAuthor(ctx context.Context, cmd SetCommentAuthorCmd) error {
 	if _, err := s.repo.FindByID(ctx, cmd.ID); err != nil {
 		return err
@@ -867,9 +974,9 @@ func (s *Service) ensureCommentAllowed(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) resolveCreateStatus(ctx context.Context, isAdmin bool, authorID *int64, email *string) (status string, isViewed bool, err error) {
+func (s *Service) resolveCreateStatus(ctx context.Context, isAdmin bool, authorID *int64, email *string, visitorID *string) (status string, isViewed bool, err error) {
 	if !isAdmin {
-		blocked, err := s.repo.ExistsBlockedIdentity(ctx, authorID, email)
+		blocked, err := s.repo.ExistsBlockedIdentity(ctx, authorID, email, visitorID)
 		if err != nil {
 			return "", false, err
 		}

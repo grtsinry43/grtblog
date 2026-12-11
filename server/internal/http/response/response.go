@@ -64,6 +64,14 @@ func ErrorWithMsg[T any](c *fiber.Ctx, be BizError, msg string) error {
 	return respond(c, be.HTTPStatus, be.Code, be.BizErr, msg, zero)
 }
 
+// ErrorWithData 返回带附加业务载荷的错误响应（例如软限流 Turnstile 挑战信息）。
+func ErrorWithData[T any](c *fiber.Ctx, be BizError, msg string, data T) error {
+	if msg == "" {
+		msg = be.Msg
+	}
+	return respond(c, be.HTTPStatus, be.Code, be.BizErr, msg, data)
+}
+
 // 低层封装：真正写出 JSON 的地方
 func respond[T any](c *fiber.Ctx, status int, code int, bizErr string, msg string, data T) error {
 	return c.Status(status).JSON(Envelope[T]{

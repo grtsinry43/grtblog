@@ -35,15 +35,12 @@ func registerAuthRoutes(v2 fiber.Router, deps Dependencies, sysCfgSvc *sysconfig
 	authGroup := v2.Group("/auth")
 
 	// Strict: login / register (credential stuffing / brute-force).
-	credentialLimiter := newRateLimiter(deps, limiter.Config{
+	credentialLimiter := newSoftRateLimiter(deps, softLimiterConfig{
+		Scope:      "auth:credential",
 		Max:        authCredentialRateMax,
 		Expiration: authRateWindow,
-		KeyGenerator: func(c *fiber.Ctx) string {
-			return "auth:credential:" + c.IP()
-		},
-		LimitReached: func(c *fiber.Ctx) error {
+		OnLimitReached: func(c *fiber.Ctx) {
 			handler.Audit(c, "auth.credential.rate_limited", map[string]any{"ip": c.IP()})
-			return response.NewBizErrorWithMsg(response.TooManyRequests, "")
 		},
 	})
 

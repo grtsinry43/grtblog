@@ -45,6 +45,7 @@ import {
 } from '@/services/comments'
 import { CommentStatus, type Comment, type CommentListResponse } from '@/types/comments'
 
+import BlockAndDeleteModal from './components/BlockAndDeleteModal.vue'
 import CommentSource from './components/CommentSource.vue'
 
 const message = useMessage()
@@ -54,6 +55,18 @@ const activeStatus = ref<string>('all')
 const page = ref(1)
 const pageSize = ref(20)
 const onlyUnviewed = ref(false)
+const blockDeleteModalVisible = ref(false)
+const blockDeleteTarget = ref<Comment | null>(null)
+
+function openBlockAndDeleteModal(comment: Comment) {
+  blockDeleteTarget.value = comment
+  blockDeleteModalVisible.value = true
+}
+
+function handleBlockAndDeleteCompleted() {
+  queryClient.invalidateQueries({ queryKey: ['comments'] })
+  queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
+}
 
 // Fetch comments
 const { data, isLoading } = useQuery({
@@ -482,8 +495,19 @@ const handleMouseLeave = () => {
                               封禁
                             </n-button>
                           </template>
-                          确定封禁该评论的作者吗？封禁后将不再接受同一用户或邮箱地址的后续评论
+                          确定封禁该评论的作者吗？封禁后将不再接受同一用户、邮箱或访客 ID 的后续评论
                         </n-popconfirm>
+
+                        <n-button
+                          v-if="!comment.isOwner"
+                          text
+                          type="error"
+                          size="tiny"
+                          @click="openBlockAndDeleteModal(comment)"
+                        >
+                          <template #icon><n-icon :component="BanOutline" /></template>
+                          封禁并删除
+                        </n-button>
 
                         <n-popconfirm
                           v-if="comment.status !== CommentStatus.Rejected"
@@ -578,4 +602,10 @@ const handleMouseLeave = () => {
       </div>
     </n-card>
   </ScrollContainer>
+
+  <block-and-delete-modal
+    v-model:show="blockDeleteModalVisible"
+    :comment="blockDeleteTarget"
+    @completed="handleBlockAndDeleteCompleted"
+  />
 </template>

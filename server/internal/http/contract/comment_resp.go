@@ -80,6 +80,12 @@ type PublicCommentListResp struct {
 	RequireModeration bool              `json:"requireModeration"`
 }
 
+type BlockAndDeleteCommentResp struct {
+	MatchedCount    int64   `json:"matchedCount"`
+	DeletedCount    int64   `json:"deletedCount"`
+	AffectedAreaIDs []int64 `json:"affectedAreaIds"`
+}
+
 type AdminCommentResp struct {
 	ID                string     `json:"id"`
 	AreaID            int64      `json:"areaId"`
@@ -90,6 +96,7 @@ type AdminCommentResp struct {
 	AreaClosed        *bool      `json:"areaClosed,omitempty"`
 	Content           *string    `json:"content"`
 	AuthorID          *int64     `json:"authorId,omitempty"`
+	VisitorID         *string    `json:"visitorId,omitempty"`
 	NickName          *string    `json:"nickName"`
 	Avatar            *string    `json:"avatar"`
 	Email             *string    `json:"email,omitempty"`

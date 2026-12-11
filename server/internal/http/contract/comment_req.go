@@ -42,6 +42,15 @@ type UpdateCommentStatusReq struct {
 	Status string `json:"status" validate:"required"`
 }
 
+type BlockAndDeleteCommentReq struct {
+	MatchAuthorID  bool   `json:"matchAuthorId"`
+	MatchEmail     bool   `json:"matchEmail"`
+	MatchVisitorID bool   `json:"matchVisitorId"`
+	MatchIP        bool   `json:"matchIp"`
+	Range          string `json:"range" validate:"required"`
+	DryRun         bool   `json:"dryRun"`
+}
+
 type SetCommentAuthorReq struct {
 	IsAuthor bool `json:"isAuthor"`
 }
