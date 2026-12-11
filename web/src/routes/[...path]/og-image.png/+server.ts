@@ -1,11 +1,11 @@
 import type { RequestHandler } from './$types';
-import { fetchWebsiteInfo } from '$lib/features/website-info/api';
-import type { WebsiteInfoMap } from '$lib/features/website-info/types';
-import { getPostDetail } from '$lib/features/post/api';
-import { getMomentDetail } from '$lib/features/moment/api';
-import { getPageDetail } from '$lib/features/page/api';
-import { resolveSeoMeta, resolveOgTag } from '$lib/shared/seo/metadata';
-import { renderOgImage } from '$lib/server/og-image-renderer';
+import { fetchWebsiteInfo } from '#lib/features/website-info/api.ts';
+import type { WebsiteInfoMap } from '#lib/features/website-info/types.ts';
+import { getPostDetail } from '#lib/features/post/api.ts';
+import { getMomentDetail } from '#lib/features/moment/api.ts';
+import { getPageDetail } from '#lib/features/page/api.ts';
+import { resolveSeoMeta, resolveOgTag } from '#lib/shared/seo/metadata.ts';
+import { renderOgImage } from '#lib/server/og-image-renderer.ts';
 import { error } from '@sveltejs/kit';
 
 export const trailingSlash = 'never';

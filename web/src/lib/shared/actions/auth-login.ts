@@ -1,8 +1,8 @@
-import { browser } from '$app/environment';
-import { login } from '$lib/features/auth/api';
-import type { LoginReq, LoginResp } from '$lib/features/auth/types';
-import { userStore } from '$lib/shared/stores/userStore';
-import { setToken } from '$lib/shared/token';
+import { browser } from '$app/env';
+import { login } from '#lib/features/auth/api.ts';
+import type { LoginReq, LoginResp } from '#lib/features/auth/types.ts';
+import { userStore } from '#lib/shared/stores/userStore.ts';
+import { setToken } from '#lib/shared/token/index.ts';
 
 export type LoginActionOptions = {
 	getPayload?: (form: HTMLFormElement) => LoginReq;

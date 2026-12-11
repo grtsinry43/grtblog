@@ -1,7 +1,7 @@
 <script lang="ts">
-	import Button from '$lib/ui/primitives/button/Button.svelte';
-	import type { OAuthProvider } from '$lib/features/auth/types';
-	import { AuthCtx } from '$lib/features/auth/context';
+	import Button from '#lib/ui/primitives/button/Button.svelte';
+	import type { OAuthProvider } from '#lib/features/auth/types.ts';
+	import { AuthCtx } from '#lib/features/auth/context.ts';
 	import { ChevronDown, ChevronUp } from 'lucide-svelte';
 
 	let { onSelect, onToggleLogin } = $props<{

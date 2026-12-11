@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { onMount } from 'svelte';
 	import { Wrench, TriangleAlert, X } from 'lucide-svelte';
 	import { siteHealthStore } from '../store.svelte';

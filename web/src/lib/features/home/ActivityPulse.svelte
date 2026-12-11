@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { SlideIn } from '$lib/ui/animation';
+	import { SlideIn } from '#lib/ui/animation/index.ts';
 	import type { HomeActivityPulseData, HomeActivityPulseThemeConfig } from './types';
 
 	let {

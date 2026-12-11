@@ -1,11 +1,11 @@
-import { getApi } from '$lib/shared/clients/api';
-import type { UserInfo } from '$lib/shared/types/user';
+import { getApi } from '#lib/shared/clients/api.ts';
+import type { UserInfo } from '#lib/shared/types/user.ts';
 import type {
 	ChangePasswordReq,
 	OAuthBinding,
 	OAuthCallbackReq,
 	UpdateProfileReq
-} from '$lib/features/user-center/types';
+} from '#lib/features/user-center/types.ts';
 
 export const getUserProfile = async (fetcher?: typeof fetch): Promise<UserInfo> => {
 	const api = getApi(fetcher);

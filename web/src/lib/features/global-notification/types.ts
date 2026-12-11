@@ -24,5 +24,4 @@ export type GlobalNotificationRealtimeDeletePayload = {
 };
 
 export type GlobalNotificationRealtimePayload =
-	| GlobalNotificationRealtimeUpsertPayload
-	| GlobalNotificationRealtimeDeletePayload;
+	GlobalNotificationRealtimeUpsertPayload | GlobalNotificationRealtimeDeletePayload;

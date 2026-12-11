@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Hero from '$lib/features/home/Hero.svelte';
-	import InspirationGrid from '$lib/features/home/InspirationGrid.svelte';
-	import SubscribeSection from '$lib/features/home/SubscribeSection.svelte';
-	import ActivityPulse from '$lib/features/home/ActivityPulse.svelte';
-	import HomeArticleItem from '$lib/features/post/components/HomeArticleItem.svelte';
-	import HomeMomentItem from '$lib/features/moment/components/HomeMomentItem.svelte';
-	import { SlideIn, StaggerList } from '$lib/ui/animation';
+	import Hero from '#lib/features/home/Hero.svelte';
+	import InspirationGrid from '#lib/features/home/InspirationGrid.svelte';
+	import SubscribeSection from '#lib/features/home/SubscribeSection.svelte';
+	import ActivityPulse from '#lib/features/home/ActivityPulse.svelte';
+	import HomeArticleItem from '#lib/features/post/components/HomeArticleItem.svelte';
+	import HomeMomentItem from '#lib/features/moment/components/HomeMomentItem.svelte';
+	import { SlideIn, StaggerList } from '#lib/ui/animation/index.ts';
 	import { ArrowRight } from 'lucide-svelte';
 	import type { PageData } from './$types';
 
@@ -31,7 +31,7 @@
 							</h2>
 						</div>
 						<a
-							href={resolve('/posts', {})}
+							href={resolve('/posts')}
 							class="flex items-center gap-1 text-xs font-mono text-ink-400 hover:text-jade-600 dark:hover:text-jade-400 transition-colors group"
 						>
 							<span>查看全部</span>
@@ -60,7 +60,7 @@
 							</h2>
 						</div>
 						<a
-							href={resolve('/moments', {})}
+							href={resolve('/moments')}
 							class="flex items-center gap-1 text-xs font-mono text-ink-400 hover:text-jade-600 dark:hover:text-jade-400 transition-colors group"
 						>
 							<span>查看全部</span>

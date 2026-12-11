@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 const GUEST_PROFILE_KEY = 'grtblog:comment:guest-profile:v1';
 const DRAFT_KEY_PREFIX = 'grtblog:comment:draft:v1';

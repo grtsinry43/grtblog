@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import type {
@@ -12,8 +12,8 @@
 		getReducedMotionPreference,
 		subscribeReducedMotionPreference,
 		subscribeSystemDarkPreference
-	} from '$lib/shared/dom/media-preferences';
-	import { resolveTheme, themeManager } from '$lib/shared/theme/theme.svelte';
+	} from '#lib/shared/dom/media-preferences.ts';
+	import { resolveTheme, themeManager } from '#lib/shared/theme/theme.svelte.ts';
 	import {
 		EFFECT_LOAD_TIMEOUT_MS,
 		isCircuitBroken,

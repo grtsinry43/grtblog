@@ -1,14 +1,14 @@
-import { getApi } from '$lib/shared/clients/api';
-import { browser } from '$app/environment';
+import { getApi } from '#lib/shared/clients/api.ts';
+import { browser } from '$app/env';
 import { ofetch, FetchError } from 'ofetch';
 import type {
 	CommentCreateResponse,
 	CommentListResponse,
 	CreateCommentLoginPayload,
 	CreateCommentVisitorPayload
-} from '$lib/features/comment/types';
-import type { ApiResponse } from '$lib/shared/clients/types';
-import { BusinessError } from '$lib/shared/clients/types';
+} from '#lib/features/comment/types.ts';
+import type { ApiResponse } from '#lib/shared/clients/types.ts';
+import { BusinessError } from '#lib/shared/clients/types.ts';
 
 const isAuthError = (error: unknown): boolean => {
 	if (error instanceof BusinessError) {

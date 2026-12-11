@@ -1,12 +1,12 @@
-import { browser } from '$app/environment';
-import { fetchActiveGlobalNotifications } from '$lib/features/global-notification/api';
+import { browser } from '$app/env';
+import { fetchActiveGlobalNotifications } from '#lib/features/global-notification/api.ts';
 import type {
 	GlobalNotificationItem,
 	GlobalNotificationRealtimePayload,
 	GlobalNotificationRealtimeUpsertPayload
-} from '$lib/features/global-notification/types';
-import GlobalNotificationToastBody from '$lib/features/global-notification/components/GlobalNotificationToastBody.svelte';
-import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
+} from '#lib/features/global-notification/types.ts';
+import GlobalNotificationToastBody from '#lib/features/global-notification/components/GlobalNotificationToastBody.svelte';
+import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
 import { toast } from 'svelte-sonner';
 
 const DISMISSED_STORAGE_KEY = 'grtblog:global-notification:dismissed:v1';

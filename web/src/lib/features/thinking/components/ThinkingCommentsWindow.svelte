@@ -1,7 +1,7 @@
 <script lang="ts">
-	import DetailCommentSection from '$lib/ui/detail/DetailCommentSection.svelte';
-	import { commentAreaCtx } from '$lib/features/comment/context';
-	import { thinkingListCtx } from '$lib/features/thinking/context';
+	import DetailCommentSection from '#lib/ui/detail/DetailCommentSection.svelte';
+	import { commentAreaCtx } from '#lib/features/comment/context.ts';
+	import { thinkingListCtx } from '#lib/features/thinking/context.ts';
 
 	type Props = {
 		areaId?: number | null;

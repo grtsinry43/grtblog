@@ -6,8 +6,8 @@
 	import '@fontsource/noto-serif-sc/400.css';
 	import '@fontsource/noto-serif-sc/700.css';
 	import '@fontsource-variable/victor-mono/index.css';
-	import Hero from '$lib/features/home/Hero.svelte';
-	import PageHeader from '$lib/ui/common/PageHeader.svelte';
+	import Hero from '#lib/features/home/Hero.svelte';
+	import PageHeader from '#lib/ui/common/PageHeader.svelte';
 
 	const avatar =
 		"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2399f6e4'/><stop offset='1' stop-color='%23115e59'/></linearGradient></defs><rect width='200' height='200' fill='url(%23g)'/></svg>";

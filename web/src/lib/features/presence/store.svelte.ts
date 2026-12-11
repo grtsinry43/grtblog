@@ -1,10 +1,10 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import type {
 	PresenceClientReport,
 	PresencePageItem,
 	PresenceSnapshotPayload
-} from '$lib/features/presence/types';
-import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
+} from '#lib/features/presence/types.ts';
+import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
 
 class PresenceStore {
 	online = $state(0);

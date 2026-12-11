@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
-	import PageDetail from '$lib/features/page/components/PageDetail.svelte';
-	import type { PageDetail as PageDetailModel, TOCNode } from '$lib/features/page/types';
-	import { windowMessage } from '$lib/shared/actions/window-message';
+	import { browser } from '$app/env';
+	import PageDetail from '#lib/features/page/components/PageDetail.svelte';
+	import type { PageDetail as PageDetailModel, TOCNode } from '#lib/features/page/types.ts';
+	import { windowMessage } from '#lib/shared/actions/window-message.ts';
 	import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewPagePayload = {

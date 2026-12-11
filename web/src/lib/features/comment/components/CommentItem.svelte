@@ -1,19 +1,22 @@
 <script lang="ts">
-	import SafeMarkdownView from '$lib/shared/markdown/SafeMarkdownView.svelte';
-	import type { CommentItem } from '$lib/features/comment/types';
-	import { createRelativeTimeTicker, formatRelativeTimeWithSeconds } from '$lib/shared/utils/date';
+	import SafeMarkdownView from '#lib/shared/markdown/SafeMarkdownView.svelte';
+	import type { CommentItem } from '#lib/features/comment/types.ts';
+	import {
+		createRelativeTimeTicker,
+		formatRelativeTimeWithSeconds
+	} from '#lib/shared/utils/date.ts';
 	import { MessageSquare, Monitor, MapPin, Pin, Pencil, Trash2, Check, X } from 'lucide-svelte';
 	import CommentForm from './CommentForm.svelte';
 	import CommentVerifiedIcon from './CommentVerifiedIcon.svelte';
-	import { commentAreaCtx } from '$lib/features/comment/context';
+	import { commentAreaCtx } from '#lib/features/comment/context.ts';
 	import { fly } from 'svelte/transition';
-	import { Tooltip } from '$lib/ui/primitives';
+	import { Tooltip } from '#lib/ui/primitives/index.ts';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-	import { editComment, deleteOwnComment } from '$lib/features/comment/api';
-	import { getOrCreateVisitorId } from '$lib/shared/visitor/visitor-id';
+	import { editComment, deleteOwnComment } from '#lib/features/comment/api.ts';
+	import { getOrCreateVisitorId } from '#lib/shared/visitor/visitor-id.ts';
 	import { toast } from 'svelte-sonner';
 	import { onDestroy } from 'svelte';
-	import { scrollToElementById } from '$lib/shared/dom/scroll-to-element';
+	import { scrollToElementById } from '#lib/shared/dom/scroll-to-element.ts';
 
 	let { comment, floor }: { comment: CommentItem; floor?: string | number } = $props();
 	let relativeTime = $state('');

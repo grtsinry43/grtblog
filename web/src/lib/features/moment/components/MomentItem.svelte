@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
-	import type { MomentSummary } from '$lib/features/moment/types';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import type { MomentSummary } from '#lib/features/moment/types.ts';
 	import { ArrowRight, Pin } from 'lucide-svelte';
 	import { goto } from '$app/navigation';
-	import { buildMomentPath } from '$lib/shared/utils/content-path';
-	import { isDifferentDay } from '$lib/shared/utils/date';
+	import { buildMomentPath } from '#lib/shared/utils/content-path.ts';
+	import { isDifferentDay } from '#lib/shared/utils/date.ts';
 
 	interface Props {
 		moment: MomentSummary;

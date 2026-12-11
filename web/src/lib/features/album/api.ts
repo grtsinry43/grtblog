@@ -1,5 +1,5 @@
-import { getApi, fetchOrNull } from '$lib/shared/clients/api';
-import type { AlbumDetail, AlbumListResponse } from '$lib/features/album/types';
+import { getApi, fetchOrNull } from '#lib/shared/clients/api.ts';
+import type { AlbumDetail, AlbumListResponse } from '#lib/features/album/types.ts';
 
 type AlbumListOptions = {
 	page?: number;

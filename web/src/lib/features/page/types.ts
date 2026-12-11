@@ -1,5 +1,5 @@
 import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
-import type { TOCNode } from '$lib/shared/types/toc';
+import type { TOCNode } from '#lib/shared/types/toc.ts';
 
 export type { TOCNode };
 

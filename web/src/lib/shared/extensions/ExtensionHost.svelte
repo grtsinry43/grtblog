@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import type {
@@ -9,13 +9,13 @@
 		ExtensionTheme,
 		ExtensionToastVariant
 	} from '$shared/extensions';
-	import { intersect } from '$lib/shared/actions/intersect';
+	import { intersect } from '#lib/shared/actions/intersect.ts';
 	import {
 		getReducedMotionPreference,
 		subscribeReducedMotionPreference,
 		subscribeSystemDarkPreference
-	} from '$lib/shared/dom/media-preferences';
-	import { resolveTheme, themeManager } from '$lib/shared/theme/theme.svelte';
+	} from '#lib/shared/dom/media-preferences.ts';
+	import { resolveTheme, themeManager } from '#lib/shared/theme/theme.svelte.ts';
 	import { loadBlockExtension } from './loader';
 	import { appendCacheBust, createHostSDKv1, createSubscriberHub, isSafeExtensionUrl } from './sdk';
 	import { acquireLightStylesheet } from './style-registry';
@@ -386,7 +386,7 @@
 							stroke-width="2"
 							stroke-linecap="round"
 							stroke-linejoin="round"
-						/>
+						></path>
 					</svg>
 				</div>
 				<div class="min-w-0 flex-1 space-y-0.5">
@@ -412,7 +412,7 @@
 							stroke-width="2"
 							stroke-linecap="round"
 							stroke-linejoin="round"
-						/>
+						></path>
 					</svg>
 				</div>
 				<div class="min-w-0 flex-1 space-y-0.5">
@@ -443,7 +443,7 @@
 							stroke-width="2"
 							stroke-linecap="round"
 							stroke-linejoin="round"
-						/>
+						></path>
 					</svg>
 				</div>
 				<div class="min-w-0 flex-1 space-y-0.5">

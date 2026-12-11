@@ -60,14 +60,7 @@ export type HomeActivityPulseThemeConfig = {
 };
 
 export type HomeInspirationIconName =
-	| 'quote'
-	| 'code2'
-	| 'gamepad2'
-	| 'coffee'
-	| 'library'
-	| 'zap'
-	| 'sparkles'
-	| 'github';
+	'quote' | 'code2' | 'gamepad2' | 'coffee' | 'library' | 'zap' | 'sparkles' | 'github';
 
 export type HomeInspirationNowItem = {
 	id: string;

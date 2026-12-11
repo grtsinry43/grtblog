@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { renderOgImage } from '$lib/server/og-image-renderer';
+import { renderOgImage } from '#lib/server/og-image-renderer.ts';
 
 export const GET: RequestHandler = async ({ url, fetch, request }) => {
 	const requestUrl = new URL(request.url);

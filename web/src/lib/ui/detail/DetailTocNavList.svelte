@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { scrollToAnchor } from '$lib/shared/dom/scroll-to-anchor';
-	import type { TOCNode } from '$lib/shared/types/toc';
+	import { scrollToAnchor } from '#lib/shared/dom/scroll-to-anchor.ts';
+	import type { TOCNode } from '#lib/shared/types/toc.ts';
 	import { fly } from 'svelte/transition';
 
 	type TocTone = 'jade' | 'cinnabar' | 'ink';

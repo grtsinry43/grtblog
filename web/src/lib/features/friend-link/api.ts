@@ -1,4 +1,4 @@
-import { getApi } from '$lib/shared/clients/api';
+import { getApi } from '#lib/shared/clients/api.ts';
 import type { FriendLink, FriendApplyForm, FriendLinkApplyConfig } from './types';
 
 /**

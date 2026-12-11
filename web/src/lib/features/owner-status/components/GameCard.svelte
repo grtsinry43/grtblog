@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Gamepad2 } from 'lucide-svelte';
-	import type { OwnerStatusGame } from '$lib/features/owner-status/types';
-	import { gameCatalogStore } from '$lib/features/owner-status/game-catalog.svelte';
+	import type { OwnerStatusGame } from '#lib/features/owner-status/types.ts';
+	import { gameCatalogStore } from '#lib/features/owner-status/game-catalog.svelte.ts';
 
 	let { process, game = null }: { process: string; game?: OwnerStatusGame | null } = $props();
 

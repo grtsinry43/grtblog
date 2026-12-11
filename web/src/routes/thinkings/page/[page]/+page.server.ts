@@ -1,5 +1,5 @@
-import { getThinkingList } from '$lib/features/thinking/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getThinkingList } from '#lib/features/thinking/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 const TRACKED_THINKING_LIST_PAGES = 3;

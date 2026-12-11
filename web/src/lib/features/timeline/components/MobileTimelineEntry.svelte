@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { intersect } from '$lib/shared/actions/intersect';
+	import { browser } from '$app/env';
+	import { intersect } from '#lib/shared/actions/intersect.ts';
 	import type { MobileTimelineEntry } from '../types';
 	import MobileTimelineItem from './MobileTimelineItem.svelte';
 
@@ -59,7 +59,7 @@
 			stroke-width="0.7"
 			vector-effect="non-scaling-stroke"
 			class="timeline-curve text-ink-300 dark:text-ink-700"
-		/>
+		></path>
 	</svg>
 
 	<div

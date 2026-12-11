@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { Calendar, Eye, Heart, ExternalLink, Sparkles, Pin } from 'lucide-svelte';
-	import type { PostSummary } from '$lib/features/post/types';
-	import { buildPostPath, buildCategoryPath } from '$lib/shared/utils/content-path';
-	import { isDifferentDay } from '$lib/shared/utils/date';
+	import type { PostSummary } from '#lib/features/post/types.ts';
+	import { buildPostPath, buildCategoryPath } from '#lib/shared/utils/content-path.ts';
+	import { isDifferentDay } from '#lib/shared/utils/date.ts';
 
 	let { post } = $props<{ post: PostSummary }>();
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { TimelineStats, UnifiedTimelineItem } from '../types';
-	import { timelineGesture } from '$lib/shared/actions/timeline-gesture';
+	import { timelineGesture } from '#lib/shared/actions/timeline-gesture.ts';
 	import TimelineItem from './TimelineItem.svelte';
 	import YearIndicator from './YearIndicator.svelte';
 	import { Sparkles } from 'lucide-svelte';

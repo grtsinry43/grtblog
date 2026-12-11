@@ -1,32 +1,32 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
-	import { authLogin } from '$lib/shared/actions/auth-login';
-	import { preloadTurnstile } from '$lib/shared/actions/turnstile';
-	import { authModalStore } from '$lib/shared/stores/authModalStore';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
-	import { websiteInfoCtx } from '$lib/features/website-info/context.js';
-	import Button from '$lib/ui/primitives/button/Button.svelte';
+	import { authLogin } from '#lib/shared/actions/auth-login.ts';
+	import { preloadTurnstile } from '#lib/shared/actions/turnstile.ts';
+	import { authModalStore } from '#lib/shared/stores/authModalStore.ts';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
+	import { websiteInfoCtx } from '#lib/features/website-info/context.js';
+	import Button from '#lib/ui/primitives/button/Button.svelte';
 	import {
 		authorizeOAuthProvider,
 		getTurnstileState,
 		listOAuthProviders,
 		login
-	} from '$lib/features/auth/api';
+	} from '#lib/features/auth/api.ts';
 	import type {
 		AuthApproachState,
 		LoginReq,
 		LoginResp,
 		OAuthProvider
-	} from '$lib/features/auth/types';
+	} from '#lib/features/auth/types.ts';
 	import {
 		openOAuthPopup,
 		saveOAuthFlowMeta,
 		waitForOAuthPopupResult
-	} from '$lib/features/auth/oauth-flow';
-	import { setToken } from '$lib/shared/token';
-	import { userStore } from '$lib/shared/stores/userStore';
-	import { AuthCtx } from '$lib/features/auth/context';
+	} from '#lib/features/auth/oauth-flow.ts';
+	import { setToken } from '#lib/shared/token/index.ts';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
+	import { AuthCtx } from '#lib/features/auth/context.ts';
 	import AuthField from './AuthField.svelte';
 	import AuthOAuthList from './AuthOAuthList.svelte';
 	import AuthTurnstile from './AuthTurnstile.svelte';

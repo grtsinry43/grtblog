@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import {
 		EXTENSION_ID_REGEX,
@@ -10,10 +10,10 @@
 		type ExtensionTheme,
 		type ExtensionToastVariant
 	} from '$shared/extensions';
-	import { windowMessage } from '$lib/shared/actions/window-message';
-	import ExtensionHost from '$lib/shared/extensions/ExtensionHost.svelte';
-	import { resolveExtensionByIdClient } from '$lib/shared/extensions/context';
-	import { isAllowedDevExtensionUrl, isSafeExtensionAssetUrl } from '$lib/shared/extensions/sdk';
+	import { windowMessage } from '#lib/shared/actions/window-message.ts';
+	import ExtensionHost from '#lib/shared/extensions/ExtensionHost.svelte';
+	import { resolveExtensionByIdClient } from '#lib/shared/extensions/context.ts';
+	import { isAllowedDevExtensionUrl, isSafeExtensionAssetUrl } from '#lib/shared/extensions/sdk.ts';
 
 	interface ExtensionPreviewPayload {
 		extId?: string;
@@ -222,9 +222,10 @@
 			class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-ink-200/70 bg-paper/90 px-6 py-3 backdrop-blur-md dark:border-ink-800/70 dark:bg-ink-950/90"
 		>
 			<div class="flex items-center gap-3 text-xs">
-				<span class="font-medium tracking-wide text-ink-700 dark:text-ink-200">
-					GrtBlog 扩展实时沙盒
-				</span>
+				<span class="font-medium tracking-wide text-ink-700 dark:text-ink-200"
+					>GrtBlog 扩展实时沙盒</span
+				>
+
 				<span
 					class="rounded-default bg-ink-100 px-2 py-0.5 font-mono text-[11px] text-ink-600 dark:bg-ink-800 dark:text-ink-300"
 				>

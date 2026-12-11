@@ -1,7 +1,7 @@
-import { browser } from '$app/environment';
-import { checkPostLatest } from '$lib/features/post/api';
-import type { PostContentPayload, PostDetail } from '$lib/features/post/types';
-import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
+import { browser } from '$app/env';
+import { checkPostLatest } from '#lib/features/post/api.ts';
+import type { PostContentPayload, PostDetail } from '#lib/features/post/types.ts';
+import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
 import { toast } from 'svelte-sonner';
 
 export type PostLiveUpdateCallbacks = {

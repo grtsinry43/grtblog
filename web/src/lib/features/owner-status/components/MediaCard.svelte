@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Music, Pause } from 'lucide-svelte';
-	import type { OwnerStatusMedia } from '$lib/features/owner-status/types';
+	import type { OwnerStatusMedia } from '#lib/features/owner-status/types.ts';
 	import MediaEqualizer from './MediaEqualizer.svelte';
 	import MediaProgressBar from './MediaProgressBar.svelte';
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { Smile, X } from 'lucide-svelte';
-	import { portal } from '$lib/shared/actions/portal';
+	import { portal } from '#lib/shared/actions/portal.ts';
 
 	type Props = {
 		onPick?: (emoji: string) => void;

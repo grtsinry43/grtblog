@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { searchSite } from './service';
 	import { onMount } from 'svelte';
 	import { X, Search, ArrowRight, Clock, FileText, Lightbulb, BookOpen } from 'lucide-svelte';
-	import { uiState } from '$lib/shared/stores/ui.svelte';
+	import { uiState } from '#lib/shared/stores/ui.svelte.ts';
 	import { goto } from '$app/navigation';
-	import Loading from '$lib/ui/common/Loading.svelte';
-	import { buildMomentPath, buildPagePath, buildPostPath } from '$lib/shared/utils/content-path';
+	import Loading from '#lib/ui/common/Loading.svelte';
+	import { buildMomentPath, buildPagePath, buildPostPath } from '#lib/shared/utils/content-path.ts';
 	import type { SiteSearchItemResp } from './types';
 
 	let shouldRender = $state(false);

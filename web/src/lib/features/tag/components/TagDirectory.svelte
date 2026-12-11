@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 	import type { PublicTag } from '../types';
 	import { ArrowUpRight } from 'lucide-svelte';
 
@@ -20,7 +20,7 @@
 		return Math.max(8, Math.round((count / maxCount) * 100));
 	}
 
-	import PageHeader from '$lib/ui/common/PageHeader.svelte';
+	import PageHeader from '#lib/ui/common/PageHeader.svelte';
 </script>
 
 <section

@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { MessageSquare, User, Mail, Link, Send, X } from 'lucide-svelte';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-	import { createCommentLogin, createCommentVisitor } from '$lib/features/comment/api';
+	import { createCommentLogin, createCommentVisitor } from '#lib/features/comment/api.ts';
 	import { toast } from 'svelte-sonner';
 	import { fly } from 'svelte/transition';
 	import { tick } from 'svelte';
-	import { commentQuote, toQuoteBlock } from '$lib/features/comment/quote.svelte';
-	import SafeMarkdownView from '$lib/shared/markdown/SafeMarkdownView.svelte';
-	import ClientOnly from '$lib/ui/common/ClientOnly.svelte';
-	import Input from '$lib/ui/primitives/input/Input.svelte';
-	import Textarea from '$lib/ui/primitives/textarea/Textarea.svelte';
-	import { commentAreaCtx } from '$lib/features/comment/context';
-	import { getOrCreateVisitorId } from '$lib/shared/visitor/visitor-id';
-	import { userStore } from '$lib/shared/stores/userStore';
+	import { commentQuote, toQuoteBlock } from '#lib/features/comment/quote.svelte.ts';
+	import SafeMarkdownView from '#lib/shared/markdown/SafeMarkdownView.svelte';
+	import ClientOnly from '#lib/ui/common/ClientOnly.svelte';
+	import Input from '#lib/ui/primitives/input/Input.svelte';
+	import Textarea from '#lib/ui/primitives/textarea/Textarea.svelte';
+	import { commentAreaCtx } from '#lib/features/comment/context.ts';
+	import { getOrCreateVisitorId } from '#lib/shared/visitor/visitor-id.ts';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
 	import {
 		buildCommentDraftKey,
 		clearCommentDraft,
@@ -20,7 +20,7 @@
 		readCommentGuestProfile,
 		writeCommentDraft,
 		writeCommentGuestProfile
-	} from '$lib/features/comment/storage';
+	} from '#lib/features/comment/storage.ts';
 	import CommentEmojiPickerClient from './CommentEmojiPickerClient.svelte';
 
 	interface Props {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { FriendLink } from '../types';
 	import FriendCard from './FriendCard.svelte';
-	import { StaggerList } from '$lib/ui/animation';
+	import { StaggerList } from '#lib/ui/animation/index.ts';
 
 	let { links } = $props<{ links: FriendLink[] }>();
 </script>

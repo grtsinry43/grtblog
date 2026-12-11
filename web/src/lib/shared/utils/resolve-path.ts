@@ -1,13 +1,14 @@
 import { resolve } from '$app/paths';
-import type { PathnameWithSearchOrHash, ResolvedPathname } from '$app/types';
+import type { ResolvedPathname } from '$app/types';
 
-export const isPathnameWithSearchOrHash = (value: string): value is PathnameWithSearchOrHash =>
-	value.startsWith('/');
+export const isInternalPath = (value: string): value is `/${string}` => value.startsWith('/');
 
-const resolvePathname: (path: PathnameWithSearchOrHash) => ResolvedPathname = resolve;
+const resolveConcretePath = resolve as (path: string) => ResolvedPathname;
 
-export const resolvePath = <T extends PathnameWithSearchOrHash>(path: T): ResolvedPathname =>
-	resolvePathname(path);
+export const resolvePath = (path: string): ResolvedPathname => {
+	const normalized = path.replace(/^\/+/, '');
+	return resolveConcretePath(normalized);
+};
 
 export const resolveHref = (href: string): string =>
-	isPathnameWithSearchOrHash(href) ? resolvePath(href) : href;
+	isInternalPath(href) ? resolvePath(href) : href;

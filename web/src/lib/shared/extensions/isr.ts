@@ -1,6 +1,6 @@
 import { EXTENSION_ID_REGEX, type ExtensionResolvedRef } from '$shared/extensions';
 import { parseMarkdown } from 'svmarkdown';
-import { markdownParseOptions } from '$lib/shared/markdown/svmarkdown';
+import { markdownParseOptions } from '#lib/shared/markdown/svmarkdown.ts';
 
 export function collectExtensionISRDeps(
 	content: string | null | undefined,

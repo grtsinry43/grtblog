@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { getMomentDetail, getMomentRelatedPosts } from '$lib/features/moment/api';
-import type { MomentRelatedPost } from '$lib/features/moment/types';
-import { trackISRDeps } from '$lib/server/isr-deps';
-import { collectExtensionISRDeps } from '$lib/shared/extensions/isr';
+import { getMomentDetail, getMomentRelatedPosts } from '#lib/features/moment/api.ts';
+import type { MomentRelatedPost } from '#lib/features/moment/types.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
+import { collectExtensionISRDeps } from '#lib/shared/extensions/isr.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

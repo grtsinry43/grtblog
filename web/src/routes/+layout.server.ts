@@ -1,9 +1,9 @@
-import { fetchNavMenuTree } from '$lib/features/navigation/api';
-import type { NavMenuItem } from '$lib/features/navigation/types';
-import type { HealthSSRData } from '$lib/features/site-health/store.svelte';
-import { trackISRDeps } from '$lib/server/isr-deps';
-import { fetchWebsiteInfo } from '$lib/features/website-info/api';
-import type { WebsiteInfoMap } from '$lib/features/website-info/types';
+import { fetchNavMenuTree } from '#lib/features/navigation/api.ts';
+import type { NavMenuItem } from '#lib/features/navigation/types.ts';
+import type { HealthSSRData } from '#lib/features/site-health/store.svelte.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
+import { fetchWebsiteInfo } from '#lib/features/website-info/api.ts';
+import type { WebsiteInfoMap } from '#lib/features/website-info/types.ts';
 import type { LayoutServerLoad } from './$types';
 
 const defaultInternalBaseURL = 'http://localhost:8080';

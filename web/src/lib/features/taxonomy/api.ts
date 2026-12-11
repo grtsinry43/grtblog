@@ -1,4 +1,4 @@
-import { getApi } from '$lib/shared/clients/api';
+import { getApi } from '#lib/shared/clients/api.ts';
 import type { Category, Column } from './types';
 
 export const getCategories = async (fetcher?: typeof fetch): Promise<Category[]> => {

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { ShieldCheck, RefreshCw } from 'lucide-svelte';
-	import { turnstileWidget } from '$lib/shared/actions/turnstile';
+	import { turnstileWidget } from '#lib/shared/actions/turnstile.ts';
 	import {
 		DEFAULT_RATE_LIMIT_MESSAGE,
 		turnstileChallengeStore
-	} from '$lib/shared/stores/turnstileChallengeStore.svelte';
+	} from '#lib/shared/stores/turnstileChallengeStore.svelte.ts';
 
 	let errorText = $state<string | null>(null);
 	let retrySeed = $state(0);
@@ -64,7 +64,9 @@
 	{/if}
 
 	{#if errorText}
-		<div class="flex items-center justify-between gap-2 text-xs text-cinnabar-600 dark:text-cinnabar-400">
+		<div
+			class="flex items-center justify-between gap-2 text-xs text-cinnabar-600 dark:text-cinnabar-400"
+		>
 			<span>{errorText}</span>
 			<button
 				type="button"

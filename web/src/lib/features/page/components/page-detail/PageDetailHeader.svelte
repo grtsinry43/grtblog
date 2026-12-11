@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { PageDetail } from '$lib/features/page/types';
+	import type { PageDetail } from '#lib/features/page/types.ts';
 	import { Calendar, Clock } from 'lucide-svelte';
-	import { formatDateCN, isDifferentDay } from '$lib/shared/utils/date';
-	import { calculateReadingTime, formatReadingTime } from '$lib/shared/utils/reading-time';
-	import Badge from '$lib/ui/primitives/badge/Badge.svelte';
-	import ContentLikeButton from '$lib/features/analytics/components/ContentLikeButton.svelte';
-	import { RollingNumber } from '$lib/ui/animation';
+	import { formatDateCN, isDifferentDay } from '#lib/shared/utils/date.ts';
+	import { calculateReadingTime, formatReadingTime } from '#lib/shared/utils/reading-time.ts';
+	import Badge from '#lib/ui/primitives/badge/Badge.svelte';
+	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
+	import { RollingNumber } from '#lib/ui/animation/index.ts';
 
 	interface Props {
 		page: PageDetail;

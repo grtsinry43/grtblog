@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { getAlbumList } from '$lib/features/album/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getAlbumList } from '#lib/features/album/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 const TRACKED_ALBUM_LIST_PAGES = 3;

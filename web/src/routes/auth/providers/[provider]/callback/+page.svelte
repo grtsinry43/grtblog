@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { bindOAuth } from '$lib/features/user-center/api';
-	import { callbackOAuthProvider } from '$lib/features/auth/api';
-	import { consumeOAuthFlowMeta, type OAuthPopupResult } from '$lib/features/auth/oauth-flow';
-	import { setToken } from '$lib/shared/token';
-	import { userStore } from '$lib/shared/stores/userStore';
+	import { bindOAuth } from '#lib/features/user-center/api.ts';
+	import { callbackOAuthProvider } from '#lib/features/auth/api.ts';
+	import { consumeOAuthFlowMeta, type OAuthPopupResult } from '#lib/features/auth/oauth-flow.ts';
+	import { setToken } from '#lib/shared/token/index.ts';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
 
 	let status = $state('正在完成 OAuth 授权...');
 	let errorText = $state('');

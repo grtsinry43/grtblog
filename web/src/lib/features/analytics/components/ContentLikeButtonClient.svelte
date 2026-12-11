@@ -2,10 +2,10 @@
 	import { Heart } from 'lucide-svelte';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import { trackContentLike } from '$lib/features/analytics/api';
-	import type { TrackLikeContentType } from '$lib/features/analytics/types';
-	import { getOrCreateVisitorId, syncVisitorId } from '$lib/shared/visitor/visitor-id';
-	import { RollingNumber } from '$lib/ui/animation';
+	import { trackContentLike } from '#lib/features/analytics/api.ts';
+	import type { TrackLikeContentType } from '#lib/features/analytics/types.ts';
+	import { getOrCreateVisitorId, syncVisitorId } from '#lib/shared/visitor/visitor-id.ts';
+	import { RollingNumber } from '#lib/ui/animation/index.ts';
 
 	interface Props {
 		contentType: TrackLikeContentType;

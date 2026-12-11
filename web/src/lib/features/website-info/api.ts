@@ -1,4 +1,4 @@
-import { getApi } from '$lib/shared/clients/api';
+import { getApi } from '#lib/shared/clients/api.ts';
 import type { WebsiteInfoMap } from './types';
 
 export async function fetchWebsiteInfo(fetcher?: typeof fetch): Promise<WebsiteInfoMap> {

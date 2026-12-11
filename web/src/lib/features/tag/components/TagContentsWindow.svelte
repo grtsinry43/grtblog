@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { getTagContents } from '../api';
 	import type { TagContents } from '../types';
-	import Loading from '$lib/ui/common/Loading.svelte';
-	import { buildMomentPath, buildPostPath } from '$lib/shared/utils/content-path';
-	import { formatDateDotted } from '$lib/shared/utils/date';
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import Loading from '#lib/ui/common/Loading.svelte';
+	import { buildMomentPath, buildPostPath } from '#lib/shared/utils/content-path.ts';
+	import { formatDateDotted } from '#lib/shared/utils/date.ts';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 
 	let { tagId }: { tagId: number } = $props();
 

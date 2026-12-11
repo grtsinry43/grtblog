@@ -1,7 +1,7 @@
 <script lang="ts">
-	import FriendTimelineList from '$lib/features/friend-timeline/components/FriendTimelineList.svelte';
-	import { friendTimelineListCtx } from '$lib/features/friend-timeline/context';
-	import PageHeader from '$lib/ui/common/PageHeader.svelte';
+	import FriendTimelineList from '#lib/features/friend-timeline/components/FriendTimelineList.svelte';
+	import { friendTimelineListCtx } from '#lib/features/friend-timeline/context.ts';
+	import PageHeader from '#lib/ui/common/PageHeader.svelte';
 
 	let { data } = $props();
 

@@ -1,5 +1,5 @@
 import type { MomentAtmosphere, MomentMood, MomentWeather } from './types';
-import type { LucideIconKey } from '$lib/ui/icons/lucide-loaders';
+import type { LucideIconKey } from '#lib/ui/icons/lucide-loaders.ts';
 
 export type MomentAtmosphereDisplayItem = {
 	kind: 'weather' | 'mood';

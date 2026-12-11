@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { FriendLink } from '../types';
 	import { ExternalLink } from 'lucide-svelte';
-	import { safeHttpUrl } from '$lib/shared/url/safe-url';
+	import { safeHttpUrl } from '#lib/shared/url/safe-url.ts';
 
 	let { friend } = $props<{ friend: FriendLink }>();
 

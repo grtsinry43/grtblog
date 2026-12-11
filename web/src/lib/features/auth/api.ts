@@ -1,12 +1,12 @@
-import { getApi } from '$lib/shared/clients/api';
+import { getApi } from '#lib/shared/clients/api.ts';
 import type {
 	LoginReq,
 	LoginResp,
 	OAuthAuthorizeResp,
 	OAuthProvider,
 	TurnstileStateResp
-} from '$lib/features/auth/types';
-import type { UserInfo } from '$lib/shared/types/user';
+} from '#lib/features/auth/types.ts';
+import type { UserInfo } from '#lib/shared/types/user.ts';
 
 export const login = async (payload: LoginReq, fetcher?: typeof fetch): Promise<LoginResp> => {
 	const api = getApi(fetcher);

@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
-	import type { MomentDetail } from '$lib/features/moment/types';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import type { MomentDetail } from '#lib/features/moment/types.ts';
 	import { ArrowLeft } from 'lucide-svelte';
-	import StickyHeader from '$lib/ui/common/StickyHeader.svelte';
-	import { formatDateCompact, formatDateDotted } from '$lib/shared/utils/date';
-	import { buildColumnPath } from '$lib/shared/utils/content-path';
+	import StickyHeader from '#lib/ui/common/StickyHeader.svelte';
+	import { formatDateCompact, formatDateDotted } from '#lib/shared/utils/date.ts';
+	import { buildColumnPath } from '#lib/shared/utils/content-path.ts';
 	import MomentDetailPaper from './moment-detail/MomentDetailPaper.svelte';
 	import MomentDetailTocSidebar from './moment-detail/MomentDetailTocSidebar.svelte';
-	import { extensionRefsCtx } from '$lib/shared/extensions/context';
-	import { hasPresentation } from '$lib/shared/extensions/effect-runtime';
-	import { detailHeroBgSrc } from '$lib/shared/stores/detailHeroBg';
+	import { extensionRefsCtx } from '#lib/shared/extensions/context.ts';
+	import { hasPresentation } from '#lib/shared/extensions/effect-runtime.ts';
+	import { detailHeroBgSrc } from '#lib/shared/stores/detailHeroBg.ts';
 	import type { ExtensionResolvedRef } from '$shared/extensions';
 	import { onDestroy } from 'svelte';
 
@@ -90,7 +90,7 @@
 		class="flex-1 w-full relative min-w-0"
 	>
 		{#if hasPresentation(moment.presentation)}
-			{#await import('$lib/shared/extensions/PageEffectHost.svelte') then { default: PageEffectHost }}
+			{#await import('#lib/shared/extensions/PageEffectHost.svelte') then { default: PageEffectHost }}
 				<PageEffectHost presentation={moment.presentation} {articleEl} {scopeId} />
 			{/await}
 		{/if}

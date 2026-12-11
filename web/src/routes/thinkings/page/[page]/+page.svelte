@@ -1,14 +1,14 @@
 <script lang="ts">
-	import ThinkingItem from '$lib/features/thinking/components/ThinkingItem.svelte';
-	import Pagination from '$lib/ui/primitives/pagination/Pagination.svelte';
-	import { thinkingListCtx } from '$lib/features/thinking/context';
-	import { fetchBatchThinkingMetrics } from '$lib/features/analytics/api';
-	import PageHeader from '$lib/ui/common/PageHeader.svelte';
-	import StaggerList from '$lib/ui/animation/StaggerList.svelte';
-	import { scrollToAnchor } from '$lib/shared/dom/scroll-to-anchor';
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import ThinkingItem from '#lib/features/thinking/components/ThinkingItem.svelte';
+	import Pagination from '#lib/ui/primitives/pagination/Pagination.svelte';
+	import { thinkingListCtx } from '#lib/features/thinking/context.ts';
+	import { fetchBatchThinkingMetrics } from '#lib/features/analytics/api.ts';
+	import PageHeader from '#lib/ui/common/PageHeader.svelte';
+	import StaggerList from '#lib/ui/animation/StaggerList.svelte';
+	import { scrollToAnchor } from '#lib/shared/dom/scroll-to-anchor.ts';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { onMount, tick } from 'svelte';
 	import { get } from 'svelte/store';
 	import type { PageData } from './$types';

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import DetailMarkdownContent from '$lib/ui/detail/DetailMarkdownContent.svelte';
-	import type { TOCNode } from '$lib/shared/types/toc';
+	import DetailMarkdownContent from '#lib/ui/detail/DetailMarkdownContent.svelte';
+	import type { TOCNode } from '#lib/shared/types/toc.ts';
 
 	interface Props {
 		content: string;

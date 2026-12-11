@@ -1,25 +1,25 @@
 <script lang="ts">
-	import { resolveHref, resolvePath } from '$lib/shared/utils/resolve-path';
-	import type { NavMenuItem } from '$lib/features/navigation/types';
-	import { buildMomentPath, buildPostPath } from '$lib/shared/utils/content-path';
-	import DynamicLucideIcon from '$lib/ui/icons/DynamicLucideIcon.svelte';
-	import DetailTocNavList from '$lib/ui/detail/DetailTocNavList.svelte';
+	import { resolveHref, resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import type { NavMenuItem } from '#lib/features/navigation/types.ts';
+	import { buildMomentPath, buildPostPath } from '#lib/shared/utils/content-path.ts';
+	import DynamicLucideIcon from '#lib/ui/icons/DynamicLucideIcon.svelte';
+	import DetailTocNavList from '#lib/ui/detail/DetailTocNavList.svelte';
 	import ThemeIcon from './ThemeIcon.svelte';
 	import { X, ChevronDown, List, Calendar, NotebookPen, FileText, Home } from 'lucide-svelte';
 	import { page } from '$app/state';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { tick } from 'svelte';
 	import { fly, fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import { userStore } from '$lib/shared/stores/userStore';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
-	import { authModalStore } from '$lib/shared/stores/authModalStore';
-	import { ownerStatusStore } from '$lib/features/owner-status/store.svelte';
-	import OwnerStatusCard from '$lib/features/owner-status/components/OwnerStatusCard.svelte';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
+	import { authModalStore } from '#lib/shared/stores/authModalStore.ts';
+	import { ownerStatusStore } from '#lib/features/owner-status/store.svelte.ts';
+	import OwnerStatusCard from '#lib/features/owner-status/components/OwnerStatusCard.svelte';
 	import { User } from 'lucide-svelte';
-	import { websiteInfoCtx } from '$lib/features/website-info/context';
-	import { detailPanelCtx } from '$lib/shared/detail-panel/context';
-	import { resolveHomeThemeConfig } from '$lib/features/home/theme';
+	import { websiteInfoCtx } from '#lib/features/website-info/context.ts';
+	import { detailPanelCtx } from '#lib/shared/detail-panel/context.ts';
+	import { resolveHomeThemeConfig } from '#lib/features/home/theme.ts';
 
 	let { menuTree = [] } = $props<{ menuTree: NavMenuItem[] }>();
 
@@ -58,15 +58,14 @@
 		if ($detailKindStore === 'post') return 'jade';
 		return 'ink';
 	});
+
 	const hasRelatedContent = $derived(
 		($detailKindStore === 'post' && $relatedMomentsStore.length > 0) ||
 			($detailKindStore === 'moment' && $relatedPostsStore.length > 0)
 	);
 	const ownerOnline = $derived(ownerStatusStore.status.ok === 1);
-
 	const isActive = (href: string) =>
 		page.url.pathname === href || page.url.pathname.startsWith(href + '/');
-
 	const isHomePage = $derived(page.url.pathname === '/' || page.url.pathname === '');
 
 	const isParentActive = (item: NavMenuItem) => {
@@ -457,10 +456,8 @@
 			</span>
 			<button
 				class="rounded-full p-1 text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-ink-100"
-				onclick={() => (isTocOpen = false)}
+				onclick={() => (isTocOpen = false)}><X size={16} /></button
 			>
-				<X size={16} />
-			</button>
 		</div>
 		<div class="h-[calc(100%-3.5rem)] overflow-y-auto p-4">
 			<div class="space-y-6">

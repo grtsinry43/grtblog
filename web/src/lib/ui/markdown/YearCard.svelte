@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { resolveHref } from '$lib/shared/utils/resolve-path';
+	import { resolveHref } from '#lib/shared/utils/resolve-path.ts';
 
 	let {
 		children,

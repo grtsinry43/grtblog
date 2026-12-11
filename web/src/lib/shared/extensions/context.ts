@@ -4,7 +4,7 @@ import {
 	type ExtensionContentType,
 	type ExtensionResolvedRef
 } from '$shared/extensions';
-import { getApi } from '$lib/shared/clients/api';
+import { getApi } from '#lib/shared/clients/api.ts';
 
 export interface ExtensionContextData {
 	contentType: ExtensionContentType;

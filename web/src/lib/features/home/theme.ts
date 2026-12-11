@@ -1,4 +1,4 @@
-import type { WebsiteInfoMap } from '$lib/features/website-info/types';
+import type { WebsiteInfoMap } from '#lib/features/website-info/types.ts';
 import type {
 	HomeActivityPulseThemeConfig,
 	HomeHeroAlignMode,

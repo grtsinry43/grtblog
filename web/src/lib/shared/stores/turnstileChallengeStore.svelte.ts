@@ -1,5 +1,5 @@
-import { browser } from '$app/environment';
-import { BusinessError } from '$lib/shared/clients/types';
+import { browser } from '$app/env';
+import { BusinessError } from '#lib/shared/clients/types.ts';
 import { windowStore } from './windowStore.svelte';
 
 export const DEFAULT_RATE_LIMIT_MESSAGE = '操作太快了，休息一下吧。';

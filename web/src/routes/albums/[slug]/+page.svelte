@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { get } from 'svelte/store';
-	import PhotoGallery from '$lib/features/album/components/PhotoGallery.svelte';
-	import { albumDetailCtx } from '$lib/features/album/context';
-	import { fetchContentMetrics } from '$lib/features/analytics/api';
-	import ContentLikeButton from '$lib/features/analytics/components/ContentLikeButton.svelte';
-	import { RollingNumber } from '$lib/ui/animation';
-	import ContentViewTracker from '$lib/features/analytics/components/ContentViewTracker.svelte';
-	import DetailActionBar from '$lib/ui/detail/DetailActionBar.svelte';
-	import DetailCommentSection from '$lib/ui/detail/DetailCommentSection.svelte';
-	import { detailHeroBgSrc } from '$lib/shared/stores/detailHeroBg';
-	import SafeMarkdownView from '$lib/shared/markdown/SafeMarkdownView.svelte';
-	import FadeIn from '$lib/ui/animation/FadeIn.svelte';
+	import PhotoGallery from '#lib/features/album/components/PhotoGallery.svelte';
+	import { albumDetailCtx } from '#lib/features/album/context.ts';
+	import { fetchContentMetrics } from '#lib/features/analytics/api.ts';
+	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
+	import { RollingNumber } from '#lib/ui/animation/index.ts';
+	import ContentViewTracker from '#lib/features/analytics/components/ContentViewTracker.svelte';
+	import DetailActionBar from '#lib/ui/detail/DetailActionBar.svelte';
+	import DetailCommentSection from '#lib/ui/detail/DetailCommentSection.svelte';
+	import { detailHeroBgSrc } from '#lib/shared/stores/detailHeroBg.ts';
+	import SafeMarkdownView from '#lib/shared/markdown/SafeMarkdownView.svelte';
+	import FadeIn from '#lib/ui/animation/FadeIn.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import type { PageData } from './$types';
 
@@ -253,6 +253,7 @@
 						<div class="font-mono text-[11px] tracking-wider text-ink-400/60 dark:text-ink-600/60">
 							{dateStr}
 						</div>
+
 						<div
 							class="mt-1 font-mono text-[11px] tracking-wider text-ink-400/40 dark:text-ink-600/40"
 						>
@@ -300,6 +301,7 @@
 					/>
 				</div>
 			{/if}
+
 			<PhotoGallery photos={$album.photos} albumSlug={$album.shortUrl} {hiddenPhotoId} />
 		{:else}
 			<div class="py-32 text-center">

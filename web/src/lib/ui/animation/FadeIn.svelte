@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { Spring } from 'svelte/motion';
-	import { intersect } from '$lib/shared/actions/intersect';
-	import { isVisibleOnFirstPaint } from '$lib/shared/dom/first-paint';
+	import { intersect } from '#lib/shared/actions/intersect.ts';
+	import { isVisibleOnFirstPaint } from '#lib/shared/dom/first-paint.ts';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -76,12 +76,15 @@
 	const currentTranslateY = $derived(
 		isSpringDriven ? y * (1 - progress.current) : reducedMotion || visible ? 0 : y
 	);
+
 	const currentTranslateX = $derived(
 		isSpringDriven ? x * (1 - progress.current) : reducedMotion || visible ? 0 : x
 	);
+
 	const currentRotate = $derived(
 		isSpringDriven ? rotate * (1 - progress.current) : reducedMotion || visible ? 0 : rotate
 	);
+
 	const currentScale = $derived(
 		isSpringDriven ? scale + (1 - scale) * progress.current : reducedMotion || visible ? 1 : scale
 	);

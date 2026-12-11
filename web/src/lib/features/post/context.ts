@@ -1,6 +1,6 @@
 import { createModelDataContext } from 'svatoms';
-import type { NavMenuItem } from '$lib/features/navigation/types';
-import type { PostSummary, PostDetail } from '$lib/features/post/types';
+import type { NavMenuItem } from '#lib/features/navigation/types.ts';
+import type { PostSummary, PostDetail } from '#lib/features/post/types.ts';
 
 // Post list page context
 export type PostListPageData = {

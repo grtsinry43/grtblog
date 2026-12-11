@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { userStore } from '$lib/shared/stores/userStore';
-	import { authLoginModal } from '$lib/shared/actions/auth-login-modal';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
+	import { authLoginModal } from '#lib/shared/actions/auth-login-modal.ts';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 	import { UserIcon } from 'lucide-svelte';
 </script>
 

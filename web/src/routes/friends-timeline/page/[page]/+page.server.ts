@@ -1,5 +1,5 @@
-import { getFriendTimeline } from '$lib/features/friend-timeline/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getFriendTimeline } from '#lib/features/friend-timeline/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 const TRACKED_FRIEND_TIMELINE_PAGES = 3;

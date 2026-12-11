@@ -6,7 +6,7 @@ import {
 	markdownParseOptions,
 	safeMarkdownComponents,
 	safeMarkdownParseOptions
-} from '$lib/shared/markdown/svmarkdown';
+} from '#lib/shared/markdown/svmarkdown.ts';
 import { validateBlockModule } from './loader';
 import {
 	appendCacheBust,

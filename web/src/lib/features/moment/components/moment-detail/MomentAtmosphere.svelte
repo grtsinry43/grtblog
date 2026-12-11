@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { MomentAtmosphere } from '$lib/features/moment/types';
-	import { getMomentAtmosphereDisplayItems } from '$lib/features/moment/atmosphere';
-	import DynamicLucideIcon from '$lib/ui/icons/DynamicLucideIcon.svelte';
+	import type { MomentAtmosphere } from '#lib/features/moment/types.ts';
+	import { getMomentAtmosphereDisplayItems } from '#lib/features/moment/atmosphere.ts';
+	import DynamicLucideIcon from '#lib/ui/icons/DynamicLucideIcon.svelte';
 
 	let { atmosphere }: { atmosphere?: MomentAtmosphere | null } = $props();
 

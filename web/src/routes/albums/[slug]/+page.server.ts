@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { getAlbumDetail } from '$lib/features/album/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getAlbumDetail } from '#lib/features/album/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

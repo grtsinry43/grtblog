@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AlbumSummary } from '$lib/features/album/types';
+	import type { AlbumSummary } from '#lib/features/album/types.ts';
 
 	let { album }: { album: AlbumSummary } = $props();
 

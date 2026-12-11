@@ -1,8 +1,8 @@
-import { getHomeActivityPulse, getHomeInspirationStats } from '$lib/features/home/api';
-import { resolveHomeThemeConfig } from '$lib/features/home/theme';
-import { getRecentPosts } from '$lib/features/post/api';
-import { getRecentMoments } from '$lib/features/moment/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getHomeActivityPulse, getHomeInspirationStats } from '#lib/features/home/api.ts';
+import { resolveHomeThemeConfig } from '#lib/features/home/theme.ts';
+import { getRecentPosts } from '#lib/features/post/api.ts';
+import { getRecentMoments } from '#lib/features/moment/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

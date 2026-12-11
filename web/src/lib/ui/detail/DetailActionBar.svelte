@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { MessageCircle } from 'lucide-svelte';
-	import ContentLikeButton from '$lib/features/analytics/components/ContentLikeButton.svelte';
-	import type { TrackLikeContentType } from '$lib/features/analytics/types';
-	import { RollingNumber } from '$lib/ui/animation';
-	import ShareAction from '$lib/ui/share/ShareAction.svelte';
+	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
+	import type { TrackLikeContentType } from '#lib/features/analytics/types.ts';
+	import { RollingNumber } from '#lib/ui/animation/index.ts';
+	import ShareAction from '#lib/ui/share/ShareAction.svelte';
 
 	interface Props {
 		contentType: TrackLikeContentType;
