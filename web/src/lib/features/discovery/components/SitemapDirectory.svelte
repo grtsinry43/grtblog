@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolveHref } from '$lib/shared/utils/resolve-path';
+	import { resolveHref } from '#lib/shared/utils/resolve-path.ts';
 	import type { DiscoveryCatalog } from '../types';
 	let { catalog }: { catalog: DiscoveryCatalog } = $props();
 	let query = $state('');

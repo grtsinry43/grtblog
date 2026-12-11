@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SvmdComponentNode } from 'svmarkdown';
-	import { extractPlainTextFromNodes } from '$lib/shared/markdown/component-body';
+	import { extractPlainTextFromNodes } from '#lib/shared/markdown/component-body.ts';
 
 	let { node } = $props<{
 		node?: SvmdComponentNode;

@@ -1,25 +1,25 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { createMutation, createQuery } from '@tanstack/svelte-query';
-	import { listOAuthProviders, authorizeOAuthProvider } from '$lib/features/auth/api';
+	import { listOAuthProviders, authorizeOAuthProvider } from '#lib/features/auth/api.ts';
 	import {
 		openOAuthPopup,
 		saveOAuthFlowMeta,
 		waitForOAuthPopupResult
-	} from '$lib/features/auth/oauth-flow';
-	import { userStore } from '$lib/shared/stores/userStore';
-	import { getToken, removeToken } from '$lib/shared/token';
+	} from '#lib/features/auth/oauth-flow.ts';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
+	import { getToken, removeToken } from '#lib/shared/token/index.ts';
 	import {
 		getUserProfile,
 		listOAuthBindings,
 		unbindOAuth,
 		updateUserProfile
-	} from '$lib/features/user-center/api';
-	import type { OAuthProvider } from '$lib/features/auth/types';
+	} from '#lib/features/user-center/api.ts';
+	import type { OAuthProvider } from '#lib/features/auth/types.ts';
 	import { toast } from 'svelte-sonner';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 	import { ExternalLink, Unlink, Link as LinkIcon, LogOut, Check } from 'lucide-svelte';
 
 	let profileForm = $state({
@@ -135,7 +135,7 @@
 		removeToken();
 		userStore.clear();
 		windowStore.close();
-		await goto(resolvePath('/'), { replaceState: true });
+		await goto(resolvePath('/'), { replace: true });
 		toast.success('已退出登录');
 	};
 

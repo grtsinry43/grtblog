@@ -1,4 +1,4 @@
-import type { UserInfo } from '$lib/shared/types/user';
+import type { UserInfo } from '#lib/shared/types/user.ts';
 
 export type LoginReq = {
 	credential: string;

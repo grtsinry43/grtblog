@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { BadgeCheck } from 'lucide-svelte';
-	import { Tooltip } from '$lib/ui/primitives';
+	import { Tooltip } from '#lib/ui/primitives/index.ts';
 
 	type VerifiedType = 'owner' | 'friend' | 'author';
 

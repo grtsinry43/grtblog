@@ -1,5 +1,5 @@
-import type { Handle, HandleServerError } from '@sveltejs/kit';
-import { ISR_DEPS_HEADER } from '$lib/server/isr-deps';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
+import { ISR_DEPS_HEADER } from '#lib/server/isr-deps.ts';
 
 const STATIC_FALLBACK_HEADER = 'x-grt-static-fallback';
 const STATIC_MISS_WARN_TTL_MS = 5 * 60 * 1000;
@@ -92,13 +92,17 @@ const logServerResponse = (
 	);
 };
 
-export const handleError: HandleServerError = ({ error, event, status, message }) => {
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	// Expected app/framework/validation errors (e.g. 404) are already logged by logServerResponse in handle().
+	if (kind !== 'unknown') return;
+
 	const detail =
 		error instanceof Error
 			? `${error.name}: ${error.message}${error.stack ? `\n${error.stack}` : ''}`
 			: String(error);
+	const message = error instanceof Error ? error.message : 'Internal Error';
 	console.error(
-		`[renderer][server-exception] side=server code=${status ?? 500} method=${event.request.method} path=${event.url.pathname} message=${message}\n${detail}`
+		`[renderer][server-exception] side=server code=500 method=${event.request.method} path=${event.url.pathname} message=${message}\n${detail}`
 	);
 };
 

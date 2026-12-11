@@ -2,8 +2,8 @@
 	import { applyFriendLink } from '../api';
 	import type { FriendApplyForm } from '../types';
 
-	import { userStore } from '$lib/shared/stores/userStore';
-	import { authModalStore } from '$lib/shared/stores/authModalStore';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
+	import { authModalStore } from '#lib/shared/stores/authModalStore.ts';
 
 	let form = $state<FriendApplyForm>({
 		name: '',

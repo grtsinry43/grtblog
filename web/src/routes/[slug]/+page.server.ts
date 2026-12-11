@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { getPageDetail } from '$lib/features/page/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
-import { collectExtensionISRDeps } from '$lib/shared/extensions/isr';
+import { getPageDetail } from '#lib/features/page/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
+import { collectExtensionISRDeps } from '#lib/shared/extensions/isr.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

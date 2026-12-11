@@ -1,7 +1,7 @@
 <script lang="ts">
-	import PostList from '$lib/features/post/components/PostList.svelte';
-	import { postListCtx } from '$lib/features/post/context';
-	import PageHeader from '$lib/ui/common/PageHeader.svelte';
+	import PostList from '#lib/features/post/components/PostList.svelte';
+	import { postListCtx } from '#lib/features/post/context.ts';
+	import PageHeader from '#lib/ui/common/PageHeader.svelte';
 
 	let { data } = $props();
 

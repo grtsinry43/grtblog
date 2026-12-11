@@ -1,4 +1,4 @@
-import { getDiscoveryCatalog } from '$lib/features/discovery/api';
+import { getDiscoveryCatalog } from '#lib/features/discovery/api.ts';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;

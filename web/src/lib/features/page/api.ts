@@ -1,9 +1,9 @@
-import { getApi, fetchOrNull } from '$lib/shared/clients/api';
+import { getApi, fetchOrNull } from '#lib/shared/clients/api.ts';
 import type {
 	PageDetail,
 	PageLatestCheckResponse,
 	PageListResponse
-} from '$lib/features/page/types';
+} from '#lib/features/page/types.ts';
 
 type PageListOptions = {
 	page?: number;

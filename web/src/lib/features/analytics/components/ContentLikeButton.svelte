@@ -1,6 +1,6 @@
 <script lang="ts">
-	import QueryRoot from '$lib/ui/common/QueryRoot.svelte';
-	import type { TrackLikeContentType } from '$lib/features/analytics/types';
+	import QueryRoot from '#lib/ui/common/QueryRoot.svelte';
+	import type { TrackLikeContentType } from '#lib/features/analytics/types.ts';
 
 	interface Props {
 		contentType: TrackLikeContentType;
@@ -17,7 +17,7 @@
 {/snippet}
 
 <QueryRoot
-	loader={() => import('$lib/features/analytics/components/ContentLikeButtonClient.svelte')}
+	loader={() => import('#lib/features/analytics/components/ContentLikeButtonClient.svelte')}
 	loaderProps={{
 		contentType,
 		contentId,

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Component, Snippet } from 'svelte';
-	import ClientOnly from '$lib/ui/common/ClientOnly.svelte';
+	import ClientOnly from '#lib/ui/common/ClientOnly.svelte';
 	import type { QueryClientConfig } from '@tanstack/svelte-query';
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -23,7 +23,7 @@
 	onMount(async () => {
 		const [{ QueryClientProvider }, { getOrCreateQueryClient }] = await Promise.all([
 			import('@tanstack/svelte-query'),
-			import('$lib/shared/clients/query-client')
+			import('#lib/shared/clients/query-client.ts')
 		]);
 		client = await getOrCreateQueryClient(options);
 		Provider = QueryClientProvider;

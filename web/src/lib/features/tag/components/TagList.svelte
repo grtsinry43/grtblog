@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Tag } from '../types';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 	import { Tag as TagIcon } from 'lucide-svelte';
 
 	let { tags = [] }: { tags: Tag[] } = $props();

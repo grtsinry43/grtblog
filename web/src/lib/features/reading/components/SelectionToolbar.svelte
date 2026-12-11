@@ -2,9 +2,9 @@
 	import { fade } from 'svelte/transition';
 	import { Copy, TextQuote } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
-	import { portal } from '$lib/shared/actions/portal';
-	import { textSelection, type TextSelectionInfo } from '$lib/shared/actions/text-selection';
-	import { commentQuote } from '$lib/features/comment/quote.svelte';
+	import { portal } from '#lib/shared/actions/portal.ts';
+	import { textSelection, type TextSelectionInfo } from '#lib/shared/actions/text-selection.ts';
+	import { commentQuote } from '#lib/features/comment/quote.svelte.ts';
 
 	interface Props {
 		contentRoot: HTMLElement | null;

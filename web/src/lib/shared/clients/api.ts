@@ -1,14 +1,16 @@
 import { ofetch, FetchError } from 'ofetch';
+
 import type { $Fetch, FetchOptions, FetchRequest, MappedResponseType, ResponseType } from 'ofetch';
-import { browser } from '$app/environment';
-import { getToken } from '$lib/shared/token';
-import { type ApiResponse, BusinessError } from '$lib/shared/clients/types';
-import { authModalStore } from '$lib/shared/stores/authModalStore';
+
+import { browser } from '$app/env';
+import { getToken } from '#lib/shared/token/index.ts';
+import { type ApiResponse, BusinessError } from '#lib/shared/clients/types.ts';
+import { authModalStore } from '#lib/shared/stores/authModalStore.ts';
 import {
 	DEFAULT_RATE_LIMIT_MESSAGE,
 	turnstileChallengeStore
-} from '$lib/shared/stores/turnstileChallengeStore.svelte';
-import { getOrCreateVisitorId } from '$lib/shared/visitor/visitor-id';
+} from '#lib/shared/stores/turnstileChallengeStore.svelte.ts';
+import { getOrCreateVisitorId } from '#lib/shared/visitor/visitor-id.ts';
 
 const VISITOR_ID_HEADER = 'X-Visitor-Id';
 const TURNSTILE_TOKEN_HEADER = 'X-Turnstile-Token';
@@ -81,10 +83,8 @@ const defaults: FetchOptions = {
 
 		if (res.code === 0) {
 			response._data = res.data;
-		}
-
-		// 业务错误分支 (code != 0)
-		else {
+		} else // 业务错误分支 (code != 0)
+		{
 			throw new BusinessError(
 				res.code,
 				res.msg || '未知错误',

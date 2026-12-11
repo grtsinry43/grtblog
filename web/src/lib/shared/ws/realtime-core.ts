@@ -1,6 +1,9 @@
-import { browser } from '$app/environment';
-import type { PresenceClientReport, PresenceSnapshotPayload } from '$lib/features/presence/types';
-import { getOrCreateVisitorId } from '$lib/shared/visitor/visitor-id';
+import { browser } from '$app/env';
+import type {
+	PresenceClientReport,
+	PresenceSnapshotPayload
+} from '#lib/features/presence/types.ts';
+import { getOrCreateVisitorId } from '#lib/shared/visitor/visitor-id.ts';
 
 export type ContentSubscription = {
 	contentType: 'article' | 'moment' | 'page';

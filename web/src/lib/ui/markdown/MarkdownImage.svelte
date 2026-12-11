@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { imageLazy } from '$lib/shared/actions/image-lazy';
-	import { imageExtInfoCtx, type ImageExtInfoItem } from '$lib/shared/markdown/image-ext-info';
-	import { bindImageInteractions } from '$lib/shared/dom/image-interactions';
+	import { imageLazy } from '#lib/shared/actions/image-lazy.ts';
+	import { imageExtInfoCtx, type ImageExtInfoItem } from '#lib/shared/markdown/image-ext-info.ts';
+	import { bindImageInteractions } from '#lib/shared/dom/image-interactions.ts';
 	import ImagePreview from './ImagePreview.svelte';
 
 	const {

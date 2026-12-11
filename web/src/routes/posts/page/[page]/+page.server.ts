@@ -1,5 +1,5 @@
-import { getPostList } from '$lib/features/post/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getPostList } from '#lib/features/post/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 const TRACKED_POST_LIST_PAGES = 3;

@@ -1,5 +1,5 @@
-import type { PostDetail, PostRelatedMoment } from '$lib/features/post/types';
-import type { TOCNode } from '$lib/shared/types/toc';
+import type { PostDetail, PostRelatedMoment } from '#lib/features/post/types.ts';
+import type { TOCNode } from '#lib/shared/types/toc.ts';
 
 type Metrics = PostDetail['metrics'] | null | undefined;
 

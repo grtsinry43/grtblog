@@ -1,7 +1,7 @@
-import { browser } from '$app/environment';
-import { checkMomentLatest } from '$lib/features/moment/api';
-import type { MomentContentPayload, MomentDetail } from '$lib/features/moment/types';
-import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
+import { browser } from '$app/env';
+import { checkMomentLatest } from '#lib/features/moment/api.ts';
+import type { MomentContentPayload, MomentDetail } from '#lib/features/moment/types.ts';
+import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
 import { toast } from 'svelte-sonner';
 
 export type MomentLiveUpdateCallbacks = {

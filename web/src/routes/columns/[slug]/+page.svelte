@@ -1,9 +1,9 @@
 <script lang="ts">
-	import MomentItem from '$lib/features/moment/components/MomentItem.svelte';
-	import Pagination from '$lib/ui/primitives/pagination/Pagination.svelte';
-	import StaggerList from '$lib/ui/animation/StaggerList.svelte';
-	import { momentListCtx } from '$lib/features/moment/context';
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import MomentItem from '#lib/features/moment/components/MomentItem.svelte';
+	import Pagination from '#lib/ui/primitives/pagination/Pagination.svelte';
+	import StaggerList from '#lib/ui/animation/StaggerList.svelte';
+	import { momentListCtx } from '#lib/features/moment/context.ts';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { goto } from '$app/navigation';
 
 	let { data } = $props();

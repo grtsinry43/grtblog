@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createQuery, useQueryClient } from '@tanstack/svelte-query';
-	import { getCommentTree } from '$lib/features/comment/api';
+	import { getCommentTree } from '#lib/features/comment/api.ts';
 	import CommentForm from './CommentForm.svelte';
 	import CommentList from './CommentList.svelte';
 	import {
@@ -13,14 +13,14 @@
 		Copy,
 		Check
 	} from 'lucide-svelte';
-	import { commentAreaCtx } from '$lib/features/comment/context';
-	import { browser } from '$app/environment';
+	import { commentAreaCtx } from '#lib/features/comment/context.ts';
+	import { browser } from '$app/env';
 	import { onDestroy } from 'svelte';
-	import { getOrCreateVisitorId } from '$lib/shared/visitor/visitor-id';
-	import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
-	import type { SiteActivityPayload } from '$lib/features/realtime-activity/types';
-	import { userStore } from '$lib/shared/stores/userStore';
-	import { authModalStore } from '$lib/shared/stores/authModalStore';
+	import { getOrCreateVisitorId } from '#lib/shared/visitor/visitor-id.ts';
+	import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
+	import type { SiteActivityPayload } from '#lib/features/realtime-activity/types.ts';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
+	import { authModalStore } from '#lib/shared/stores/authModalStore.ts';
 
 	let {
 		areaId,

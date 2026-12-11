@@ -19,7 +19,7 @@
 		status?: string;
 	}>();
 
-	import { safeHttpUrl } from '$lib/shared/url/safe-url';
+	import { safeHttpUrl } from '#lib/shared/url/safe-url.ts';
 
 	const isApproved = $derived(status === 'approved');
 	const resolvedUrl = $derived(

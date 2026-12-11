@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { getMomentList } from '$lib/features/moment/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getMomentList } from '#lib/features/moment/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 const TRACKED_MOMENT_LIST_PAGES = 3;

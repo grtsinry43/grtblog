@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
-	import { resolveFooterThemeConfig } from '$lib/features/footer/theme';
-	import { websiteInfoCtx } from '$lib/features/website-info/context';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import { resolveFooterThemeConfig } from '#lib/features/footer/theme.ts';
+	import { websiteInfoCtx } from '#lib/features/website-info/context.ts';
 	import {
 		siteEffectState,
 		toggleSiteEffectsMuted
-	} from '$lib/shared/extensions/site-effect-matcher';
+	} from '#lib/shared/extensions/site-effect-matcher.ts';
 	import { onMount } from 'svelte';
 
 	type Props = {
@@ -40,10 +40,10 @@
 			.replaceAll('{seconds}', String(parts.seconds))
 			.replaceAll('{totalSeconds}', String(parts.totalSeconds));
 
-	const preloadDataAttr = (href: string): 'off' | undefined => {
+	const preloadDataAttr = (href: string): 'false' | undefined => {
 		if (!href || /^(https?:|mailto:)/i.test(href)) return undefined;
 		const path = href.split(/[?#]/, 1)[0];
-		return path === '/feed' || path === '/rss.xml' ? 'off' : undefined;
+		return path === '/feed' || path === '/rss.xml' ? 'false' : undefined;
 	};
 
 	const uptimeText = $derived.by(() => {

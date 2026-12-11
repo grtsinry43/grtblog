@@ -1,4 +1,4 @@
-import type { TOCNode } from '$lib/shared/types/toc';
+import type { TOCNode } from '#lib/shared/types/toc.ts';
 import { createModelDataContext } from 'svatoms';
 
 export type DetailPanelKind = 'post' | 'moment' | 'page' | null;

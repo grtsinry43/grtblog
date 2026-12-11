@@ -1,5 +1,5 @@
 <script lang="ts">
-	import TagDirectory from '$lib/features/tag/components/TagDirectory.svelte';
+	import TagDirectory from '#lib/features/tag/components/TagDirectory.svelte';
 	import type { PageData } from './$types';
 
 	let { data } = $props<{ data: PageData }>();

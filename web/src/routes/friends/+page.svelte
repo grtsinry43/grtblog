@@ -1,13 +1,13 @@
 <script lang="ts">
-	import FriendLinkGrid from '$lib/features/friend-link/components/FriendLinkGrid.svelte';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
-	import { FadeIn } from '$lib/ui/animation';
+	import FriendLinkGrid from '#lib/features/friend-link/components/FriendLinkGrid.svelte';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
+	import { FadeIn } from '#lib/ui/animation/index.ts';
 	import { Plus } from 'lucide-svelte';
 
-	import { userStore } from '$lib/shared/stores/userStore';
-	import { authModalStore } from '$lib/shared/stores/authModalStore';
-	import PageHeader from '$lib/ui/common/PageHeader.svelte';
-	import SafeMarkdownView from '$lib/shared/markdown/SafeMarkdownView.svelte';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
+	import { authModalStore } from '#lib/shared/stores/authModalStore.ts';
+	import PageHeader from '#lib/ui/common/PageHeader.svelte';
+	import SafeMarkdownView from '#lib/shared/markdown/SafeMarkdownView.svelte';
 
 	let { data } = $props();
 

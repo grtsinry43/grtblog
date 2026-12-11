@@ -1,6 +1,6 @@
 <script lang="ts">
-	import DetailTocNavList from '$lib/ui/detail/DetailTocNavList.svelte';
-	import type { TOCNode } from '$lib/shared/types/toc';
+	import DetailTocNavList from '#lib/ui/detail/DetailTocNavList.svelte';
+	import type { TOCNode } from '#lib/shared/types/toc.ts';
 	import PostDetailRelatedMoments from './PostDetailRelatedMoments.svelte';
 
 	interface Props {

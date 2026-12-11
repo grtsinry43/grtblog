@@ -4,15 +4,15 @@
 	import { fade, fly } from 'svelte/transition';
 	import { Check, Download, Image, LoaderCircle, Share2, X } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
-	import { portal } from '$lib/shared/actions/portal';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import { portal } from '#lib/shared/actions/portal.ts';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 	import {
 		downloadSharePoster,
 		generateSharePoster,
 		readSharePosterContent,
 		sharePageLink,
 		type SharePosterContent
-	} from '$lib/shared/share/share-poster';
+	} from '#lib/shared/share/share-poster.ts';
 
 	let {
 		label = '',

@@ -6,8 +6,8 @@
 </script>
 
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import type { PhotoItem } from '$lib/features/album/types';
+	import { browser } from '$app/env';
+	import type { PhotoItem } from '#lib/features/album/types.ts';
 
 	let {
 		photos,

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import QueryRoot from '$lib/ui/common/QueryRoot.svelte';
-	import Loading from '$lib/ui/common/Loading.svelte';
+	import QueryRoot from '#lib/ui/common/QueryRoot.svelte';
+	import Loading from '#lib/ui/common/Loading.svelte';
 
 	interface Props {
 		commentAreaId?: number | null;
@@ -31,7 +31,7 @@
 			</div>
 		{/snippet}
 		<QueryRoot
-			loader={() => import('$lib/features/comment/components/CommentAreaClient.svelte')}
+			loader={() => import('#lib/features/comment/components/CommentAreaClient.svelte')}
 			loaderProps={{
 				areaId: commentAreaId,
 				commentsCount,

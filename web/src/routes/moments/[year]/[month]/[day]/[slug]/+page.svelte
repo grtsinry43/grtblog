@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { onMount } from 'svelte';
-	import ContentViewTracker from '$lib/features/analytics/components/ContentViewTracker.svelte';
-	import { fetchContentMetrics } from '$lib/features/analytics/api';
-	import { createMomentLiveUpdate } from '$lib/features/moment/live-update';
-	import MomentDetail from '$lib/features/moment/components/MomentDetail.svelte';
-	import { momentDetailCtx } from '$lib/features/moment/context';
+	import ContentViewTracker from '#lib/features/analytics/components/ContentViewTracker.svelte';
+	import { fetchContentMetrics } from '#lib/features/analytics/api.ts';
+	import { createMomentLiveUpdate } from '#lib/features/moment/live-update.ts';
+	import MomentDetail from '#lib/features/moment/components/MomentDetail.svelte';
+	import { momentDetailCtx } from '#lib/features/moment/context.ts';
 	import { get } from 'svelte/store';
 	import type { PageData } from './$types';
 

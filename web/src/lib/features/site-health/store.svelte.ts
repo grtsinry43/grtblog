@@ -1,5 +1,5 @@
-import { browser } from '$app/environment';
-import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
+import { browser } from '$app/env';
+import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
 
 export type SystemMode = 'healthy' | 'maintenance' | 'degraded' | 'critical' | 'outage';
 

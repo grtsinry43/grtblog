@@ -1,5 +1,5 @@
 import { createModelDataContext } from 'svatoms';
-import type { CommentItem, CommentNode } from '$lib/features/comment/types';
+import type { CommentItem, CommentNode } from '#lib/features/comment/types.ts';
 
 export type CommentAreaModel = {
 	areaId: number;

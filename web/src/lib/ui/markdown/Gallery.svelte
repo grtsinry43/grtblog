@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { SvmdComponentNode } from 'svmarkdown';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import MarkdownImage from './MarkdownImage.svelte';
 	import {
 		extractImageUrlsFromNodes,
 		extractPlainTextFromNodes,
 		extractUrlsFromBodyText
-	} from '$lib/shared/markdown/component-body';
+	} from '#lib/shared/markdown/component-body.ts';
 
 	let { node } = $props<{
 		node?: SvmdComponentNode;
@@ -217,10 +217,8 @@
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2.5"
+					stroke-width="2.5"><path d="M15 18l-6-6 6-6"></path></svg
 				>
-					<path d="M15 18l-6-6 6-6" />
-				</svg>
 			</button>
 			<button
 				onclick={() => scroll('right')}
@@ -232,10 +230,8 @@
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2.5"
+					stroke-width="2.5"><path d="M9 18l6-6-6-6"></path></svg
 				>
-					<path d="M9 18l6-6-6-6" />
-				</svg>
 			</button>
 		{/if}
 	</div>
@@ -245,9 +241,9 @@
 		<div class="flex flex-col gap-0.5">
 			<span
 				class="text-[10px] font-bold uppercase tracking-[0.2em] text-jade-600 dark:text-jade-400"
+				>{caption || 'Gallery'}</span
 			>
-				{caption || 'Gallery'}
-			</span>
+
 			<span class="text-[10px] font-medium uppercase tracking-wider text-ink-400">
 				{#if urlList.length > 1}
 					{currentIndex + 1} / {urlList.length} Photos

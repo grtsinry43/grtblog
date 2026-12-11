@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { ArrowLeft, Compass, RefreshCw } from 'lucide-svelte';
 
 	const status = $derived(page.status);
@@ -49,6 +49,7 @@
 		<span>Code {status}</span>
 
 		<h1 class="font-serif text-3xl text-ink-900 dark:text-ink-100 md:text-4xl">{title}</h1>
+
 		<p class="mt-3 text-sm leading-relaxed text-ink-600 dark:text-ink-300 md:text-base">
 			{summary}
 		</p>

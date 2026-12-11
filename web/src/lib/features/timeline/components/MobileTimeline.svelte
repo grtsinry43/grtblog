@@ -1,6 +1,6 @@
 <script lang="ts">
-	import FadeIn from '$lib/ui/animation/FadeIn.svelte';
-	import PageHeader from '$lib/ui/common/PageHeader.svelte';
+	import FadeIn from '#lib/ui/animation/FadeIn.svelte';
+	import PageHeader from '#lib/ui/common/PageHeader.svelte';
 	import type { MobileTimelineYear, TimelineStats } from '../types';
 	import MobileTimelineEntry from './MobileTimelineEntry.svelte';
 	import MobileTimelineItem from './MobileTimelineItem.svelte';

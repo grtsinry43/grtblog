@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { Spring } from 'svelte/motion';
-	import { intersect } from '$lib/shared/actions/intersect';
-	import { isVisibleOnFirstPaint } from '$lib/shared/dom/first-paint';
+	import { intersect } from '#lib/shared/actions/intersect.ts';
+	import { isVisibleOnFirstPaint } from '#lib/shared/dom/first-paint.ts';
 	import type { Snippet } from 'svelte';
 
 	let {

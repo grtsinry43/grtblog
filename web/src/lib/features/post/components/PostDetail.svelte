@@ -1,12 +1,12 @@
 <script lang="ts">
-	import StickyHeader from '$lib/ui/common/StickyHeader.svelte';
-	import { postDetailCtx } from '$lib/features/post/context';
-	import { buildImageExtInfoState, imageExtInfoCtx } from '$lib/shared/markdown/image-ext-info';
-	import { extensionRefsCtx } from '$lib/shared/extensions/context';
-	import { hasPresentation } from '$lib/shared/extensions/effect-runtime';
+	import StickyHeader from '#lib/ui/common/StickyHeader.svelte';
+	import { postDetailCtx } from '#lib/features/post/context.ts';
+	import { buildImageExtInfoState, imageExtInfoCtx } from '#lib/shared/markdown/image-ext-info.ts';
+	import { extensionRefsCtx } from '#lib/shared/extensions/context.ts';
+	import { hasPresentation } from '#lib/shared/extensions/effect-runtime.ts';
 	import PostDetailHeader from './post-detail/PostDetailHeader.svelte';
 	import PostDetailMain from './post-detail/PostDetailMain.svelte';
-	import { detailHeroBgSrc } from '$lib/shared/stores/detailHeroBg';
+	import { detailHeroBgSrc } from '#lib/shared/stores/detailHeroBg.ts';
 	import type { ExtensionResolvedRef } from '$shared/extensions';
 	import { onDestroy } from 'svelte';
 
@@ -74,7 +74,7 @@
 		<PostDetailHeader />
 		<PostDetailMain />
 		{#if hasPresentation($postPresentationStore)}
-			{#await import('$lib/shared/extensions/PageEffectHost.svelte') then { default: PageEffectHost }}
+			{#await import('#lib/shared/extensions/PageEffectHost.svelte') then { default: PageEffectHost }}
 				<PageEffectHost presentation={$postPresentationStore} {articleEl} {scopeId} />
 			{/await}
 		{/if}

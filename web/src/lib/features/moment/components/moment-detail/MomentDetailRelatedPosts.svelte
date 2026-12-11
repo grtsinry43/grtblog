@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { Calendar, FileText, ArrowRight } from 'lucide-svelte';
-	import { momentDetailCtx } from '$lib/features/moment/context';
-	import type { MomentRelatedPost } from '$lib/features/moment/types';
-	import { buildPostPath } from '$lib/shared/utils/content-path';
+	import { momentDetailCtx } from '#lib/features/moment/context.ts';
+	import type { MomentRelatedPost } from '#lib/features/moment/types.ts';
+	import { buildPostPath } from '#lib/shared/utils/content-path.ts';
 	import { fly } from 'svelte/transition';
 
 	const sameRelatedPosts = (

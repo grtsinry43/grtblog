@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
-	import Pagination from '$lib/ui/primitives/pagination/Pagination.svelte';
-	import StaggerList from '$lib/ui/animation/StaggerList.svelte';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import Pagination from '#lib/ui/primitives/pagination/Pagination.svelte';
+	import StaggerList from '#lib/ui/animation/StaggerList.svelte';
 	import { Link2 } from 'lucide-svelte';
 	import FriendTimelineCard from './FriendTimelineCard.svelte';
-	import { friendTimelineListCtx } from '$lib/features/friend-timeline/context';
+	import { friendTimelineListCtx } from '#lib/features/friend-timeline/context.ts';
 	import { goto } from '$app/navigation';
 
 	type PaginationData = {

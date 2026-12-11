@@ -1,6 +1,6 @@
 <script lang="ts">
-	import SocialItem from '$lib/features/home/SocialItem.svelte';
-	import { FadeIn } from '$lib/ui/animation';
+	import SocialItem from '#lib/features/home/SocialItem.svelte';
+	import { FadeIn } from '#lib/ui/animation/index.ts';
 	import { ArrowDown } from 'lucide-svelte';
 	import type { HomeHeroSocialLink, HomeHeroTemplateNode, HomeHeroThemeConfig } from './types';
 

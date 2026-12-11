@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SitemapDirectory from '$lib/features/discovery/components/SitemapDirectory.svelte';
+	import SitemapDirectory from '#lib/features/discovery/components/SitemapDirectory.svelte';
 	import type { PageData } from './$types';
 	let { data }: { data: PageData } = $props();
 </script>

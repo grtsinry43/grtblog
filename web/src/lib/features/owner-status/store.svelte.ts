@@ -1,7 +1,7 @@
-import { browser } from '$app/environment';
-import { getOwnerStatus } from '$lib/features/owner-status/api';
-import type { OwnerStatus, OwnerStatusRealtimePayload } from '$lib/features/owner-status/types';
-import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
+import { browser } from '$app/env';
+import { getOwnerStatus } from '#lib/features/owner-status/api.ts';
+import type { OwnerStatus, OwnerStatusRealtimePayload } from '#lib/features/owner-status/types.ts';
+import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
 
 const defaultOwnerStatus: OwnerStatus = {
 	ok: 0,

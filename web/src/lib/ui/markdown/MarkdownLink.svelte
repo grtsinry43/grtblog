@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { websiteInfoCtx } from '$lib/features/website-info/context';
-	import { getSiteIconUrl, resolveLinkSite } from '$lib/shared/markdown/link-icons';
-	import { resolveHref } from '$lib/shared/utils/resolve-path';
+	import { websiteInfoCtx } from '#lib/features/website-info/context.ts';
+	import { getSiteIconUrl, resolveLinkSite } from '#lib/shared/markdown/link-icons.ts';
+	import { resolveHref } from '#lib/shared/utils/resolve-path.ts';
 
 	const {
 		href = '',

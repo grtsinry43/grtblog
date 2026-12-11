@@ -1,40 +1,40 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
-	import Sidebar from '$lib/ui/layout/sidebar/Sidebar.svelte';
-	import MobileNavBar from '$lib/ui/layout/sidebar/MobileNavBar.svelte';
-	import { initTheme, startThemeSync, themeManager } from '$lib/shared/theme/theme.svelte.js';
+	import favicon from '#lib/assets/favicon.svg';
+	import Sidebar from '#lib/ui/layout/sidebar/Sidebar.svelte';
+	import MobileNavBar from '#lib/ui/layout/sidebar/MobileNavBar.svelte';
+	import { initTheme, startThemeSync, themeManager } from '#lib/shared/theme/theme.svelte.js';
 	import { onMount } from 'svelte';
-	import { consoleLogInfo } from '$lib/features/console-info/index';
-	import Toaster from '$lib/ui/primitives/toaster/Toaster.svelte';
-	import QueryRoot from '$lib/ui/common/QueryRoot.svelte';
-	import Loading from '$lib/ui/common/Loading.svelte';
-	import RouteProgress from '$lib/ui/common/RouteProgress.svelte';
-	import { navigating } from '$app/stores';
-	import { browser } from '$app/environment';
+	import { consoleLogInfo } from '#lib/features/console-info/index.ts';
+	import Toaster from '#lib/ui/primitives/toaster/Toaster.svelte';
+	import QueryRoot from '#lib/ui/common/QueryRoot.svelte';
+	import Loading from '#lib/ui/common/Loading.svelte';
+	import RouteProgress from '#lib/ui/common/RouteProgress.svelte';
+	import { navigating } from '$app/state';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { beforeNavigate, onNavigate } from '$app/navigation';
-	import SearchModal from '$lib/ui/search/SearchModal.svelte';
-	import Footer from '$lib/ui/layout/Footer.svelte';
-	import FloatingWindow from '$lib/ui/common/FloatingWindow.svelte';
-	import TurnstileChallengeWindow from '$lib/ui/common/TurnstileChallengeWindow.svelte';
-	import { uiState } from '$lib/shared/stores/ui.svelte';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
-	import { turnstileChallengeStore } from '$lib/shared/stores/turnstileChallengeStore.svelte';
-	import { presenceStore } from '$lib/features/presence/store.svelte';
-	import { ownerStatusStore } from '$lib/features/owner-status/store.svelte';
-	import { detailHeroBgSrc } from '$lib/shared/stores/detailHeroBg';
-	import DetailHeroBg from '$lib/ui/detail/DetailHeroBg.svelte';
-	import { siteHealthStore } from '$lib/features/site-health/store.svelte';
-	import SiteHealthBanner from '$lib/features/site-health/components/SiteHealthBanner.svelte';
-	import { resolvePresenceView } from '$lib/features/presence/resolve-view';
-	import PresencePagesWindow from '$lib/features/presence/components/PresencePagesWindow.svelte';
-	import ThinkingCommentsWindow from '$lib/features/thinking/components/ThinkingCommentsWindow.svelte';
-	import { getToken } from '$lib/shared/token';
-	import { getProfile } from '$lib/features/auth/api';
-	import { userStore } from '$lib/shared/stores/userStore';
+	import SearchModal from '#lib/ui/search/SearchModal.svelte';
+	import Footer from '#lib/ui/layout/Footer.svelte';
+	import FloatingWindow from '#lib/ui/common/FloatingWindow.svelte';
+	import TurnstileChallengeWindow from '#lib/ui/common/TurnstileChallengeWindow.svelte';
+	import { uiState } from '#lib/shared/stores/ui.svelte.ts';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
+	import { turnstileChallengeStore } from '#lib/shared/stores/turnstileChallengeStore.svelte.ts';
+	import { presenceStore } from '#lib/features/presence/store.svelte.ts';
+	import { ownerStatusStore } from '#lib/features/owner-status/store.svelte.ts';
+	import { detailHeroBgSrc } from '#lib/shared/stores/detailHeroBg.ts';
+	import DetailHeroBg from '#lib/ui/detail/DetailHeroBg.svelte';
+	import { siteHealthStore } from '#lib/features/site-health/store.svelte.ts';
+	import SiteHealthBanner from '#lib/features/site-health/components/SiteHealthBanner.svelte';
+	import { resolvePresenceView } from '#lib/features/presence/resolve-view.ts';
+	import PresencePagesWindow from '#lib/features/presence/components/PresencePagesWindow.svelte';
+	import ThinkingCommentsWindow from '#lib/features/thinking/components/ThinkingCommentsWindow.svelte';
+	import { getToken } from '#lib/shared/token/index.ts';
+	import { getProfile } from '#lib/features/auth/api.ts';
+	import { userStore } from '#lib/shared/stores/userStore.ts';
 	import { get } from 'svelte/store';
-	import SiteEffectBootstrap from '$lib/shared/extensions/SiteEffectBootstrap.svelte';
+	import SiteEffectBootstrap from '#lib/shared/extensions/SiteEffectBootstrap.svelte';
 
 	function logClientRuntimeError(
 		kind: 'error' | 'unhandledrejection',
@@ -84,12 +84,14 @@
 	 * Avoid back animation and LCP delay caused by lang time animation.
 	 * reference: https://innei.in/posts/design/page-transition-animation-and-lcp
 	 */
-	beforeNavigate(({ type, willUnload }) => {
+	beforeNavigate(({ type, willUnload, shallow }) => {
+		if (shallow && type === 'goto') return;
 		if (willUnload || typeof document === 'undefined') return;
 		document.documentElement.dataset.navType = type === 'popstate' ? 'back' : 'forward';
 	});
 
 	onNavigate((navigation) => {
+		if (navigation.shallow && navigation.type === 'goto') return;
 		if (typeof document === 'undefined' || !document.startViewTransition) return;
 		const fromPath = navigation.from?.url.pathname;
 		const toPath = navigation.to?.url.pathname;
@@ -112,16 +114,16 @@
 	import '@fontsource/noto-serif-sc/600.css';
 	import '@fontsource/noto-serif-sc/700.css';
 	import '@fontsource-variable/victor-mono/index.css';
-	import { websiteInfoCtx } from '$lib/features/website-info/context.js';
-	import { resolveSeoMeta } from '$lib/shared/seo/metadata';
-	import { resolveHomeThemeConfig } from '$lib/features/home/theme';
+	import { websiteInfoCtx } from '#lib/features/website-info/context.js';
+	import { resolveSeoMeta } from '#lib/shared/seo/metadata.ts';
+	import { resolveHomeThemeConfig } from '#lib/features/home/theme.ts';
 	import {
 		createEmptyDetailPanelModel,
 		detailPanelCtx,
 		type DetailPanelModel,
 		type DetailPanelRelatedMoment,
 		type DetailPanelRelatedPost
-	} from '$lib/shared/detail-panel/context';
+	} from '#lib/shared/detail-panel/context.ts';
 
 	type ThinkingWindowData = {
 		areaId?: number | null;
@@ -344,10 +346,11 @@
 			return;
 		}
 
-		if ($navigating) {
+		if (navigating.to) {
 			showRouteLoading = false;
+
 			const timer = setTimeout(() => {
-				if ($navigating) {
+				if (navigating.to) {
 					showRouteLoading = true;
 				}
 			}, 2000);
@@ -466,18 +469,18 @@
 	<!-- Login branch: always mounted (hidden when inactive) to preserve QueryRoot/AuthClient state -->
 	<div hidden={windowStore.kind !== 'login'}>
 		<QueryRoot
-			loader={() => import('$lib/features/auth/components/AuthClient.svelte')}
+			loader={() => import('#lib/features/auth/components/AuthClient.svelte')}
 			fallback={authFallback}
 		/>
 	</div>
 	{#if windowStore.kind === 'tag-contents'}
 		<QueryRoot
-			loader={() => import('$lib/features/tag/components/TagContentsWindow.svelte')}
+			loader={() => import('#lib/features/tag/components/TagContentsWindow.svelte')}
 			loaderProps={{ tagId: windowStore.data?.id, tagName: windowStore.data?.name }}
 		/>
 	{:else if windowStore.title === '申请友链'}
 		<QueryRoot
-			loader={() => import('$lib/features/friend-link/components/ApplyFriendForm.svelte')}
+			loader={() => import('#lib/features/friend-link/components/ApplyFriendForm.svelte')}
 		/>
 	{:else if windowStore.kind === 'presence-pages'}
 		<PresencePagesWindow />
@@ -490,10 +493,10 @@
 		/>
 	{:else if windowStore.kind === 'user-center'}
 		<QueryRoot
-			loader={() => import('$lib/features/user-center/components/UserCenterWindow.svelte')}
+			loader={() => import('#lib/features/user-center/components/UserCenterWindow.svelte')}
 		/>
 	{:else if windowStore.kind === 'share-poster'}
-		<QueryRoot loader={() => import('$lib/ui/share/SharePosterWindow.svelte')} />
+		<QueryRoot loader={() => import('#lib/ui/share/SharePosterWindow.svelte')} />
 	{:else if windowStore.kind === 'turnstile-challenge'}
 		<TurnstileChallengeWindow />
 	{:else if windowStore.kind !== 'login'}
@@ -510,7 +513,7 @@
 {/snippet}
 <QueryRoot
 	loader={() =>
-		import('$lib/features/global-notification/components/GlobalNotificationClient.svelte')}
+		import('#lib/features/global-notification/components/GlobalNotificationClient.svelte')}
 	fallback={globalNotificationFallback}
 />
 {#snippet authFallback()}

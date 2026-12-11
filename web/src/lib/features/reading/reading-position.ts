@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 const STORAGE_PREFIX = 'reading-pos:';
 const MAX_AGE_MS = 90 * 24 * 3600 * 1000;

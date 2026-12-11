@@ -1,10 +1,10 @@
-import { getApi, fetchOrNull } from '$lib/shared/clients/api';
+import { getApi, fetchOrNull } from '#lib/shared/clients/api.ts';
 import type {
 	MomentDetail,
 	MomentLatestCheckResponse,
 	MomentListResponse,
 	MomentRelatedPost
-} from '$lib/features/moment/types';
+} from '#lib/features/moment/types.ts';
 
 type MomentListOptions = {
 	page?: number;

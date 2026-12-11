@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { PageDetail as PageDetailModel } from '$lib/features/page/types';
-	import StickyHeader from '$lib/ui/common/StickyHeader.svelte';
+	import type { PageDetail as PageDetailModel } from '#lib/features/page/types.ts';
+	import StickyHeader from '#lib/ui/common/StickyHeader.svelte';
 	import PageDetailHeader from './page-detail/PageDetailHeader.svelte';
 	import PageDetailMain from './page-detail/PageDetailMain.svelte';
-	import { extensionRefsCtx } from '$lib/shared/extensions/context';
-	import { hasPresentation } from '$lib/shared/extensions/effect-runtime';
+	import { extensionRefsCtx } from '#lib/shared/extensions/context.ts';
+	import { hasPresentation } from '#lib/shared/extensions/effect-runtime.ts';
 	import type { ExtensionResolvedRef } from '$shared/extensions';
 
 	interface Props {
@@ -46,7 +46,7 @@
 	<PageDetailHeader {page} />
 	<PageDetailMain {page} />
 	{#if hasPresentation(page.presentation)}
-		{#await import('$lib/shared/extensions/PageEffectHost.svelte') then { default: PageEffectHost }}
+		{#await import('#lib/shared/extensions/PageEffectHost.svelte') then { default: PageEffectHost }}
 			<PageEffectHost presentation={page.presentation} {articleEl} {scopeId} />
 		{/await}
 	{/if}

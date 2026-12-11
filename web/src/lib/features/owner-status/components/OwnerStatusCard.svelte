@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { AppWindow, Gamepad2, Music } from 'lucide-svelte';
-	import { ownerStatusStore } from '$lib/features/owner-status/store.svelte';
-	import { createTicker } from '$lib/shared/dom/ticker';
+	import { ownerStatusStore } from '#lib/features/owner-status/store.svelte.ts';
+	import { createTicker } from '#lib/shared/dom/ticker.ts';
 	import GameCard from './GameCard.svelte';
 	import MediaCard from './MediaCard.svelte';
 

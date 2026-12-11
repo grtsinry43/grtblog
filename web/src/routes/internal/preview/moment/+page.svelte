@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
-	import MomentDetail from '$lib/features/moment/components/MomentDetail.svelte';
+	import { browser } from '$app/env';
+	import MomentDetail from '#lib/features/moment/components/MomentDetail.svelte';
 	import type {
 		MomentDetail as MomentDetailModel,
 		TOCNode,
 		TopicTag
-	} from '$lib/features/moment/types';
-	import { windowMessage } from '$lib/shared/actions/window-message';
-	import { momentDetailCtx } from '$lib/features/moment/context';
+	} from '#lib/features/moment/types.ts';
+	import { windowMessage } from '#lib/shared/actions/window-message.ts';
+	import { momentDetailCtx } from '#lib/features/moment/context.ts';
 	import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewMomentPayload = {

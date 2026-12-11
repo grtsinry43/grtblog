@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store';
-import type { UserInfo } from '$lib/shared/types/user';
+import type { UserInfo } from '#lib/shared/types/user.ts';
 
 export type UserState = {
 	isLogin: boolean;

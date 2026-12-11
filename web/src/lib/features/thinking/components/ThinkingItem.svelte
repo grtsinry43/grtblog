@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { ThinkingItem } from '$lib/features/thinking/types';
+	import type { ThinkingItem } from '#lib/features/thinking/types.ts';
 	import { MessageCircle, Eye } from 'lucide-svelte';
-	import MarkdownView from '$lib/shared/markdown/MarkdownView.svelte';
-	import ContentLikeButton from '$lib/features/analytics/components/ContentLikeButton.svelte';
-	import ContentViewTracker from '$lib/features/analytics/components/ContentViewTracker.svelte';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import MarkdownView from '#lib/shared/markdown/MarkdownView.svelte';
+	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
+	import ContentViewTracker from '#lib/features/analytics/components/ContentViewTracker.svelte';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 
 	let { item } = $props<{ item: ThinkingItem }>();
 

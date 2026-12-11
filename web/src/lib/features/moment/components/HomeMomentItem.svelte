@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
-	import type { MomentSummary } from '$lib/features/moment/types';
-	import { formatRelativeTime } from '$lib/shared/utils/date';
-	import { buildMomentPath } from '$lib/shared/utils/content-path';
-	import HomeListItem from '$lib/ui/common/HomeListItem.svelte';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import type { MomentSummary } from '#lib/features/moment/types.ts';
+	import { formatRelativeTime } from '#lib/shared/utils/date.ts';
+	import { buildMomentPath } from '#lib/shared/utils/content-path.ts';
+	import HomeListItem from '#lib/ui/common/HomeListItem.svelte';
 
 	let { moment }: { moment: MomentSummary } = $props();
 </script>

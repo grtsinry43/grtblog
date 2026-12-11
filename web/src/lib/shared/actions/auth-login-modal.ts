@@ -1,5 +1,5 @@
-import { browser } from '$app/environment';
-import { authModalStore } from '$lib/shared/stores/authModalStore';
+import { browser } from '$app/env';
+import { authModalStore } from '#lib/shared/stores/authModalStore.ts';
 
 export type AuthLoginModalOptions = {
 	source?: string;

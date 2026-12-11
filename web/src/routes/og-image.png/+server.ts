@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
-import { fetchWebsiteInfo } from '$lib/features/website-info/api';
-import type { WebsiteInfoMap } from '$lib/features/website-info/types';
-import { resolveSeoMeta, resolveOgTag } from '$lib/shared/seo/metadata';
-import { renderOgImage } from '$lib/server/og-image-renderer';
+import { fetchWebsiteInfo } from '#lib/features/website-info/api.ts';
+import type { WebsiteInfoMap } from '#lib/features/website-info/types.ts';
+import { resolveSeoMeta, resolveOgTag } from '#lib/shared/seo/metadata.ts';
+import { renderOgImage } from '#lib/server/og-image-renderer.ts';
 
 export const trailingSlash = 'never';
 

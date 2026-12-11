@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FadeIn } from '$lib/ui/animation';
+	import { FadeIn } from '#lib/ui/animation/index.ts';
 
 	interface Props {
 		title: string;

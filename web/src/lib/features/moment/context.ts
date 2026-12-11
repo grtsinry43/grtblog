@@ -1,5 +1,5 @@
 import { createModelDataContext } from 'svatoms';
-import type { MomentDetail, MomentListResponse } from '$lib/features/moment/types';
+import type { MomentDetail, MomentListResponse } from '#lib/features/moment/types.ts';
 
 export const momentListCtx = createModelDataContext<MomentListResponse>({
 	name: 'momentListCtx',

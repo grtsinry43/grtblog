@@ -1,6 +1,6 @@
-import { getPostListByCategory } from '$lib/features/post/api';
-import { getCategories } from '$lib/features/taxonomy/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getPostListByCategory } from '#lib/features/post/api.ts';
+import { getCategories } from '#lib/features/taxonomy/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

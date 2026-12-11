@@ -1,6 +1,6 @@
-import type { TOCNode } from '$lib/shared/types/toc';
+import type { TOCNode } from '#lib/shared/types/toc.ts';
 import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
-import type { ContentExtInfo } from '$lib/shared/markdown/image-ext-info';
+import type { ContentExtInfo } from '#lib/shared/markdown/image-ext-info.ts';
 
 export type { TOCNode };
 

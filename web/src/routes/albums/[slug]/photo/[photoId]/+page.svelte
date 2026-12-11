@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import type { PageData } from './$types';
@@ -485,13 +485,13 @@
 	function goPrev() {
 		if (photoIndex > 0)
 			goto(`/albums/${album.shortUrl}/photo/${album.photos[photoIndex - 1].id}`, {
-				replaceState: true
+				replace: true
 			});
 	}
 	function goNext() {
 		if (photoIndex < total - 1)
 			goto(`/albums/${album.shortUrl}/photo/${album.photos[photoIndex + 1].id}`, {
-				replaceState: true
+				replace: true
 			});
 	}
 
@@ -760,13 +760,9 @@
 			onclick={goBack}
 		>
 			<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-				><path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					stroke-width="1.5"
-					d="M15 19l-7-7 7-7"
-				/></svg
-			>
+				><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 19l-7-7 7-7"
+				></path>
+			</svg>
 			返回
 		</button>
 		<!-- Nav prev -->
@@ -782,8 +778,8 @@
 						stroke-linejoin="round"
 						stroke-width="1.5"
 						d="M15 19l-7-7 7-7"
-					/></svg
-				>
+					></path>
+				</svg>
 			</button>
 		{/if}
 		<!-- Nav next -->
@@ -794,13 +790,9 @@
 				onclick={goNext}
 			>
 				<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-					><path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="1.5"
-						d="M9 5l7 7-7 7"
-					/></svg
-				>
+					><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5l7 7-7 7"
+					></path>
+				</svg>
 			</button>
 		{/if}
 
@@ -878,6 +870,7 @@
 			>
 				<div class="relative h-5 w-5 shrink-0">
 					<div class="absolute inset-0 rounded-full border-2 border-white/15"></div>
+
 					<div
 						class="absolute inset-0 animate-spin rounded-full border-2 border-jade-400 border-t-transparent"
 					></div>
@@ -892,9 +885,9 @@
 						>
 					</div>
 					{#if totalBytes > 0}
-						<span class="mb-1 block font-mono text-[10px] text-white/35"
-							>{formatBytes(loadedBytes)} / {formatBytes(totalBytes)}</span
-						>
+						<span class="mb-1 block font-mono text-[10px] text-white/35">
+							{formatBytes(loadedBytes)} / {formatBytes(totalBytes)}
+						</span>
 					{:else if loadedBytes > 0}
 						<span class="mb-1 block font-mono text-[10px] text-white/35"
 							>已接收 {formatBytes(loadedBytes)}</span
@@ -921,13 +914,9 @@
 				title="缩小 (-)"
 			>
 				<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-					><path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="1.5"
-						d="M20 12H4"
-					/></svg
-				>
+					><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 12H4"
+					></path>
+				</svg>
 			</button>
 			<button
 				class="min-w-[40px] px-1 text-center font-mono text-[11px] font-semibold text-white/50 transition-colors hover:text-white"
@@ -945,8 +934,8 @@
 						stroke-linejoin="round"
 						stroke-width="1.5"
 						d="M12 4v16m8-8H4"
-					/></svg
-				>
+					></path>
+				</svg>
 			</button>
 			<div class="mx-1 h-4 w-px bg-white/10"></div>
 			<button
@@ -960,8 +949,8 @@
 						stroke-linejoin="round"
 						stroke-width="1.5"
 						d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3"
-					/></svg
-				>
+					></path>
+				</svg>
 			</button>
 			<button
 				class="rounded-[3px] p-1.5 text-white/40 transition-colors hover:bg-jade-500/12 hover:text-jade-300"
@@ -974,8 +963,8 @@
 						stroke-linejoin="round"
 						stroke-width="1.5"
 						d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"
-					/></svg
-				>
+					></path>
+				</svg>
 			</button>
 			<div class="mx-1 h-4 w-px bg-white/10"></div>
 			<span class="px-1.5 font-mono text-[10px] tracking-widest text-white/25"
@@ -1027,7 +1016,7 @@
 									stroke-linejoin="round"
 									stroke-width="1.5"
 									d={iconPaths[row.icon] || ''}
-								/>
+								></path>
 							</svg>
 							<span class={row.mono ? 'font-mono text-[11px]' : ''}>{row.val}</span>
 						</div>
@@ -1072,7 +1061,7 @@
 								stroke-linejoin="round"
 								stroke-width="1.5"
 								d={iconPaths[row.icon] || ''}
-							/>
+							></path>
 						</svg>
 						<span class={row.mono ? 'font-mono text-[11px]' : ''}>{row.val}</span>
 					</div>

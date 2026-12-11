@@ -1,10 +1,10 @@
-import { getApi, fetchOrNull } from '$lib/shared/clients/api';
+import { getApi, fetchOrNull } from '#lib/shared/clients/api.ts';
 import type {
 	PostDetail,
 	PostLatestCheckResponse,
 	PostListResponse,
 	PostRelatedMoment
-} from '$lib/features/post/types';
+} from '#lib/features/post/types.ts';
 
 type PostListOptions = {
 	page?: number;

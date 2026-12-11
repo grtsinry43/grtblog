@@ -1,4 +1,4 @@
-import { getApi } from '$lib/shared/clients/api';
+import { getApi } from '#lib/shared/clients/api.ts';
 import type {
 	BatchThinkingMetricsResponse,
 	ContentMetrics,
@@ -7,7 +7,7 @@ import type {
 	TrackViewContentType,
 	TrackViewPayload,
 	TrackViewResponse
-} from '$lib/features/analytics/types';
+} from '#lib/features/analytics/types.ts';
 
 export const trackContentView = async (
 	fetcher: typeof fetch | undefined,

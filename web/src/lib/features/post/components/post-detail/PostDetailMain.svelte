@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { postDetailCtx } from '$lib/features/post/context';
+	import { postDetailCtx } from '#lib/features/post/context.ts';
 	import { sameToc, sameMetrics } from './selector-equals';
 	import PostDetailAiSummary from './PostDetailAiSummary.svelte';
 	import PostDetailComments from './PostDetailComments.svelte';
 	import PostDetailMarkdown from './PostDetailMarkdown.svelte';
 	import PostDetailTocSidebar from './PostDetailTocSidebar.svelte';
 	import PostDetailLeadIn from './PostDetailLeadIn.svelte';
-	import DetailActionBar from '$lib/ui/detail/DetailActionBar.svelte';
-	import SelectionToolbar from '$lib/features/reading/components/SelectionToolbar.svelte';
-	import { readingPosition } from '$lib/features/reading/reading-position';
+	import DetailActionBar from '#lib/ui/detail/DetailActionBar.svelte';
+	import SelectionToolbar from '#lib/features/reading/components/SelectionToolbar.svelte';
+	import { readingPosition } from '#lib/features/reading/reading-position.ts';
 	import { toast } from 'svelte-sonner';
 
 	const aiSummaryStore = postDetailCtx.selectModelData((data) => data?.aiSummary ?? '');

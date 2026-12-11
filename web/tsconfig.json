@@ -1,27 +1,22 @@
 {
-	"extends": "./.svelte-kit/tsconfig.json",
+	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		"rewriteRelativeImportExtensions": true,
-		"allowJs": true,
-		"checkJs": true,
-		"esModuleInterop": true,
-		"forceConsistentCasingInFileNames": true,
-		"resolveJsonModule": true,
-		"skipLibCheck": true,
 		"sourceMap": true,
 		"strict": true,
-		"moduleResolution": "bundler"
+		"paths": {
+			"$shared": ["../shared"],
+			"$shared/*": ["../shared/*"],
+			"$routes": ["./src/routes"],
+			"$routes/*": ["./src/routes/*"]
+		}
 	},
 	"include": [
 		"src/**/*.ts",
 		"src/**/*.svelte",
 		"src/**/*.d.ts",
 		"../shared/**/*.ts",
-		"src/routes/**/*.css"
-	]
-	// Path aliases are handled by https://svelte.dev/docs/kit/configuration#alias
-	// except $lib which is handled by https://svelte.dev/docs/kit/configuration#files
-	//
-	// To make changes to top-level options such as include and exclude, we recommend extending
-	// the generated config; see https://svelte.dev/docs/kit/configuration#typescript
+		"src/routes/**/*.css",
+		"vite.config.ts"
+	],
+	"exclude": ["src/service-worker"]
 }

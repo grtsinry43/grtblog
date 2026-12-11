@@ -1,5 +1,5 @@
-import { buildMomentPath, buildPagePath, buildPostPath } from '$lib/shared/utils/content-path';
-import type { PresenceClientReport } from '$lib/features/presence/types';
+import { buildMomentPath, buildPagePath, buildPostPath } from '#lib/shared/utils/content-path.ts';
+import type { PresenceClientReport } from '#lib/features/presence/types.ts';
 
 type RouteData = {
 	post?: {

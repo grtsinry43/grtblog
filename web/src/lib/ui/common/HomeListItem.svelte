@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ArrowRight, Pin } from 'lucide-svelte';
-	import { pointerGlow } from '$lib/shared/actions/pointer-glow';
+	import { pointerGlow } from '#lib/shared/actions/pointer-glow.ts';
 
 	interface Props {
 		href: string;

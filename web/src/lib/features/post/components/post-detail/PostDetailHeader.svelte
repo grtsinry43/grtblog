@@ -1,18 +1,18 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
-	import { postDetailCtx } from '$lib/features/post/context';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import { postDetailCtx } from '#lib/features/post/context.ts';
 	import { sameMetrics } from './selector-equals';
-	import { formatDateCN, isDifferentDay } from '$lib/shared/utils/date';
-	import { calculateReadingTime, formatReadingTime } from '$lib/shared/utils/reading-time';
+	import { formatDateCN, isDifferentDay } from '#lib/shared/utils/date.ts';
+	import { calculateReadingTime, formatReadingTime } from '#lib/shared/utils/reading-time.ts';
 	import { ArrowLeft, Calendar, Clock } from 'lucide-svelte';
 	import Icon from '@iconify/svelte';
-	import Button from '$lib/ui/primitives/button/Button.svelte';
-	import Badge from '$lib/ui/primitives/badge/Badge.svelte';
-	import ContentLikeButton from '$lib/features/analytics/components/ContentLikeButton.svelte';
-	import TagList from '$lib/features/tag/components/TagList.svelte';
-	import { buildCategoryPath } from '$lib/shared/utils/content-path';
-	import { RollingNumber } from '$lib/ui/animation';
-	import ReadingSettings from '$lib/features/reading/components/ReadingSettings.svelte';
+	import Button from '#lib/ui/primitives/button/Button.svelte';
+	import Badge from '#lib/ui/primitives/badge/Badge.svelte';
+	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
+	import TagList from '#lib/features/tag/components/TagList.svelte';
+	import { buildCategoryPath } from '#lib/shared/utils/content-path.ts';
+	import { RollingNumber } from '#lib/ui/animation/index.ts';
+	import ReadingSettings from '#lib/features/reading/components/ReadingSettings.svelte';
 
 	const titleStore = postDetailCtx.selectModelData((data) => data?.title ?? '');
 	const postIdStore = postDetailCtx.selectModelData((data) => data?.id ?? 0);

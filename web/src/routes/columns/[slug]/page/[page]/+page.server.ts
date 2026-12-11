@@ -1,6 +1,6 @@
-import { getMomentListByColumn } from '$lib/features/moment/api';
-import { getColumns } from '$lib/features/taxonomy/api';
-import { trackISRDeps } from '$lib/server/isr-deps';
+import { getMomentListByColumn } from '#lib/features/moment/api.ts';
+import { getColumns } from '#lib/features/taxonomy/api.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {

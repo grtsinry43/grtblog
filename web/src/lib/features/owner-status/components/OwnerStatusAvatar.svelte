@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { ownerStatusStore } from '$lib/features/owner-status/store.svelte';
-	import { websiteInfoCtx } from '$lib/features/website-info/context';
-	import { resolveHomeThemeConfig } from '$lib/features/home/theme';
+	import { ownerStatusStore } from '#lib/features/owner-status/store.svelte.ts';
+	import { websiteInfoCtx } from '#lib/features/website-info/context.ts';
+	import { resolveHomeThemeConfig } from '#lib/features/home/theme.ts';
 	import OwnerStatusCard from './OwnerStatusCard.svelte';
 
 	const websiteInfoStore = websiteInfoCtx.selectModelData((m) => m ?? null);

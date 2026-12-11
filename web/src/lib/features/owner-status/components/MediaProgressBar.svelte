@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { createTicker } from '$lib/shared/dom/ticker';
-	import type { OwnerStatusMedia } from '$lib/features/owner-status/types';
+	import { createTicker } from '#lib/shared/dom/ticker.ts';
+	import type { OwnerStatusMedia } from '#lib/features/owner-status/types.ts';
 
 	let { media, timestamp }: { media: OwnerStatusMedia; timestamp?: number } = $props();
 

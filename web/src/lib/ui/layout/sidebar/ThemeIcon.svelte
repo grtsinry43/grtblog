@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolveTheme, themeManager, type Theme } from '$lib/shared/theme/theme.svelte';
+	import { resolveTheme, themeManager, type Theme } from '#lib/shared/theme/theme.svelte.ts';
 	import { Monitor, Moon, Sun } from 'lucide-svelte';
 
 	const theme = themeManager;

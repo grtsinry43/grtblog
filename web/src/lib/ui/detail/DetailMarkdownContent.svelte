@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import MarkdownView from '$lib/shared/markdown/MarkdownView.svelte';
-	import { flattenTOC, type TOCNode } from '$lib/shared/types/toc';
-	import { tocObserver } from '$lib/shared/actions/toc-observer';
-	import { detailPanelCtx } from '$lib/shared/detail-panel/context';
-	import { scrollToAnchor } from '$lib/shared/dom/scroll-to-anchor';
+	import MarkdownView from '#lib/shared/markdown/MarkdownView.svelte';
+	import { flattenTOC, type TOCNode } from '#lib/shared/types/toc.ts';
+	import { tocObserver } from '#lib/shared/actions/toc-observer.ts';
+	import { detailPanelCtx } from '#lib/shared/detail-panel/context.ts';
+	import { scrollToAnchor } from '#lib/shared/dom/scroll-to-anchor.ts';
 
 	interface Props {
 		content: string;

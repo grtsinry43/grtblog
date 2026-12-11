@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { Download, Share2 } from 'lucide-svelte';
 	import { toast } from 'svelte-sonner';
-	import { downloadSharePoster, sharePosterImage } from '$lib/shared/share/share-poster';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import { downloadSharePoster, sharePosterImage } from '#lib/shared/share/share-poster.ts';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 
 	interface SharePosterWindowData extends Record<string, unknown> {
 		posterBlob?: Blob;

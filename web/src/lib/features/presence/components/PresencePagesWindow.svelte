@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
-	import { presenceStore } from '$lib/features/presence/store.svelte';
-	import type { PresencePageItem } from '$lib/features/presence/types';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
+	import { presenceStore } from '#lib/features/presence/store.svelte.ts';
+	import type { PresencePageItem } from '#lib/features/presence/types.ts';
 
 	const typeLabel: Record<string, string> = {
 		article: '文章',

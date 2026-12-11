@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { Calendar, NotebookPen, ArrowRight } from 'lucide-svelte';
-	import { postDetailCtx } from '$lib/features/post/context';
+	import { postDetailCtx } from '#lib/features/post/context.ts';
 	import { samePostRelatedMoments } from './selector-equals';
-	import { buildMomentPath } from '$lib/shared/utils/content-path';
+	import { buildMomentPath } from '#lib/shared/utils/content-path.ts';
 	import { fly } from 'svelte/transition';
 
 	const relatedMomentsStore = postDetailCtx.selectModelData((data) => data?.relatedMoments ?? [], {

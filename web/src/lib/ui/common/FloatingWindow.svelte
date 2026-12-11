@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
-	import { draggable } from '$lib/shared/actions/draggable';
-	import { genie, morphRect, popIn, popOut, slideTop } from '$lib/shared/dom/window-motion';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
+	import { draggable } from '#lib/shared/actions/draggable.ts';
+	import { genie, morphRect, popIn, popOut, slideTop } from '#lib/shared/dom/window-motion.ts';
 	import { X, Minus, Maximize2, Minimize2 } from 'lucide-svelte';
 	import { tick, untrack, type Snippet } from 'svelte';
 

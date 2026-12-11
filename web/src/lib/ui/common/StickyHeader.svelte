@@ -2,11 +2,11 @@
 	import { ArrowLeft, ArrowUp, Home, MessageSquare } from 'lucide-svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
-	import Button from '$lib/ui/primitives/button/Button.svelte';
-	import { browser } from '$app/environment';
+	import Button from '#lib/ui/primitives/button/Button.svelte';
+	import { browser } from '$app/env';
 	import { toast } from 'svelte-sonner';
-	import ShareAction from '$lib/ui/share/ShareAction.svelte';
-	import ReadingSettings from '$lib/features/reading/components/ReadingSettings.svelte';
+	import ShareAction from '#lib/ui/share/ShareAction.svelte';
+	import ReadingSettings from '#lib/features/reading/components/ReadingSettings.svelte';
 
 	interface Props {
 		title: string;

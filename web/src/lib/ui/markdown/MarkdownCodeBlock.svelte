@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { highlightCode } from '$lib/shared/markdown/highlight';
+	import { browser } from '$app/env';
+	import { highlightCode } from '#lib/shared/markdown/highlight.ts';
 	import { toast } from 'svelte-sonner';
 	import { Copy, Check } from 'lucide-svelte';
 	import { tweened } from 'svelte/motion';

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-	import { trackContentView } from '$lib/features/analytics/api';
-	import type { TrackViewContentType } from '$lib/features/analytics/types';
-	import { getOrCreateVisitorId, syncVisitorId } from '$lib/shared/visitor/visitor-id';
+	import { trackContentView } from '#lib/features/analytics/api.ts';
+	import type { TrackViewContentType } from '#lib/features/analytics/types.ts';
+	import { getOrCreateVisitorId, syncVisitorId } from '#lib/shared/visitor/visitor-id.ts';
 	import { SvelteMap } from 'svelte/reactivity';
 
 	const trackedViewKeys = new SvelteMap<string, number>();
@@ -13,10 +13,8 @@
 		contentType: TrackViewContentType;
 		contentId: number;
 	}
-	type TrackViewMutationInput = {
-		contentType: TrackViewContentType;
-		contentId: number;
-	};
+
+	type TrackViewMutationInput = { contentType: TrackViewContentType; contentId: number };
 
 	let { contentType, contentId }: Props = $props();
 	let inFlightKey = $state<string | null>(null);

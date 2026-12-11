@@ -1,6 +1,6 @@
-import { browser } from '$app/environment';
-import { lookupGame } from '$lib/features/owner-status/api';
-import type { GameLookupResult } from '$lib/features/owner-status/types';
+import { browser } from '$app/env';
+import { lookupGame } from '#lib/features/owner-status/api.ts';
+import type { GameLookupResult } from '#lib/features/owner-status/types.ts';
 
 export type GameLookupState =
 	{ status: 'idle' | 'loading' } | { status: 'done'; data: GameLookupResult } | { status: 'error' };

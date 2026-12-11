@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { NavMenuItem } from '$lib/features/navigation/types';
-	import OwnerStatusAvatar from '$lib/features/owner-status/components/OwnerStatusAvatar.svelte';
-	import DynamicLucideIcon from '$lib/ui/icons/DynamicLucideIcon.svelte';
+	import type { NavMenuItem } from '#lib/features/navigation/types.ts';
+	import OwnerStatusAvatar from '#lib/features/owner-status/components/OwnerStatusAvatar.svelte';
+	import DynamicLucideIcon from '#lib/ui/icons/DynamicLucideIcon.svelte';
 	import ThemeIcon from './ThemeIcon.svelte';
 	import { page } from '$app/state';
 	import { fly, scale } from 'svelte/transition';
@@ -9,11 +9,11 @@
 	import { Spring } from 'svelte/motion';
 	import { SearchIcon } from 'lucide-svelte';
 
-	import VisitorAvatar from '$lib/ui/layout/sidebar/VisitorAvatar.svelte';
-	import { uiState } from '$lib/shared/stores/ui.svelte';
-	import { windowStore } from '$lib/shared/stores/windowStore.svelte';
+	import VisitorAvatar from '#lib/ui/layout/sidebar/VisitorAvatar.svelte';
+	import { uiState } from '#lib/shared/stores/ui.svelte.ts';
+	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 	import { AppWindowMac } from 'lucide-svelte';
-	import { resolveHref } from '$lib/shared/utils/resolve-path';
+	import { resolveHref } from '#lib/shared/utils/resolve-path.ts';
 
 	let { menuTree = [] } = $props<{ menuTree: NavMenuItem[] }>();
 

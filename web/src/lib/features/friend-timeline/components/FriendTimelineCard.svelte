@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ExternalLink, Quote } from 'lucide-svelte';
-	import { safeHttpUrl } from '$lib/shared/url/safe-url';
+	import { safeHttpUrl } from '#lib/shared/url/safe-url.ts';
 	import type { FriendTimelineItem } from '../types';
 
 	let { item } = $props<{ item: FriendTimelineItem }>();

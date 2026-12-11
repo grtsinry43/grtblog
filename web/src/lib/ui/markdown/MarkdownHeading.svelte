@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { SvmdElementNode } from 'svmarkdown';
 	import { Hash, Check } from 'lucide-svelte';
-	import { scrollToAnchor } from '$lib/shared/dom/scroll-to-anchor';
+	import { scrollToAnchor } from '#lib/shared/dom/scroll-to-anchor.ts';
 
 	const {
 		children,

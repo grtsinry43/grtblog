@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { SlideIn, StaggerList } from '$lib/ui/animation';
+	import { SlideIn, StaggerList } from '#lib/ui/animation/index.ts';
 	import { Quote, Code2, Gamepad2, Coffee, Library, Zap, Sparkles, GitBranch } from 'lucide-svelte';
 	import type {
 		HomeGitHubStats,

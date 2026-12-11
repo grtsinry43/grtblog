@@ -1,7 +1,7 @@
-import { getPostDetail, getPostRelatedMoments } from '$lib/features/post/api';
-import type { PostRelatedMoment } from '$lib/features/post/types';
-import { trackISRDeps } from '$lib/server/isr-deps';
-import { collectExtensionISRDeps } from '$lib/shared/extensions/isr';
+import { getPostDetail, getPostRelatedMoments } from '#lib/features/post/api.ts';
+import type { PostRelatedMoment } from '#lib/features/post/types.ts';
+import { trackISRDeps } from '#lib/server/isr-deps.ts';
+import { collectExtensionISRDeps } from '#lib/shared/extensions/isr.ts';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 

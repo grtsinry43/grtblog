@@ -1,7 +1,7 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import { toast } from 'svelte-sonner';
-import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
-import type { SiteActivityPayload } from '$lib/features/realtime-activity/types';
+import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
+import type { SiteActivityPayload } from '#lib/features/realtime-activity/types.ts';
 
 class RealtimeActivityStore {
 	private started = false;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import MarkdownView from '$lib/shared/markdown/MarkdownView.svelte';
+	import MarkdownView from '#lib/shared/markdown/MarkdownView.svelte';
 	import { ChevronDown, Sparkles } from 'lucide-svelte';
 	import { spring } from 'svelte/motion';
 

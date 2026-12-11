@@ -5,9 +5,9 @@
 		type ExtensionHostContext,
 		type ExtensionResolvedRef
 	} from '$shared/extensions';
-	import { extractPlainTextFromNodes } from '$lib/shared/markdown/component-body';
-	import { extensionRefsCtx, resolveExtensionByIdClient } from '$lib/shared/extensions/context';
-	import ExtensionHost from '$lib/shared/extensions/ExtensionHost.svelte';
+	import { extractPlainTextFromNodes } from '#lib/shared/markdown/component-body.ts';
+	import { extensionRefsCtx, resolveExtensionByIdClient } from '#lib/shared/extensions/context.ts';
+	import ExtensionHost from '#lib/shared/extensions/ExtensionHost.svelte';
 
 	let { node } = $props<{
 		node?: SvmdComponentNode;

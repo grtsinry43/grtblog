@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { PageDetail } from '$lib/features/page/types';
-	import DetailAiSummary from '$lib/ui/detail/DetailAiSummary.svelte';
-	import DetailCommentSection from '$lib/ui/detail/DetailCommentSection.svelte';
-	import DetailMarkdownContent from '$lib/ui/detail/DetailMarkdownContent.svelte';
+	import type { PageDetail } from '#lib/features/page/types.ts';
+	import DetailAiSummary from '#lib/ui/detail/DetailAiSummary.svelte';
+	import DetailCommentSection from '#lib/ui/detail/DetailCommentSection.svelte';
+	import DetailMarkdownContent from '#lib/ui/detail/DetailMarkdownContent.svelte';
 	import PageDetailTocSidebar from './PageDetailTocSidebar.svelte';
-	import LeadIn from '$lib/ui/detail/LeadIn.svelte';
+	import LeadIn from '#lib/ui/detail/LeadIn.svelte';
 
 	interface Props {
 		page: PageDetail;

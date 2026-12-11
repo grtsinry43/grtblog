@@ -1,4 +1,4 @@
-import { proxyDiscovery } from '$lib/server/discovery-proxy';
+import { proxyDiscovery } from '#lib/server/discovery-proxy.ts';
 
 export const prerender = false;
 export const trailingSlash = 'never';

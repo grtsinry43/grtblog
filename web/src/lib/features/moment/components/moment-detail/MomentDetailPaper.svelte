@@ -1,13 +1,13 @@
 <script lang="ts">
-	import type { MomentDetail } from '$lib/features/moment/types';
-	import DetailAiSummary from '$lib/ui/detail/DetailAiSummary.svelte';
-	import DetailCommentSection from '$lib/ui/detail/DetailCommentSection.svelte';
-	import DetailMarkdownContent from '$lib/ui/detail/DetailMarkdownContent.svelte';
-	import DetailActionBar from '$lib/ui/detail/DetailActionBar.svelte';
-	import { formatDateCN, isDifferentDay } from '$lib/shared/utils/date';
-	import ContentLikeButton from '$lib/features/analytics/components/ContentLikeButton.svelte';
-	import TagList from '$lib/features/tag/components/TagList.svelte';
-	import { RollingNumber } from '$lib/ui/animation';
+	import type { MomentDetail } from '#lib/features/moment/types.ts';
+	import DetailAiSummary from '#lib/ui/detail/DetailAiSummary.svelte';
+	import DetailCommentSection from '#lib/ui/detail/DetailCommentSection.svelte';
+	import DetailMarkdownContent from '#lib/ui/detail/DetailMarkdownContent.svelte';
+	import DetailActionBar from '#lib/ui/detail/DetailActionBar.svelte';
+	import { formatDateCN, isDifferentDay } from '#lib/shared/utils/date.ts';
+	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
+	import TagList from '#lib/features/tag/components/TagList.svelte';
+	import { RollingNumber } from '#lib/ui/animation/index.ts';
 	import MomentAtmosphere from './MomentAtmosphere.svelte';
 
 	interface Props {

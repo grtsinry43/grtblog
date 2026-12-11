@@ -1,7 +1,7 @@
 <script lang="ts">
 	import CommentItem from './CommentItem.svelte';
 	import { Loader2 } from 'lucide-svelte';
-	import { commentAreaCtx } from '$lib/features/comment/context';
+	import { commentAreaCtx } from '#lib/features/comment/context.ts';
 
 	const commentsStore = commentAreaCtx.selectModelData((data) => data?.comments ?? []);
 	const isLoadingStore = commentAreaCtx.selectModelData((data) => data?.isLoading ?? false);

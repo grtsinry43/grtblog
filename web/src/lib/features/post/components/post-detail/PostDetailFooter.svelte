@@ -1,6 +1,6 @@
 <script lang="ts">
-	import Button from '$lib/ui/primitives/button/Button.svelte';
-	import ShareAction from '$lib/ui/share/ShareAction.svelte';
+	import Button from '#lib/ui/primitives/button/Button.svelte';
+	import ShareAction from '#lib/ui/share/ShareAction.svelte';
 </script>
 
 {#snippet topContent()}

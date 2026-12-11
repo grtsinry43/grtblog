@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { globalNotificationStore } from '$lib/features/global-notification/store.svelte';
-	import { realtimeActivityStore } from '$lib/features/realtime-activity/store.svelte';
+	import { globalNotificationStore } from '#lib/features/global-notification/store.svelte.ts';
+	import { realtimeActivityStore } from '#lib/features/realtime-activity/store.svelte.ts';
 
 	onMount(() => {
 		globalNotificationStore.start();

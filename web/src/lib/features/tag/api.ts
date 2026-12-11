@@ -1,4 +1,4 @@
-import { getApi } from '$lib/shared/clients/api';
+import { getApi } from '#lib/shared/clients/api.ts';
 import type { PublicTag, TagContents } from './types';
 
 export const getTagContents = async (

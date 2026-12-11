@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { AuthCtx } from '$lib/features/auth/context';
-	import { turnstileWidget } from '$lib/shared/actions/turnstile';
+	import { AuthCtx } from '#lib/features/auth/context.ts';
+	import { turnstileWidget } from '#lib/shared/actions/turnstile.ts';
 
 	let { onToken, onExpired, onError } = $props<{
 		onToken: (token: string) => void;

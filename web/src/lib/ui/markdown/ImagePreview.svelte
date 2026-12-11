@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { portal } from '$lib/shared/actions/portal';
+	import { portal } from '#lib/shared/actions/portal.ts';
 	import { ZoomIn, ZoomOut, RotateCw, Download, X, Minimize2 } from 'lucide-svelte';
 
 	const {

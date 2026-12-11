@@ -1,5 +1,5 @@
-import type { PostSummary } from '$lib/features/post/types';
-import type { MomentSummary } from '$lib/features/moment/types';
+import type { PostSummary } from '#lib/features/post/types.ts';
+import type { MomentSummary } from '#lib/features/moment/types.ts';
 
 export type Tag = {
 	id: number;

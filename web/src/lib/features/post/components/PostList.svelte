@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
-	import Pagination from '$lib/ui/primitives/pagination/Pagination.svelte';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import Pagination from '#lib/ui/primitives/pagination/Pagination.svelte';
 	import { FileText } from 'lucide-svelte';
-	import ArticleItem from '$lib/features/post/components/ArticleItem.svelte';
-	import { postListCtx } from '$lib/features/post/context';
-	import type { PostSummary } from '$lib/features/post/types';
+	import ArticleItem from '#lib/features/post/components/ArticleItem.svelte';
+	import { postListCtx } from '#lib/features/post/context.ts';
+	import type { PostSummary } from '#lib/features/post/types.ts';
 	import { goto } from '$app/navigation';
 
 	import { spring } from 'svelte/motion';

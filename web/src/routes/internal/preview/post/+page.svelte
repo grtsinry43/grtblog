@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { browser } from '$app/environment';
-	import PostDetail from '$lib/features/post/components/PostDetail.svelte';
-	import type { ContentExtInfo } from '$lib/shared/markdown/image-ext-info';
-	import type { PostDetail as PostDetailModel, TOCNode, Tag } from '$lib/features/post/types';
-	import { windowMessage } from '$lib/shared/actions/window-message';
-	import { postDetailCtx } from '$lib/features/post/context';
+	import { browser } from '$app/env';
+	import PostDetail from '#lib/features/post/components/PostDetail.svelte';
+	import type { ContentExtInfo } from '#lib/shared/markdown/image-ext-info.ts';
+	import type { PostDetail as PostDetailModel, TOCNode, Tag } from '#lib/features/post/types.ts';
+	import { windowMessage } from '#lib/shared/actions/window-message.ts';
+	import { postDetailCtx } from '#lib/features/post/context.ts';
 	import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewPostPayload = {

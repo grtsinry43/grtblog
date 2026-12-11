@@ -1,7 +1,7 @@
-import { browser } from '$app/environment';
-import { checkPageLatest } from '$lib/features/page/api';
-import type { PageContentPayload, PageDetail } from '$lib/features/page/types';
-import { realtimeWSCore } from '$lib/shared/ws/realtime-core';
+import { browser } from '$app/env';
+import { checkPageLatest } from '#lib/features/page/api.ts';
+import type { PageContentPayload, PageDetail } from '#lib/features/page/types.ts';
+import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
 import { toast } from 'svelte-sonner';
 
 export type PageLiveUpdateCallbacks = {

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolvePath } from '$lib/shared/utils/resolve-path';
-	import { momentListCtx } from '$lib/features/moment/context';
-	import type { MomentListResponse } from '$lib/features/moment/types';
-	import StaggerList from '$lib/ui/animation/StaggerList.svelte';
-	import PageHeader from '$lib/ui/common/PageHeader.svelte';
-	import Pagination from '$lib/ui/primitives/pagination/Pagination.svelte';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import { momentListCtx } from '#lib/features/moment/context.ts';
+	import type { MomentListResponse } from '#lib/features/moment/types.ts';
+	import StaggerList from '#lib/ui/animation/StaggerList.svelte';
+	import PageHeader from '#lib/ui/common/PageHeader.svelte';
+	import Pagination from '#lib/ui/primitives/pagination/Pagination.svelte';
 	import MomentItem from './MomentItem.svelte';
 
 	interface Props {

@@ -1,5 +1,5 @@
-import { getApi } from '$lib/shared/clients/api';
-import type { ThinkingListResponse } from '$lib/features/thinking/types';
+import { getApi } from '#lib/shared/clients/api.ts';
+import type { ThinkingListResponse } from '#lib/features/thinking/types.ts';
 
 type ThinkingListOptions = {
 	page?: number;

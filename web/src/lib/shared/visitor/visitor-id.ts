@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 const STORAGE_KEY = 'grtblog:analytics:visitor-id:v1';
 const PREFIX = 'v2';

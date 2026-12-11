@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { onMount, type Component } from 'svelte';
 	import type {
@@ -7,7 +7,7 @@
 		PublicSiteEffectsResponse,
 		SiteEffectRule
 	} from '$shared/extensions';
-	import { getApi } from '$lib/shared/clients/api';
+	import { getApi } from '#lib/shared/clients/api.ts';
 	import { isEffectsDisabledByUrl, scheduleIdle, withTimeout } from './effect-runtime';
 	import {
 		initSiteEffectMuteState,
