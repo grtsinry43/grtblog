@@ -414,19 +414,144 @@ func (h *ExtensionHandler) ResolvePublic(c *fiber.Ctx) error {
 	return response.Success(c, mapExtensionRefResps(refs))
 }
 
-type contentExtensionResolver interface {
-	ResolveForMarkdown(ctx context.Context, markdown string) ([]appext.ResolvedExtensionRef, error)
+// GetSiteEffects 获取全站效果规则配置
+// @Summary 获取全站效果规则配置
+// @Tags Extension
+// @Produce json
+// @Success 200 {object} contract.SiteEffectsConfigResp
+// @Security BearerAuth
+// @Router /admin/extensions/site-effects [get]
+func (h *ExtensionHandler) GetSiteEffects(c *fiber.Ctx) error {
+	cfg, err := h.svc.GetSiteEffects(c.Context())
+	if err != nil {
+		return mapExtensionErr(err)
+	}
+	return response.Success(c, mapSiteEffectsConfigResp(cfg))
 }
 
-func resolveContentExtensionRefs(ctx context.Context, resolver contentExtensionResolver, markdown string) []contract.ExtensionRefResp {
+// UpdateSiteEffects 更新全站效果规则配置
+// @Summary 更新全站效果规则配置
+// @Tags Extension
+// @Accept json
+// @Produce json
+// @Param body body contract.UpdateSiteEffectsReq true "全站效果规则"
+// @Success 200 {object} contract.SiteEffectsConfigResp
+// @Security BearerAuth
+// @Router /admin/extensions/site-effects [put]
+func (h *ExtensionHandler) UpdateSiteEffects(c *fiber.Ctx) error {
+	var req contract.UpdateSiteEffectsReq
+	if err := c.BodyParser(&req); err != nil {
+		return response.NewBizErrorWithCause(response.ParamsError, "请求体解析失败", err)
+	}
+	rules := make([]appext.SiteEffectRule, 0, len(req.Rules))
+	for _, r := range req.Rules {
+		var sched *appext.SiteEffectSchedule
+		if r.Schedule != nil {
+			sched = &appext.SiteEffectSchedule{
+				Type:  r.Schedule.Type,
+				Start: r.Schedule.Start,
+				End:   r.Schedule.End,
+			}
+		}
+		rules = append(rules, appext.SiteEffectRule{
+			Use:      r.Use,
+			Enabled:  r.Enabled,
+			Params:   r.Params,
+			Schedule: sched,
+			Routes:   r.Routes,
+		})
+	}
+	updated, err := h.svc.UpdateSiteEffects(c.Context(), appext.SiteEffectsConfig{
+		Enabled: req.Enabled,
+		Rules:   rules,
+	})
+	if err != nil {
+		return mapExtensionErr(err)
+	}
+	return response.Success(c, mapSiteEffectsConfigResp(updated))
+}
+
+// GetPublicSiteEffects 获取公开的已启用全站效果规则与扩展引用
+// @Summary 获取公开的全站效果规则与扩展引用
+// @Tags Extension
+// @Produce json
+// @Success 200 {object} contract.PublicSiteEffectsResp
+// @Router /public/extensions/site-effects [get]
+func (h *ExtensionHandler) GetPublicSiteEffects(c *fiber.Ctx) error {
+	res, err := h.svc.GetPublicSiteEffects(c.Context())
+	if err != nil {
+		return err
+	}
+	c.Set("Cache-Control", "public, max-age=60")
+	return response.Success(c, contract.PublicSiteEffectsResp{
+		Enabled:    res.Enabled,
+		Rules:      mapSiteEffectRuleResps(res.Rules),
+		Extensions: mapExtensionRefResps(res.Extensions),
+	})
+}
+
+func mapSiteEffectsConfigResp(cfg appext.SiteEffectsConfig) contract.SiteEffectsConfigResp {
+	return contract.SiteEffectsConfigResp{
+		Enabled: cfg.Enabled,
+		Rules:   mapSiteEffectRuleResps(cfg.Rules),
+	}
+}
+
+func mapSiteEffectRuleResps(rules []appext.SiteEffectRule) []contract.SiteEffectRuleResp {
+	out := make([]contract.SiteEffectRuleResp, 0, len(rules))
+	for _, r := range rules {
+		var sched *contract.SiteEffectScheduleResp
+		if r.Schedule != nil {
+			sched = &contract.SiteEffectScheduleResp{
+				Type:  r.Schedule.Type,
+				Start: r.Schedule.Start,
+				End:   r.Schedule.End,
+			}
+		}
+		out = append(out, contract.SiteEffectRuleResp{
+			Use:      r.Use,
+			Enabled:  r.Enabled,
+			Params:   r.Params,
+			Schedule: sched,
+			Routes:   r.Routes,
+		})
+	}
+	return out
+}
+
+type contentExtensionResolver interface {
+	ResolveForContent(ctx context.Context, markdown string, presentation []byte) ([]appext.ResolvedExtensionRef, error)
+	ValidatePresentationForSave(ctx context.Context, raw []byte, existingRaw []byte) ([]byte, error)
+}
+
+func resolveContentExtensionRefs(ctx context.Context, resolver contentExtensionResolver, markdown string, presentation []byte) []contract.ExtensionRefResp {
 	if resolver == nil {
 		return nil
 	}
-	refs, err := resolver.ResolveForMarkdown(ctx, markdown)
+	refs, err := resolver.ResolveForContent(ctx, markdown, presentation)
 	if err != nil || len(refs) == 0 {
 		return nil
 	}
 	return mapExtensionRefResps(refs)
+}
+
+func validateContentPresentation(ctx context.Context, resolver contentExtensionResolver, raw *contract.JSONRaw, existing []byte) ([]byte, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	input := []byte(*raw)
+	if resolver != nil {
+		normalized, err := resolver.ValidatePresentationForSave(ctx, input, existing)
+		if err != nil {
+			return nil, mapExtensionErr(err)
+		}
+		return normalized, nil
+	}
+	_, normalized, err := appext.ParseAndValidatePresentation(input)
+	if err != nil {
+		return nil, mapExtensionErr(err)
+	}
+	return normalized, nil
 }
 
 func mapExtensionRefResps(refs []appext.ResolvedExtensionRef) []contract.ExtensionRefResp {

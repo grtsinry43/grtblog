@@ -17,6 +17,7 @@ type CreatePageReq struct {
 	IsEnabled    bool       `json:"isEnabled"`
 	IsBuiltin    bool       `json:"isBuiltin"`
 	ExtInfo      *JSONRaw   `json:"extInfo,omitempty" swaggertype:"object"`
+	Presentation *JSONRaw   `json:"presentation,omitempty" swaggertype:"object"`
 	CreatedAt    *time.Time `json:"createdAt,omitempty"`
 	Views        *int64     `json:"views,omitempty"` // 可选：自定义初始阅读量
 }
@@ -31,6 +32,7 @@ type createPageReqJSON struct {
 	IsEnabled    bool     `json:"isEnabled"`
 	IsBuiltin    bool     `json:"isBuiltin"`
 	ExtInfo      *JSONRaw `json:"extInfo" swaggertype:"object"`
+	Presentation *JSONRaw `json:"presentation" swaggertype:"object"`
 	CreatedAt    *string  `json:"createdAt"`
 	Views        *int64   `json:"views"`
 }
@@ -49,6 +51,7 @@ func (r *CreatePageReq) UnmarshalJSON(data []byte) error {
 	r.IsEnabled = aux.IsEnabled
 	r.IsBuiltin = aux.IsBuiltin
 	r.ExtInfo = aux.ExtInfo
+	r.Presentation = aux.Presentation
 	r.Views = aux.Views
 
 	if aux.CreatedAt == nil {
@@ -79,6 +82,7 @@ type UpdatePageReq struct {
 	IsEnabled    bool     `json:"isEnabled"`
 	IsBuiltin    bool     `json:"isBuiltin"`
 	ExtInfo      *JSONRaw `json:"extInfo,omitempty" swaggertype:"object"`
+	Presentation *JSONRaw `json:"presentation,omitempty" swaggertype:"object"`
 }
 
 // ListPagesReq 页面列表查询请求。

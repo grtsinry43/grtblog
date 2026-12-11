@@ -1,4 +1,4 @@
-import type { ExtensionResolvedRef } from '$shared/extensions';
+import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 import type { ContentExtInfo } from '$lib/shared/markdown/image-ext-info';
 import type { TOCNode } from '$lib/shared/types/toc';
 
@@ -54,6 +54,7 @@ export type PostDetail = {
 	categoryShortUrl?: string;
 	commentAreaId?: number | null;
 	extInfo?: ContentExtInfo | null;
+	presentation?: ContentPresentation | null;
 	extensions?: ExtensionResolvedRef[];
 	isPublished: boolean;
 	tags?: Tag[];

@@ -2,6 +2,10 @@
 	import { resolvePath } from '$lib/shared/utils/resolve-path';
 	import { resolveFooterThemeConfig } from '$lib/features/footer/theme';
 	import { websiteInfoCtx } from '$lib/features/website-info/context';
+	import {
+		siteEffectState,
+		toggleSiteEffectsMuted
+	} from '$lib/shared/extensions/site-effect-matcher';
 	import { onMount } from 'svelte';
 
 	type Props = {
@@ -240,6 +244,16 @@
 					{#if $footerThemeStore.beianGongAnText}
 						<span class="hidden md:inline text-ink-200 dark:text-ink-800">|</span>
 						<span>{$footerThemeStore.beianGongAnText}</span>
+					{/if}
+					{#if $siteEffectState.hasEligibleEffect || $siteEffectState.muted}
+						<span class="text-ink-200 dark:text-ink-800">|</span>
+						<button
+							type="button"
+							onclick={toggleSiteEffectsMuted}
+							class="hover:text-jade-600 dark:hover:text-jade-400 transition-colors cursor-pointer"
+						>
+							{$siteEffectState.muted ? '开启全站特效' : '关闭全站特效'}
+						</button>
 					{/if}
 				</div>
 			</div>

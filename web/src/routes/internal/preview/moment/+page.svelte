@@ -9,7 +9,7 @@
 	} from '$lib/features/moment/types';
 	import { windowMessage } from '$lib/shared/actions/window-message';
 	import { momentDetailCtx } from '$lib/features/moment/context';
-	import type { ExtensionResolvedRef } from '$shared/extensions';
+	import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewMomentPayload = {
 		id?: number;
@@ -21,6 +21,7 @@
 		shortUrl?: string;
 		image?: string[];
 		extInfo?: MomentDetailModel['extInfo'];
+		presentation?: ContentPresentation | null;
 		columnId?: number | null;
 		columnName?: string;
 		columnShortUrl?: string;
@@ -63,6 +64,7 @@
 			shortUrl: payload.shortUrl ?? '',
 			image: payload.image ?? [],
 			extInfo: payload.extInfo ?? null,
+			presentation: payload.presentation ?? null,
 			columnId: payload.columnId ?? null,
 			columnName: payload.columnName ?? undefined,
 			columnShortUrl: payload.columnShortUrl ?? undefined,

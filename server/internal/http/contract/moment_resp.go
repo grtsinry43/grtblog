@@ -26,6 +26,7 @@ type MomentResp struct {
 	AllowComment               bool               `json:"allowComment"`
 	IsOriginal                 bool               `json:"isOriginal"`
 	ExtInfo                    *JSONRaw           `json:"extInfo,omitempty" swaggertype:"object"`
+	Presentation               *JSONRaw           `json:"presentation,omitempty" swaggertype:"object"`
 	Extensions                 []ExtensionRefResp `json:"extensions,omitempty"`
 	Topics                     []TagResp          `json:"topics,omitempty"`
 	Metrics                    *MetricsResp       `json:"metrics,omitempty"`

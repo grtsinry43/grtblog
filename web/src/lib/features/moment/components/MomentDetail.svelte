@@ -8,6 +8,7 @@
 	import MomentDetailPaper from './moment-detail/MomentDetailPaper.svelte';
 	import MomentDetailTocSidebar from './moment-detail/MomentDetailTocSidebar.svelte';
 	import { extensionRefsCtx } from '$lib/shared/extensions/context';
+	import { hasPresentation } from '$lib/shared/extensions/effect-runtime';
 	import { detailHeroBgSrc } from '$lib/shared/stores/detailHeroBg';
 	import type { ExtensionResolvedRef } from '$shared/extensions';
 	import { onDestroy } from 'svelte';
@@ -60,7 +61,9 @@
 	onDestroy(() => detailHeroBgSrc.set(''));
 
 	let contentRoot: HTMLElement | null = $state(null);
+	let articleEl: HTMLElement | null = $state(null);
 	let activeAnchor: string | null = $state(null);
+	const scopeId = $derived(`moment-${moment.id ?? 'preview'}`);
 
 	function goBack() {
 		history.back();
@@ -81,7 +84,16 @@
 	class="relative z-10 grid gap-10 lg:grid-cols-[1fr_220px] lg:gap-16 max-w-[1200px] mx-auto animate-sheet-enter origin-right pb-24"
 	style="view-transition-name: moment-sheet"
 >
-	<article class="flex-1 w-full relative min-w-0">
+	<article
+		bind:this={articleEl}
+		data-content-scope={scopeId}
+		class="flex-1 w-full relative min-w-0"
+	>
+		{#if hasPresentation(moment.presentation)}
+			{#await import('$lib/shared/extensions/PageEffectHost.svelte') then { default: PageEffectHost }}
+				<PageEffectHost presentation={moment.presentation} {articleEl} {scopeId} />
+			{/await}
+		{/if}
 		<div
 			class="absolute -top-4 right-6 md:right-12 z-20 flex flex-col items-center animate-settle"
 			style="animation-delay: 0.3s"

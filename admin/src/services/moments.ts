@@ -1,6 +1,7 @@
 import { request } from './http'
 
 import type { ContentExtInfo } from '@/types/ext-info'
+import type { ContentPresentation } from '@shared/extensions'
 
 export interface MomentListItem {
   id: number
@@ -54,6 +55,7 @@ export interface MomentDetail {
   isOriginal: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo | null
+  presentation?: ContentPresentation | null
   topics?: MomentTopic[]
   createdAt: string
   updatedAt: string
@@ -83,6 +85,7 @@ export interface CreateMomentPayload {
   isOriginal: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo | null
+  presentation?: ContentPresentation | null
   createdAt?: string | null
 }
 
@@ -100,6 +103,7 @@ export interface UpdateMomentPayload {
   isOriginal: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo | null
+  presentation?: ContentPresentation | null
 }
 
 function stripEmpty<T extends object>(value: T): Record<string, unknown> {

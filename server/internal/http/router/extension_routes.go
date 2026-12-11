@@ -35,6 +35,8 @@ func registerExtensionRoutes(app *fiber.App, v2 fiber.Router, deps Dependencies,
 
 	// Public extension ID resolver for draft previews and WebSocket hot-updates
 	v2.Get("/public/extensions/resolve", extHandler.ResolvePublic)
+	// Public site-wide effects (client-only idle fetch, decoupled from SSR/ISR)
+	v2.Get("/public/extensions/site-effects", extHandler.GetPublicSiteEffects)
 
 	// Admin management endpoints
 	identityRepo := persistence.NewIdentityRepository(deps.DB)
@@ -49,6 +51,8 @@ func registerExtensionRoutes(app *fiber.App, v2 fiber.Router, deps Dependencies,
 
 	adminGroup.Get("/extensions/settings", extHandler.GetSettings)
 	adminGroup.Put("/extensions/settings", extHandler.UpdateMode)
+	adminGroup.Get("/extensions/site-effects", extHandler.GetSiteEffects)
+	adminGroup.Put("/extensions/site-effects", extHandler.UpdateSiteEffects)
 	adminGroup.Get("/extensions", extHandler.ListExtensions)
 	adminGroup.Get("/extensions/catalog", extHandler.ListCatalog)
 	adminGroup.Post("/extensions/check-updates", extHandler.CheckUpdates)

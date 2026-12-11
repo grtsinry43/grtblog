@@ -71,6 +71,10 @@ func (h *MomentHandler) CreateMoment(c *fiber.Ctx) error {
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
 	}
+	presentation, err := validateContentPresentation(c.Context(), h.extResolver, req.Presentation, nil)
+	if err != nil {
+		return err
+	}
 
 	cmd := moment.CreateMomentCmd{
 		Title:        req.Title,
@@ -86,6 +90,7 @@ func (h *MomentHandler) CreateMoment(c *fiber.Ctx) error {
 		AllowComment: req.AllowComment,
 		IsOriginal:   req.IsOriginal,
 		ExtInfo:      extInfo,
+		Presentation: presentation,
 		CreatedAt:    req.CreatedAt,
 		Views:        req.Views,
 	}
@@ -152,21 +157,36 @@ func (h *MomentHandler) UpdateMoment(c *fiber.Ctx) error {
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
 	}
+	var presentation []byte
+	updatePresentation := false
+	if req.Presentation != nil {
+		var existingPresentation []byte
+		if existing, getErr := h.svc.GetMomentByID(c.Context(), id); getErr == nil && existing != nil {
+			existingPresentation = existing.Presentation
+		}
+		presentation, err = validateContentPresentation(c.Context(), h.extResolver, req.Presentation, existingPresentation)
+		if err != nil {
+			return err
+		}
+		updatePresentation = true
+	}
 
 	cmd := moment.UpdateMomentCmd{
-		Title:        req.Title,
-		Summary:      req.Summary,
-		AISummary:    req.AISummary,
-		Content:      req.Content,
-		Image:        joinImages(req.Image),
-		ColumnID:     req.ColumnID,
-		TopicIDs:     req.TopicIDs,
-		ShortURL:     req.ShortURL,
-		IsPublished:  req.IsPublished,
-		IsTop:        req.IsTop,
-		AllowComment: req.AllowComment,
-		IsOriginal:   req.IsOriginal,
-		ExtInfo:      extInfo,
+		Title:              req.Title,
+		Summary:            req.Summary,
+		AISummary:          req.AISummary,
+		Content:            req.Content,
+		Image:              joinImages(req.Image),
+		ColumnID:           req.ColumnID,
+		TopicIDs:           req.TopicIDs,
+		ShortURL:           req.ShortURL,
+		IsPublished:        req.IsPublished,
+		IsTop:              req.IsTop,
+		AllowComment:       req.AllowComment,
+		IsOriginal:         req.IsOriginal,
+		ExtInfo:            extInfo,
+		Presentation:       presentation,
+		UpdatePresentation: updatePresentation,
 	}
 	cmd.ID = id
 
@@ -794,7 +814,8 @@ func (h *MomentHandler) toMomentResp(ctx context.Context, momentItem *content.Mo
 		AllowComment:               h.allowCommentByAreaID(ctx, momentItem.CommentID),
 		IsOriginal:                 momentItem.IsOriginal,
 		ExtInfo:                    jsonRawFromBytes(momentItem.ExtInfo),
-		Extensions:                 resolveContentExtensionRefs(ctx, h.extResolver, momentItem.Content),
+		Presentation:               jsonRawFromBytes(momentItem.Presentation),
+		Extensions:                 resolveContentExtensionRefs(ctx, h.extResolver, momentItem.Content, momentItem.Presentation),
 		ContentUpdatedAt:           momentItem.ContentUpdatedAt,
 		CreatedAt:                  momentItem.CreatedAt.In(siteTZ),
 		UpdatedAt:                  momentItem.UpdatedAt,

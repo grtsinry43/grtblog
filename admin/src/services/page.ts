@@ -1,6 +1,7 @@
 import { request } from './http'
 
 import type { ContentExtInfo } from '@/types/ext-info'
+import type { ContentPresentation } from '@shared/extensions'
 
 export interface TOCNode {
   id: string
@@ -44,6 +45,7 @@ export interface PageDetail {
   isBuiltin: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo
+  presentation?: ContentPresentation | null
   views: number
   likes: number
   comments: number
@@ -65,6 +67,7 @@ export interface CreatePagePayload {
   isEnabled: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo
+  presentation?: ContentPresentation | null
   createdAt?: string // Optional for setting creation time
 }
 
@@ -77,6 +80,7 @@ export interface UpdatePagePayload {
   isEnabled: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo
+  presentation?: ContentPresentation | null
 }
 
 function stripEmpty<T extends object>(value: T): Record<string, unknown> {

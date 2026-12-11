@@ -20,6 +20,7 @@ import { useExtensionsCenter } from '../composables/use-extensions-center'
 import ExtensionDetailDrawer from './ExtensionDetailDrawer.vue'
 import ExtensionModeModals from './ExtensionModeModals.vue'
 import InstalledExtensionsGrid from './InstalledExtensionsGrid.vue'
+import SiteEffectsConfigDrawer from './SiteEffectsConfigDrawer.vue'
 
 import type { SelectOption } from 'naive-ui'
 
@@ -55,6 +56,8 @@ const {
 const keyword = ref('')
 const kindFilter = ref<string | null>(null)
 const modeModalsRef = ref<InstanceType<typeof ExtensionModeModals> | null>(null)
+const siteEffectsDrawerVisible = ref(false)
+const siteEffectsFocusExtId = ref<string | null>(null)
 
 const kindOptions: SelectOption[] = [
   { label: '全部类型', value: 'all' },
@@ -86,6 +89,13 @@ const hasSearch = computed(() =>
 const enabledCommunityCount = computed(
   () => extensions.value.filter((item) => item.enabled && item.sourceTrust !== 'official').length,
 )
+
+const hasSiteEffects = computed(() => extensions.value.some((item) => item.kind === 'site-effect'))
+
+function openSiteEffectsDrawer(extId: string | null = null) {
+  siteEffectsFocusExtId.value = extId
+  siteEffectsDrawerVisible.value = true
+}
 
 function goMarket() {
   void router.push({ name: 'pluginMarket' })
@@ -140,6 +150,14 @@ function handleToggleDeveloperMode(next: boolean) {
             style="width: 130px"
           />
           <NButton
+            v-if="hasSiteEffects"
+            secondary
+            type="info"
+            @click="openSiteEffectsDrawer(null)"
+          >
+            全站效果规则
+          </NButton>
+          <NButton
             secondary
             :loading="checkingUpdates || extensionsLoading"
             @click="
@@ -181,6 +199,7 @@ function handleToggleDeveloperMode(next: boolean) {
       :rolling-back-id="rollingBackId"
       :uninstalling-id="uninstallingId"
       @detail="openInstalledDetail"
+      @configure-site-effect="(ext) => openSiteEffectsDrawer(ext.extId)"
       @toggle-enabled="handleToggleEnabled"
       @upgrade="upgradeFromCatalog"
       @rollback="handleRollback"
@@ -208,6 +227,12 @@ function handleToggleDeveloperMode(next: boolean) {
       :switching="modeSwitching"
       :enabled-community-count="enabledCommunityCount"
       @confirm="switchExtensionMode"
+    />
+
+    <SiteEffectsConfigDrawer
+      v-model:visible="siteEffectsDrawerVisible"
+      :extensions="extensions"
+      :focus-ext-id="siteEffectsFocusExtId"
     />
   </ScrollContainer>
 </template>

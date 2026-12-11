@@ -4,9 +4,11 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useLeaveConfirm } from '@/composables'
 import { useImageExtInfo } from '@/composables/use-image-ext-info'
+import { clonePresentation, normalizePresentation } from '@/features/extensions/model/presentation'
 import { createArticle, getArticle, updateArticle } from '@/services/articles'
 
 import type { ContentExtInfo } from '@/types/ext-info'
+import type { ContentPresentation } from '@shared/extensions'
 
 export interface ArticleEditorForm {
   title: string
@@ -22,6 +24,7 @@ export interface ArticleEditorForm {
   isTop: boolean
   isOriginal: boolean
   allowComment: boolean
+  presentation: ContentPresentation | null
 }
 
 export function useArticleForm() {
@@ -57,6 +60,7 @@ export function useArticleForm() {
     isTop: false,
     isOriginal: true,
     allowComment: true,
+    presentation: null,
   })
 
   const baseExtInfo = ref<ContentExtInfo | null>(null)
@@ -97,6 +101,7 @@ export function useArticleForm() {
       form.isTop = data.isTop
       form.isOriginal = data.isOriginal
       form.allowComment = data.allowComment
+      form.presentation = data.presentation ? clonePresentation(data.presentation) : null
       baseExtInfo.value = data.extInfo ?? null
 
       initialSnapshot.value = takeSnapshot()
@@ -120,6 +125,7 @@ export function useArticleForm() {
     saving.value = true
     try {
       // 构造 payload，去除空字符串
+      const normalizedPresentation = normalizePresentation(form.presentation)
       const payload = {
         ...form,
         aiSummary: form.aiSummary || null,
@@ -127,6 +133,9 @@ export function useArticleForm() {
         cover: form.cover || null,
         shortUrl: form.shortUrl,
         extInfo: extInfo.value ?? undefined,
+        presentation: isCreating.value
+          ? (normalizedPresentation ?? undefined)
+          : (normalizedPresentation ?? {}),
       }
 
       if (isCreating.value) {

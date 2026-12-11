@@ -18,6 +18,7 @@ type PageResp struct {
 	IsHot            bool               `json:"isHot"`
 	AllowComment     bool               `json:"allowComment"`
 	ExtInfo          *JSONRaw           `json:"extInfo,omitempty" swaggertype:"object"`
+	Presentation     *JSONRaw           `json:"presentation,omitempty" swaggertype:"object"`
 	Extensions       []ExtensionRefResp `json:"extensions,omitempty"`
 	Metrics          *MetricsResp       `json:"metrics,omitempty"`
 	ContentUpdatedAt time.Time          `json:"contentUpdatedAt"`

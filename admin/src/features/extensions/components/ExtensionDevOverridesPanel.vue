@@ -72,7 +72,7 @@ function handleRefreshAll() {
     </NAlert>
 
     <div
-      class="grid grid-cols-1 gap-3 rounded-lg border border-neutral-200/70 p-4 md:grid-cols-[1fr_1.3fr_1.1fr_130px_auto] dark:border-neutral-800"
+      class="grid grid-cols-1 gap-3 rounded-naive border border-naive-border p-4 md:grid-cols-[1fr_1.3fr_1.1fr_130px_auto]"
     >
       <div class="flex flex-col gap-1">
         <span class="text-xs opacity-70">扩展 ID</span>
@@ -141,7 +141,7 @@ function handleRefreshAll() {
       <div
         v-for="item in overrides"
         :key="item.extId"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200/70 px-4 py-3 dark:border-neutral-800"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-naive border border-naive-border px-4 py-3"
       >
         <div class="flex min-w-0 flex-1 flex-col gap-1">
           <div class="flex flex-wrap items-center gap-2">

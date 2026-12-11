@@ -1,5 +1,5 @@
 import type { TOCNode } from '$lib/shared/types/toc';
-import type { ExtensionResolvedRef } from '$shared/extensions';
+import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 import type { ContentExtInfo } from '$lib/shared/markdown/image-ext-info';
 
 export type { TOCNode };
@@ -62,6 +62,7 @@ export type MomentDetail = {
 	shortUrl: string;
 	image?: string[];
 	extInfo?: MomentExtInfo | null;
+	presentation?: ContentPresentation | null;
 	extensions?: ExtensionResolvedRef[];
 	columnId?: number | null;
 	columnName?: string;

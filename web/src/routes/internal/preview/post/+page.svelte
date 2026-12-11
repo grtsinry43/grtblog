@@ -6,7 +6,7 @@
 	import type { PostDetail as PostDetailModel, TOCNode, Tag } from '$lib/features/post/types';
 	import { windowMessage } from '$lib/shared/actions/window-message';
 	import { postDetailCtx } from '$lib/features/post/context';
-	import type { ExtensionResolvedRef } from '$shared/extensions';
+	import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewPostPayload = {
 		id?: number;
@@ -20,6 +20,7 @@
 		categoryId?: number | null;
 		commentAreaId?: number | null;
 		extInfo?: ContentExtInfo | null;
+		presentation?: ContentPresentation | null;
 		toc?: TOCNode[];
 		tags?: Tag[];
 		metrics?: PostDetailModel['metrics'];
@@ -60,6 +61,7 @@
 			categoryId: payload.categoryId ?? null,
 			commentAreaId: payload.commentAreaId ?? null,
 			extInfo: payload.extInfo ?? null,
+			presentation: payload.presentation ?? null,
 			isPublished: payload.isPublished ?? false,
 			tags: payload.tags ?? [],
 			metrics: payload.metrics,

@@ -2,6 +2,7 @@ import { request } from './http'
 
 import type { ContentExtInfo } from '@/types/ext-info'
 import type { FederationArticleInteractionsResp } from '@/types/federation'
+import type { ContentPresentation } from '@shared/extensions'
 
 export interface ArticleListItem {
   id: number
@@ -58,6 +59,7 @@ export interface ArticleDetail {
   isOriginal: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo | null
+  presentation?: ContentPresentation | null
   tags?: ArticleTag[]
   createdAt: string
   updatedAt: string
@@ -88,6 +90,7 @@ export interface CreateArticlePayload {
   isOriginal: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo | null
+  presentation?: ContentPresentation | null
   createdAt?: string | null
 }
 
@@ -106,6 +109,7 @@ export interface UpdateArticlePayload {
   isOriginal: boolean
   allowComment: boolean
   extInfo?: ContentExtInfo | null
+  presentation?: ContentPresentation | null
 }
 
 export interface ResetArticleFederationSignalsPayload {

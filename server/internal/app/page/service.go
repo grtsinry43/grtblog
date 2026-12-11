@@ -58,6 +58,7 @@ func (s *Service) CreatePage(ctx context.Context, cmd CreatePageCmd) (*content.P
 		IsEnabled:        cmd.IsEnabled,
 		IsBuiltin:        cmd.IsBuiltin,
 		ExtInfo:          cmd.ExtInfo,
+		Presentation:     cmd.Presentation,
 		ContentUpdatedAt: createdAt,
 		CreatedAt:        createdAt,
 	}
@@ -118,6 +119,9 @@ func (s *Service) UpdatePage(ctx context.Context, cmd UpdatePageCmd) (*content.P
 	existing.IsEnabled = cmd.IsEnabled
 	existing.IsBuiltin = cmd.IsBuiltin
 	existing.ExtInfo = cmd.ExtInfo
+	if cmd.UpdatePresentation {
+		existing.Presentation = cmd.Presentation
+	}
 
 	if err := s.repo.UpdatePage(ctx, existing); err != nil {
 		return nil, err

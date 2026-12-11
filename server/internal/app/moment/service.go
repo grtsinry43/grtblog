@@ -72,6 +72,7 @@ func (s *Service) CreateMoment(ctx context.Context, authorID int64, cmd CreateMo
 		IsHot:            false,
 		IsOriginal:       cmd.IsOriginal,
 		ExtInfo:          cmd.ExtInfo,
+		Presentation:     cmd.Presentation,
 		ContentUpdatedAt: createdAt,
 		CreatedAt:        createdAt,
 	}
@@ -161,6 +162,9 @@ func (s *Service) UpdateMoment(ctx context.Context, cmd UpdateMomentCmd) (*conte
 	existing.IsTop = cmd.IsTop
 	existing.IsOriginal = cmd.IsOriginal
 	existing.ExtInfo = cmd.ExtInfo
+	if cmd.UpdatePresentation {
+		existing.Presentation = cmd.Presentation
+	}
 
 	if err := s.repo.UpdateMoment(ctx, existing); err != nil {
 		return nil, err

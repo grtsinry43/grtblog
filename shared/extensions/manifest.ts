@@ -84,6 +84,46 @@ export interface ExtensionResolvedRef {
   fallbackText?: string;
 }
 
+export interface PresentationEffect {
+  use: string;
+  params?: Record<string, string>;
+}
+
+export interface PresentationInline {
+  css?: string;
+  js?: string;
+}
+
+export interface ContentPresentation {
+  effects?: PresentationEffect[];
+  inline?: PresentationInline | null;
+}
+
+export interface SiteEffectSchedule {
+  type: 'always' | 'range';
+  start?: string;
+  end?: string;
+}
+
+export interface SiteEffectRule {
+  use: string;
+  enabled: boolean;
+  params?: Record<string, string>;
+  schedule?: SiteEffectSchedule;
+  routes?: string[];
+}
+
+export interface SiteEffectsConfig {
+  enabled: boolean;
+  rules: SiteEffectRule[];
+}
+
+export interface PublicSiteEffectsResponse {
+  enabled: boolean;
+  rules: SiteEffectRule[];
+  extensions: ExtensionResolvedRef[];
+}
+
 export function formatExtensionId(namespace: string, name: string): string {
   return `${namespace}/${name}`;
 }

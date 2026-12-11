@@ -2,21 +2,27 @@
 import { PreviewLink20Regular } from '@vicons/fluent'
 import { SaveOutline } from '@vicons/ionicons5'
 import {
+  NBadge,
   NButton,
-  NPopover,
-  NInput,
-  NSwitch,
   NDrawer,
   NDrawerContent,
   NForm,
   NFormItem,
+  NInput,
+  NPopover,
+  NSwitch,
+  NTooltip,
   useMessage,
 } from 'naive-ui'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 
 // Components
 import MarkdownEditor from '@/components/markdown-editor/MarkdownEditor.vue'
 import MarkdownPreview from '@/components/markdown-editor/MarkdownPreview.vue'
+import {
+  countPresentationItems,
+  normalizePresentation,
+} from '@/features/extensions/model/presentation'
 import AiSummaryAssist from '@/views/shared/content-editor/components/AiSummaryAssist.vue'
 import { useAiSummaryGeneration } from '@/views/shared/content-editor/composables/use-ai-tools'
 import { usePreviewFrame } from '@/views/shared/content-editor/composables/use-preview-frame'
@@ -49,7 +55,13 @@ const {
 })
 
 // 2. View state management
+const ContentPresentationPane = defineAsyncComponent(
+  () => import('@/features/extensions/components/ContentPresentationPane.vue'),
+)
+
 const showMeta = ref(false)
+const editorPaneTab = ref<'content' | 'presentation'>('content')
+const presentationCount = computed(() => countPresentationItems(form.presentation))
 const loadedPage = ref<PageDetail | null>(null)
 
 const {
@@ -81,6 +93,7 @@ function buildPreviewPayload() {
     contentHash: loadedPage.value?.contentHash ?? '',
     commentAreaId: loadedPage.value?.commentId ?? null,
     shortUrl: form.shortUrl,
+    presentation: normalizePresentation(form.presentation),
     isEnabled: form.isEnabled,
     isBuiltin: loadedPage.value?.isBuiltin ?? false,
     metrics: loadedPage.value
@@ -115,6 +128,7 @@ watch(
     form.shortUrl,
     form.isEnabled,
     form.allowComment,
+    form.presentation,
   ],
   () => {
     schedulePreviewPayload()
@@ -167,6 +181,29 @@ watch(previewUrl, () => {
             <template #icon><div class="iconify text-xl ph--sliders-horizontal" /></template>
           </NButton>
 
+          <NTooltip>
+            <template #trigger>
+              <NBadge
+                dot
+                :show="presentationCount > 0 && editorPaneTab === 'content'"
+                :offset="[-3, 3]"
+              >
+                <NButton
+                  quaternary
+                  circle
+                  size="small"
+                  :type="editorPaneTab === 'presentation' ? 'primary' : 'default'"
+                  @click="
+                    editorPaneTab = editorPaneTab === 'presentation' ? 'content' : 'presentation'
+                  "
+                >
+                  <template #icon><div class="iconify text-xl ph--paint-brush" /></template>
+                </NButton>
+              </NBadge>
+            </template>
+            {{ editorPaneTab === 'presentation' ? '返回正文编辑' : '外观与脚本' }}
+          </NTooltip>
+
           <NButton
             quaternary
             circle
@@ -196,11 +233,23 @@ watch(previewUrl, () => {
         class="editor-container grid h-full min-h-0 w-full"
         :class="showPreview ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'"
       >
-        <div class="pane editor-pane relative h-full overflow-auto">
-          <MarkdownEditor
-            v-model="form.content"
-            class="h-full min-h-full"
-          />
+        <div class="pane editor-pane relative flex h-full min-h-0 flex-col overflow-hidden">
+          <div
+            v-show="editorPaneTab === 'content'"
+            class="relative min-h-0 flex-1 overflow-auto"
+          >
+            <MarkdownEditor
+              v-model="form.content"
+              class="h-full min-h-full"
+            />
+          </div>
+
+          <div
+            v-if="editorPaneTab === 'presentation'"
+            class="min-h-0 flex-1 overflow-hidden"
+          >
+            <ContentPresentationPane v-model="form.presentation" />
+          </div>
         </div>
 
         <div

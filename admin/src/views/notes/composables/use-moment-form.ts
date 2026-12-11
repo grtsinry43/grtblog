@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useLeaveConfirm } from '@/composables'
 import { useImageExtInfo } from '@/composables/use-image-ext-info'
+import { clonePresentation, normalizePresentation } from '@/features/extensions/model/presentation'
 import { createMoment, getMoment, updateMoment } from '@/services/moments'
 
 import {
@@ -13,6 +14,7 @@ import {
 } from '../model/moment-atmosphere'
 
 import type { ContentExtInfo, MomentMood, MomentWeather } from '@/types/ext-info'
+import type { ContentPresentation } from '@shared/extensions'
 
 function joinImages(images?: string[]) {
   return (images ?? []).join('\n')
@@ -57,6 +59,7 @@ export function useMomentForm() {
     allowComment: true,
     weather: null as MomentWeather | null,
     mood: null as MomentMood | null,
+    presentation: null as ContentPresentation | null,
   })
 
   const baseExtInfo = ref<ContentExtInfo | null>(null)
@@ -96,6 +99,7 @@ export function useMomentForm() {
       form.allowComment = data.allowComment
       form.weather = normalizeMomentWeather(data.extInfo?.moment?.weather)
       form.mood = normalizeMomentMood(data.extInfo?.moment?.mood)
+      form.presentation = data.presentation ? clonePresentation(data.presentation) : null
       baseExtInfo.value = data.extInfo ?? null
 
       initialSnapshot.value = takeSnapshot()
@@ -118,6 +122,7 @@ export function useMomentForm() {
     saving.value = true
     try {
       const images = splitImages(form.image)
+      const normalizedPresentation = normalizePresentation(form.presentation)
       const basePayload = {
         title: form.title,
         summary: form.summary,
@@ -131,6 +136,9 @@ export function useMomentForm() {
         isOriginal: form.isOriginal,
         allowComment: form.allowComment,
         extInfo: extInfo.value ?? undefined,
+        presentation: isCreating.value
+          ? (normalizedPresentation ?? undefined)
+          : (normalizedPresentation ?? {}),
       }
 
       if (isCreating.value) {

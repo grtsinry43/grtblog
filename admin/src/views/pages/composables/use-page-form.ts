@@ -2,7 +2,10 @@ import { useMessage } from 'naive-ui'
 import { reactive, computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { clonePresentation, normalizePresentation } from '@/features/extensions/model/presentation'
 import { getPage, createPage, updatePage } from '@/services/page'
+
+import type { ContentPresentation } from '@shared/extensions'
 
 export function usePageForm() {
   const route = useRoute()
@@ -22,6 +25,7 @@ export function usePageForm() {
     shortUrl: '',
     isEnabled: true,
     allowComment: true,
+    presentation: null as ContentPresentation | null,
   })
 
   async function fetch() {
@@ -38,6 +42,7 @@ export function usePageForm() {
       form.shortUrl = data.shortUrl
       form.isEnabled = data.isEnabled
       form.allowComment = data.allowComment
+      form.presentation = data.presentation ? clonePresentation(data.presentation) : null
       return data
     } finally {
       loading.value = false
@@ -47,6 +52,7 @@ export function usePageForm() {
   async function save() {
     saving.value = true
     try {
+      const normalizedPresentation = normalizePresentation(form.presentation)
       const payload = {
         title: form.title,
         description: form.description,
@@ -55,6 +61,9 @@ export function usePageForm() {
         shortUrl: form.shortUrl,
         isEnabled: form.isEnabled,
         allowComment: form.allowComment,
+        presentation: isCreating.value
+          ? (normalizedPresentation ?? undefined)
+          : (normalizedPresentation ?? {}),
       }
       if (isCreating.value) {
         await createPage(payload)

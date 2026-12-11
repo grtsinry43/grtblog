@@ -21,6 +21,7 @@ type CreateMomentReq struct {
 	AllowComment *bool      `json:"allowComment,omitempty"`
 	IsOriginal   bool       `json:"isOriginal"`
 	ExtInfo      *JSONRaw   `json:"extInfo,omitempty" swaggertype:"object"`
+	Presentation *JSONRaw   `json:"presentation,omitempty" swaggertype:"object"`
 	CreatedAt    *time.Time `json:"createdAt,omitempty"` // 可以自定义发布时间
 	Views        *int64     `json:"views,omitempty"`     // 可选：自定义初始阅读量
 }
@@ -39,6 +40,7 @@ type createMomentReqJSON struct {
 	AllowComment *bool    `json:"allowComment"`
 	IsOriginal   bool     `json:"isOriginal"`
 	ExtInfo      *JSONRaw `json:"extInfo" swaggertype:"object"`
+	Presentation *JSONRaw `json:"presentation" swaggertype:"object"`
 	CreatedAt    *string  `json:"createdAt"`
 	Views        *int64   `json:"views"`
 }
@@ -61,6 +63,7 @@ func (r *CreateMomentReq) UnmarshalJSON(data []byte) error {
 	r.AllowComment = aux.AllowComment
 	r.IsOriginal = aux.IsOriginal
 	r.ExtInfo = aux.ExtInfo
+	r.Presentation = aux.Presentation
 	r.Views = aux.Views
 
 	if aux.CreatedAt == nil {
@@ -95,6 +98,7 @@ type UpdateMomentReq struct {
 	AllowComment *bool    `json:"allowComment,omitempty"`
 	IsOriginal   bool     `json:"isOriginal"`
 	ExtInfo      *JSONRaw `json:"extInfo,omitempty" swaggertype:"object"`
+	Presentation *JSONRaw `json:"presentation,omitempty" swaggertype:"object"`
 }
 
 // ListMomentsReq 手记列表查询请求。

@@ -289,7 +289,7 @@ async function copyInsertSnippet() {
                 </NButton>
               </div>
               <pre
-                class="overflow-x-auto rounded border border-[var(--divider-color)] bg-[var(--code-color)] px-3 py-2 font-mono text-xs leading-relaxed"
+                class="overflow-x-auto rounded-naive border border-naive-border bg-[var(--code-color)] px-3 py-2 font-mono text-xs leading-relaxed"
                 >{{ insertSnippet }}</pre>
             </div>
 
@@ -325,7 +325,7 @@ async function copyInsertSnippet() {
 
             <div
               v-if="blockBody"
-              class="rounded border border-[var(--divider-color)] px-3 py-2 text-xs"
+              class="rounded-naive border border-naive-border px-3 py-2 text-xs"
             >
               <span class="font-medium">正文内容区（{{ blockBody.label || '内容' }}）：</span>
               <span class="text-[var(--text-color-3)]">
@@ -392,7 +392,7 @@ async function copyInsertSnippet() {
                     updateItem.changedFiles?.length ||
                     updateItem.removedFiles?.length)
                 "
-                class="rounded border border-[var(--divider-color)] px-3 py-2 text-xs"
+                class="rounded-naive border border-naive-border px-3 py-2 text-xs"
               >
                 <div class="mb-1 font-medium">新版本文件变更</div>
                 <div

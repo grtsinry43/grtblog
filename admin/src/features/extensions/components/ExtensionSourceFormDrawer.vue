@@ -146,7 +146,7 @@ function handleSubmit() {
             <div class="w-full space-y-2">
               <div
                 v-if="editingSource?.hasAuthToken"
-                class="flex items-center justify-between rounded border border-[var(--divider-color)] px-3 py-2 text-xs"
+                class="flex items-center justify-between rounded-naive border border-naive-border px-3 py-2 text-xs"
               >
                 <div class="flex items-center gap-2">
                   <NTag

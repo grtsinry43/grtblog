@@ -2007,6 +2007,66 @@
                 }
             }
         },
+        "/admin/extensions/site-effects": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "获取全站效果规则配置",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.SiteEffectsConfigResp"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "更新全站效果规则配置",
+                "parameters": [
+                    {
+                        "description": "全站效果规则",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.UpdateSiteEffectsReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.SiteEffectsConfigResp"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/extensions/{id}": {
             "delete": {
                 "security": [
@@ -7637,6 +7697,25 @@
                 }
             }
         },
+        "/public/extensions/site-effects": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Extension"
+                ],
+                "summary": "获取公开的全站效果规则与扩展引用",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.PublicSiteEffectsResp"
+                        }
+                    }
+                }
+            }
+        },
         "/public/friend-links": {
             "get": {
                 "produces": [
@@ -9600,6 +9679,9 @@
                 "metrics": {
                     "$ref": "#/definitions/contract.MetricsResp"
                 },
+                "presentation": {
+                    "type": "object"
+                },
                 "shortUrl": {
                     "type": "string"
                 },
@@ -10234,6 +10316,9 @@
                 "leadIn": {
                     "type": "string"
                 },
+                "presentation": {
+                    "type": "object"
+                },
                 "shortUrl": {
                     "type": "string"
                 },
@@ -10486,6 +10571,9 @@
                 "isTop": {
                     "type": "boolean"
                 },
+                "presentation": {
+                    "type": "object"
+                },
                 "shortUrl": {
                     "type": "string"
                 },
@@ -10555,6 +10643,9 @@
                 },
                 "isEnabled": {
                     "type": "boolean"
+                },
+                "presentation": {
+                    "type": "object"
                 },
                 "shortUrl": {
                     "type": "string"
@@ -13099,6 +13190,9 @@
                 "metrics": {
                     "$ref": "#/definitions/contract.MetricsResp"
                 },
+                "presentation": {
+                    "type": "object"
+                },
                 "shortUrl": {
                     "type": "string"
                 },
@@ -13372,6 +13466,9 @@
                 "metrics": {
                     "$ref": "#/definitions/contract.MetricsResp"
                 },
+                "presentation": {
+                    "type": "object"
+                },
                 "shortUrl": {
                     "type": "string"
                 },
@@ -13435,6 +13532,26 @@
                 },
                 "total": {
                     "type": "integer"
+                }
+            }
+        },
+        "contract.PublicSiteEffectsResp": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "extensions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.ExtensionRefResp"
+                    }
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.SiteEffectRuleResp"
+                    }
                 }
             }
         },
@@ -13627,6 +13744,100 @@
             "properties": {
                 "isTop": {
                     "type": "boolean"
+                }
+            }
+        },
+        "contract.SiteEffectRuleReq": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "routes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "schedule": {
+                    "$ref": "#/definitions/contract.SiteEffectScheduleReq"
+                },
+                "use": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.SiteEffectRuleResp": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "routes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "schedule": {
+                    "$ref": "#/definitions/contract.SiteEffectScheduleResp"
+                },
+                "use": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.SiteEffectScheduleReq": {
+            "type": "object",
+            "properties": {
+                "end": {
+                    "type": "string"
+                },
+                "start": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.SiteEffectScheduleResp": {
+            "type": "object",
+            "properties": {
+                "end": {
+                    "type": "string"
+                },
+                "start": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.SiteEffectsConfigResp": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.SiteEffectRuleResp"
+                    }
                 }
             }
         },
@@ -14256,6 +14467,9 @@
                 "leadIn": {
                     "type": "string"
                 },
+                "presentation": {
+                    "type": "object"
+                },
                 "shortUrl": {
                     "type": "string"
                 },
@@ -14415,6 +14629,9 @@
                 "isTop": {
                     "type": "boolean"
                 },
+                "presentation": {
+                    "type": "object"
+                },
                 "shortUrl": {
                     "type": "string"
                 },
@@ -14482,12 +14699,29 @@
                 "isEnabled": {
                     "type": "boolean"
                 },
+                "presentation": {
+                    "type": "object"
+                },
                 "shortUrl": {
                     "type": "string"
                 },
                 "title": {
                     "type": "string",
                     "maxLength": 255
+                }
+            }
+        },
+        "contract.UpdateSiteEffectsReq": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.SiteEffectRuleReq"
+                    }
                 }
             }
         },

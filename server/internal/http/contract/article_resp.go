@@ -28,6 +28,7 @@ type ArticleResp struct {
 	AllowComment               bool               `json:"allowComment"`
 	IsOriginal                 bool               `json:"isOriginal"`
 	ExtInfo                    *JSONRaw           `json:"extInfo,omitempty" swaggertype:"object"`
+	Presentation               *JSONRaw           `json:"presentation,omitempty" swaggertype:"object"`
 	Extensions                 []ExtensionRefResp `json:"extensions,omitempty"`
 	Tags                       []TagResp          `json:"tags,omitempty"`
 	Metrics                    *MetricsResp       `json:"metrics,omitempty"`

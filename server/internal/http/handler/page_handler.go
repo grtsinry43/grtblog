@@ -59,6 +59,10 @@ func (h *PageHandler) CreatePage(c *fiber.Ctx) error {
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
 	}
+	presentation, err := validateContentPresentation(c.Context(), h.extResolver, req.Presentation, nil)
+	if err != nil {
+		return err
+	}
 
 	cmd := page.CreatePageCmd{
 		Title:        req.Title,
@@ -70,6 +74,7 @@ func (h *PageHandler) CreatePage(c *fiber.Ctx) error {
 		IsEnabled:    req.IsEnabled,
 		IsBuiltin:    req.IsBuiltin,
 		ExtInfo:      extInfo,
+		Presentation: presentation,
 		CreatedAt:    req.CreatedAt,
 		Views:        req.Views,
 	}
@@ -130,18 +135,33 @@ func (h *PageHandler) UpdatePage(c *fiber.Ctx) error {
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
 	}
+	var presentation []byte
+	updatePresentation := false
+	if req.Presentation != nil {
+		var existingPresentation []byte
+		if existing, getErr := h.svc.GetPageByID(c.Context(), id); getErr == nil && existing != nil {
+			existingPresentation = existing.Presentation
+		}
+		presentation, err = validateContentPresentation(c.Context(), h.extResolver, req.Presentation, existingPresentation)
+		if err != nil {
+			return err
+		}
+		updatePresentation = true
+	}
 
 	cmd := page.UpdatePageCmd{
-		ID:           id,
-		Title:        req.Title,
-		Description:  req.Description,
-		AISummary:    req.AISummary,
-		Content:      req.Content,
-		ShortURL:     req.ShortURL,
-		AllowComment: req.AllowComment,
-		IsEnabled:    req.IsEnabled,
-		IsBuiltin:    req.IsBuiltin,
-		ExtInfo:      extInfo,
+		ID:                 id,
+		Title:              req.Title,
+		Description:        req.Description,
+		AISummary:          req.AISummary,
+		Content:            req.Content,
+		ShortURL:           req.ShortURL,
+		AllowComment:       req.AllowComment,
+		IsEnabled:          req.IsEnabled,
+		IsBuiltin:          req.IsBuiltin,
+		ExtInfo:            extInfo,
+		Presentation:       presentation,
+		UpdatePresentation: updatePresentation,
 	}
 
 	updatedPage, err := h.svc.UpdatePage(c.Context(), cmd)
@@ -539,7 +559,8 @@ func (h *PageHandler) toPageResp(ctx context.Context, pageItem *content.Page) (*
 		IsHot:            false,
 		AllowComment:     h.allowCommentByAreaID(ctx, pageItem.CommentID),
 		ExtInfo:          jsonRawFromBytes(pageItem.ExtInfo),
-		Extensions:       resolveContentExtensionRefs(ctx, h.extResolver, pageItem.Content),
+		Presentation:     jsonRawFromBytes(pageItem.Presentation),
+		Extensions:       resolveContentExtensionRefs(ctx, h.extResolver, pageItem.Content, pageItem.Presentation),
 		ContentUpdatedAt: pageItem.ContentUpdatedAt,
 		Metrics: &contract.MetricsResp{
 			Views:    0,

@@ -75,6 +75,7 @@ func (s *Service) CreateArticle(ctx context.Context, authorID int64, cmd CreateA
 		IsHot:            false,
 		IsOriginal:       cmd.IsOriginal,
 		ExtInfo:          mergeExtInfoKeepingFederation(nil, cmd.ExtInfo),
+		Presentation:     cmd.Presentation,
 		ContentUpdatedAt: createdAt,
 		CreatedAt:        createdAt,
 	}
@@ -175,6 +176,9 @@ func (s *Service) UpdateArticle(ctx context.Context, cmd UpdateArticleCmd) (*con
 	existing.IsTop = cmd.IsTop
 	existing.IsOriginal = cmd.IsOriginal
 	existing.ExtInfo = mergeExtInfoKeepingFederation(existing.ExtInfo, cmd.ExtInfo)
+	if cmd.UpdatePresentation {
+		existing.Presentation = cmd.Presentation
+	}
 
 	if err := s.repo.UpdateArticle(ctx, existing); err != nil {
 		return nil, err

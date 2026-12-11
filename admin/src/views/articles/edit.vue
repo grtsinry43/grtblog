@@ -1,13 +1,28 @@
 <script setup lang="ts">
 import { PreviewLink20Regular } from '@vicons/fluent'
 import { PaperPlaneOutline, SaveOutline } from '@vicons/ionicons5'
-import { NButton, NButtonGroup, NInput, NPopover, useMessage } from 'naive-ui'
-import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, toRaw, toRef, watch } from 'vue'
+import { NBadge, NButton, NButtonGroup, NInput, NPopover, NTooltip, useMessage } from 'naive-ui'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onActivated,
+  onMounted,
+  onUnmounted,
+  ref,
+  toRaw,
+  toRef,
+  watch,
+} from 'vue'
 
 // 组件
 import MarkdownEditor from '@/components/markdown-editor/MarkdownEditor.vue'
 import MarkdownPreview from '@/components/markdown-editor/MarkdownPreview.vue'
 import { parseFederationSignals } from '@/composables/markdown-editor/utils/federation-signals'
+import {
+  countPresentationItems,
+  normalizePresentation,
+} from '@/features/extensions/model/presentation'
 import {
   getArticleFederationInteractions,
   resetArticleFederationSignals,
@@ -78,7 +93,13 @@ const { cursorPos, selectionStats, statsIdle, markActivity, handleCursorChange, 
   useEditorStats()
 
 // 4. 视图状态管理
+const ContentPresentationPane = defineAsyncComponent(
+  () => import('@/features/extensions/components/ContentPresentationPane.vue'),
+)
+
 const showMeta = ref(false)
+const editorPaneTab = ref<'content' | 'presentation'>('content')
+const presentationCount = computed(() => countPresentationItems(form.presentation))
 const loadedArticle = ref<ArticleDetail | null>(null)
 const apPublishing = ref(false)
 const isYearSummary = ref(false)
@@ -438,6 +459,7 @@ function buildPreviewPayload() {
     categoryId: form.categoryId,
     commentAreaId: null,
     extInfo: safeExtInfo,
+    presentation: normalizePresentation(form.presentation),
     toc: undefined,
     tags: safeTags,
     metrics: loadedArticle.value ? { views: 0, likes: 0, comments: 0 } : undefined,
@@ -552,6 +574,7 @@ watch(
     form.isOriginal,
     form.tagIds,
     extInfo.value,
+    form.presentation,
   ],
   () => {
     schedulePreviewPayload()
@@ -639,6 +662,29 @@ watch([isYearSummary, yearSummaryYear], () => {
             <template #icon><div class="iconify text-xl ph--sliders-horizontal" /></template>
           </NButton>
 
+          <NTooltip>
+            <template #trigger>
+              <NBadge
+                dot
+                :show="presentationCount > 0 && editorPaneTab === 'content'"
+                :offset="[-3, 3]"
+              >
+                <NButton
+                  quaternary
+                  circle
+                  size="small"
+                  :type="editorPaneTab === 'presentation' ? 'primary' : 'default'"
+                  @click="
+                    editorPaneTab = editorPaneTab === 'presentation' ? 'content' : 'presentation'
+                  "
+                >
+                  <template #icon><div class="iconify text-xl ph--paint-brush" /></template>
+                </NButton>
+              </NBadge>
+            </template>
+            {{ editorPaneTab === 'presentation' ? '返回正文编辑' : '外观与脚本' }}
+          </NTooltip>
+
           <NButton
             quaternary
             circle
@@ -674,38 +720,48 @@ watch([isYearSummary, yearSummaryYear], () => {
         class="editor-container grid h-full min-h-0 w-full"
         :class="showPreview ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'"
       >
-        <div
-          class="pane editor-pane relative h-full overflow-auto"
-          @scroll="markActivity"
-          @wheel="markActivity"
-        >
-          <MarkdownEditor
-            ref="editorCompRef"
-            v-model="form.content"
-            :realtime-ai="realtimeAiPrefs.enabled"
-            :realtime-ai-completion="realtimeAiPrefs.completion"
-            :realtime-ai-completion-pace="realtimeAiPrefs.completionPace"
-            :realtime-ai-margin-notes="realtimeAiPrefs.marginNotes"
-            :realtime-ai-lint="realtimeAiPrefs.lint"
-            :article-title="form.title"
-            class="h-full min-h-full"
-            @cursor-change="handleCursorChange"
-            @ai-status-change="(s) => (realtimeAiStatus = s)"
-          />
+        <div class="pane editor-pane relative flex h-full min-h-0 flex-col overflow-hidden">
+          <div
+            v-show="editorPaneTab === 'content'"
+            class="relative min-h-0 flex-1 overflow-auto"
+            @scroll="markActivity"
+            @wheel="markActivity"
+          >
+            <MarkdownEditor
+              ref="editorCompRef"
+              v-model="form.content"
+              :realtime-ai="realtimeAiPrefs.enabled"
+              :realtime-ai-completion="realtimeAiPrefs.completion"
+              :realtime-ai-completion-pace="realtimeAiPrefs.completionPace"
+              :realtime-ai-margin-notes="realtimeAiPrefs.marginNotes"
+              :realtime-ai-lint="realtimeAiPrefs.lint"
+              :article-title="form.title"
+              class="h-full min-h-full"
+              @cursor-change="handleCursorChange"
+              @ai-status-change="(s) => (realtimeAiStatus = s)"
+            />
 
-          <EditorStatsOverlay
-            :idle="statsIdle"
-            :cursor-line="cursorPos.line"
-            :cursor-column="cursorPos.column"
-            :reading-minutes="stats.readingMinutes"
-            :char-count="stats.charCount"
-            :chinese-char-count="stats.chineseCharCount"
-            :word-count="stats.wordCount"
-            :total-char-count="stats.totalCharCount"
-            :paragraph-count="stats.paragraphCount"
-            :selection-total="selectionStats.total"
-            :selection-chars="selectionStats.chars"
-          />
+            <EditorStatsOverlay
+              :idle="statsIdle"
+              :cursor-line="cursorPos.line"
+              :cursor-column="cursorPos.column"
+              :reading-minutes="stats.readingMinutes"
+              :char-count="stats.charCount"
+              :chinese-char-count="stats.chineseCharCount"
+              :word-count="stats.wordCount"
+              :total-char-count="stats.totalCharCount"
+              :paragraph-count="stats.paragraphCount"
+              :selection-total="selectionStats.total"
+              :selection-chars="selectionStats.chars"
+            />
+          </div>
+
+          <div
+            v-if="editorPaneTab === 'presentation'"
+            class="min-h-0 flex-1 overflow-hidden"
+          >
+            <ContentPresentationPane v-model="form.presentation" />
+          </div>
         </div>
 
         <div

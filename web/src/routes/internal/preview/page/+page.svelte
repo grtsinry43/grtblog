@@ -4,7 +4,7 @@
 	import PageDetail from '$lib/features/page/components/PageDetail.svelte';
 	import type { PageDetail as PageDetailModel, TOCNode } from '$lib/features/page/types';
 	import { windowMessage } from '$lib/shared/actions/window-message';
-	import type { ExtensionResolvedRef } from '$shared/extensions';
+	import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 
 	type PreviewPagePayload = {
 		id?: number;
@@ -21,6 +21,7 @@
 		metrics?: PageDetailModel['metrics'];
 		createdAt?: string;
 		updatedAt?: string;
+		presentation?: ContentPresentation | null;
 		devExtensions?: ExtensionResolvedRef[];
 		devReloadNonce?: number;
 	};
@@ -43,6 +44,7 @@
 			contentHash: payload.contentHash ?? '',
 			commentAreaId: payload.commentAreaId ?? null,
 			shortUrl: payload.shortUrl ?? '',
+			presentation: payload.presentation ?? null,
 			isEnabled: payload.isEnabled ?? true,
 			isBuiltin: payload.isBuiltin ?? false,
 			metrics: payload.metrics,

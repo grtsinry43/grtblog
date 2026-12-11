@@ -75,6 +75,7 @@ type Article struct {
 	IsHot                      bool           `gorm:"column:is_hot"`
 	IsOriginal                 bool           `gorm:"column:is_original"`
 	ExtInfo                    []byte         `gorm:"column:ext_info;type:jsonb"`
+	Presentation               []byte         `gorm:"column:presentation;type:jsonb"`
 	ContentUpdatedAt           time.Time      `gorm:"column:content_updated_at"`
 	CreatedAt                  time.Time      `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt                  time.Time      `gorm:"column:updated_at;autoUpdateTime"`
@@ -113,6 +114,7 @@ type Moment struct {
 	IsHot                      bool           `gorm:"column:is_hot"`
 	IsOriginal                 bool           `gorm:"column:is_original"`
 	ExtInfo                    []byte         `gorm:"column:ext_info;type:jsonb"`
+	Presentation               []byte         `gorm:"column:presentation;type:jsonb"`
 	ContentUpdatedAt           time.Time      `gorm:"column:content_updated_at"`
 	CreatedAt                  time.Time      `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt                  time.Time      `gorm:"column:updated_at;autoUpdateTime"`
@@ -144,6 +146,7 @@ type Page struct {
 	ContentHash      string         `gorm:"column:content_hash;size:32;not null"`
 	CommentID        *int64         `gorm:"column:comment_id"`
 	ExtInfo          []byte         `gorm:"column:ext_info;type:jsonb"`
+	Presentation     []byte         `gorm:"column:presentation;type:jsonb"`
 	ContentUpdatedAt time.Time      `gorm:"column:content_updated_at"`
 	CreatedAt        time.Time      `gorm:"column:created_at;autoCreateTime"`
 	UpdatedAt        time.Time      `gorm:"column:updated_at;autoUpdateTime"`

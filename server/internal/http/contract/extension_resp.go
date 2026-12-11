@@ -128,3 +128,28 @@ type UpdateExtensionModeResp struct {
 	DisclaimerAcceptedAt string `json:"disclaimerAcceptedAt"`
 	DisabledCount        int    `json:"disabledCount"`
 }
+
+type SiteEffectScheduleResp struct {
+	Type  string `json:"type"`
+	Start string `json:"start,omitempty"`
+	End   string `json:"end,omitempty"`
+}
+
+type SiteEffectRuleResp struct {
+	Use      string                  `json:"use"`
+	Enabled  bool                    `json:"enabled"`
+	Params   map[string]string       `json:"params,omitempty"`
+	Schedule *SiteEffectScheduleResp `json:"schedule,omitempty"`
+	Routes   []string                `json:"routes,omitempty"`
+}
+
+type SiteEffectsConfigResp struct {
+	Enabled bool                 `json:"enabled"`
+	Rules   []SiteEffectRuleResp `json:"rules"`
+}
+
+type PublicSiteEffectsResp struct {
+	Enabled    bool                 `json:"enabled"`
+	Rules      []SiteEffectRuleResp `json:"rules"`
+	Extensions []ExtensionRefResp   `json:"extensions"`
+}

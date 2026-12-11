@@ -73,6 +73,7 @@ type Article struct {
 	IsHot                      bool
 	IsOriginal                 bool
 	ExtInfo                    []byte
+	Presentation               []byte
 	ContentUpdatedAt           time.Time
 	InitialViews               int64
 	CreatedAt                  time.Time
@@ -115,6 +116,7 @@ type Moment struct {
 	IsHot                      bool
 	IsOriginal                 bool
 	ExtInfo                    []byte
+	Presentation               []byte
 	ContentUpdatedAt           time.Time
 	InitialViews               int64
 	CreatedAt                  time.Time
@@ -131,18 +133,19 @@ type MomentMetrics struct {
 }
 
 type Page struct {
-	ID           int64
-	Title        string
-	Description  *string
-	AISummary    *string
-	ShortURL     string
-	IsEnabled    bool
-	IsBuiltin    bool
-	TOC          []TOCNode
-	Content      string
-	ContentHash  string
-	CommentID    *int64
+	ID               int64
+	Title            string
+	Description      *string
+	AISummary        *string
+	ShortURL         string
+	IsEnabled        bool
+	IsBuiltin        bool
+	TOC              []TOCNode
+	Content          string
+	ContentHash      string
+	CommentID        *int64
 	ExtInfo          []byte
+	Presentation     []byte
 	ContentUpdatedAt time.Time
 	InitialViews     int64
 	CreatedAt        time.Time

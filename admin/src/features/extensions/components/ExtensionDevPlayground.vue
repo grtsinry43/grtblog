@@ -518,9 +518,7 @@ function openStandalone() {
 
 <template>
   <div class="grid grid-cols-1 gap-4 xl:grid-cols-[380px_1fr]">
-    <div
-      class="flex flex-col gap-3 rounded-lg border border-neutral-200/70 p-4 dark:border-neutral-800"
-    >
+    <div class="flex flex-col gap-3 rounded-naive border border-naive-border p-4">
       <div class="flex items-center justify-between">
         <span class="text-sm font-medium">渲染来源</span>
         <NRadioGroup
@@ -725,7 +723,7 @@ function openStandalone() {
     </div>
 
     <div
-      class="flex min-h-[540px] flex-col overflow-hidden rounded-lg border border-neutral-200/70 dark:border-neutral-800"
+      class="flex min-h-[540px] flex-col overflow-hidden rounded-naive border border-naive-border"
     >
       <div
         class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/70 px-4 py-2.5 dark:border-neutral-800"
@@ -835,7 +833,7 @@ function openStandalone() {
             ESM，然后在左侧填入地址点击「连接并渲染」即可实时预览。
           </p>
 
-          <div class="rounded-lg border border-neutral-200/70 p-3.5 dark:border-neutral-800">
+          <div class="rounded-naive border border-naive-border p-3.5">
             <div class="flex items-center justify-between text-xs font-medium">
               <span>方式 A：SDK 一键开发服务（支持多包仓库根目录或单个扩展目录）</span>
               <NButton
@@ -854,7 +852,7 @@ function openStandalone() {
             </div>
           </div>
 
-          <div class="rounded-lg border border-neutral-200/70 p-3.5 dark:border-neutral-800">
+          <div class="rounded-naive border border-naive-border p-3.5">
             <div class="flex items-center justify-between text-xs font-medium">
               <span>方式 B：Vite 构建预览（通用静态服务）</span>
               <NButton

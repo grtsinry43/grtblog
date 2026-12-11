@@ -91,6 +91,10 @@ func (h *ArticleHandler) CreateArticle(c *fiber.Ctx) error {
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
 	}
+	presentation, err := validateContentPresentation(c.Context(), h.extResolver, req.Presentation, nil)
+	if err != nil {
+		return err
+	}
 
 	var cmd article.CreateArticleCmd
 	if err := copier.Copy(&cmd, req); err != nil {
@@ -101,6 +105,7 @@ func (h *ArticleHandler) CreateArticle(c *fiber.Ctx) error {
 		cmd.AllowComment = &defaultAllow
 	}
 	cmd.ExtInfo = extInfo
+	cmd.Presentation = presentation
 
 	createdArticle, err := h.svc.CreateArticle(c.Context(), claims.UserID, cmd)
 	if err != nil {
@@ -160,6 +165,19 @@ func (h *ArticleHandler) UpdateArticle(c *fiber.Ctx) error {
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
 	}
+	var presentation []byte
+	updatePresentation := false
+	if req.Presentation != nil {
+		var existingPresentation []byte
+		if existing, getErr := h.svc.GetArticleByID(c.Context(), id); getErr == nil && existing != nil {
+			existingPresentation = existing.Presentation
+		}
+		presentation, err = validateContentPresentation(c.Context(), h.extResolver, req.Presentation, existingPresentation)
+		if err != nil {
+			return err
+		}
+		updatePresentation = true
+	}
 
 	var cmd article.UpdateArticleCmd
 	if err := copier.Copy(&cmd, req); err != nil {
@@ -167,6 +185,8 @@ func (h *ArticleHandler) UpdateArticle(c *fiber.Ctx) error {
 	}
 	cmd.ID = id
 	cmd.ExtInfo = extInfo
+	cmd.Presentation = presentation
+	cmd.UpdatePresentation = updatePresentation
 
 	updatedArticle, err := h.svc.UpdateArticle(c.Context(), cmd)
 	if err != nil {
@@ -826,7 +846,8 @@ func (h *ArticleHandler) toArticleResp(ctx context.Context, article *content.Art
 	}
 	resp.TOC = mapTOCNodes(article.TOC)
 	resp.ExtInfo = jsonRawFromBytes(article.ExtInfo)
-	resp.Extensions = resolveContentExtensionRefs(ctx, h.extResolver, article.Content)
+	resp.Presentation = jsonRawFromBytes(article.Presentation)
+	resp.Extensions = resolveContentExtensionRefs(ctx, h.extResolver, article.Content, article.Presentation)
 	resp.AllowComment = h.allowCommentByAreaID(ctx, article.CommentID)
 	resp.FediverseObjectURL = h.buildFediverseObjectURL(ctx, article)
 

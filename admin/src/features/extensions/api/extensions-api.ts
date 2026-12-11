@@ -13,6 +13,7 @@ import type {
   UpdateExtensionSourcePayload,
   UpgradeExtensionPayload,
 } from '../model/types'
+import type { SiteEffectsConfig } from '@shared/extensions'
 
 const sourcesBasePath = '/admin/extension-sources'
 const extensionsBasePath = '/admin/extensions'
@@ -103,5 +104,16 @@ export function toggleExtensionEnabled(id: number, enabled: boolean) {
 export function uninstallExtension(id: number) {
   return request<{ id: number }>(`${extensionsBasePath}/${id}`, {
     method: 'DELETE',
+  })
+}
+
+export function getSiteEffectsConfig() {
+  return request<SiteEffectsConfig>(`${extensionsBasePath}/site-effects`)
+}
+
+export function updateSiteEffectsConfig(payload: SiteEffectsConfig) {
+  return request<SiteEffectsConfig>(`${extensionsBasePath}/site-effects`, {
+    method: 'PUT',
+    body: payload,
   })
 }

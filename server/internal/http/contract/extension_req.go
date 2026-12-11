@@ -33,3 +33,22 @@ type UpdateExtensionModeReq struct {
 	Mode             string `json:"mode"`
 	AcceptDisclaimer bool   `json:"acceptDisclaimer"`
 }
+
+type SiteEffectScheduleReq struct {
+	Type  string `json:"type"`
+	Start string `json:"start,omitempty"`
+	End   string `json:"end,omitempty"`
+}
+
+type SiteEffectRuleReq struct {
+	Use      string                 `json:"use"`
+	Enabled  bool                   `json:"enabled"`
+	Params   map[string]string      `json:"params,omitempty"`
+	Schedule *SiteEffectScheduleReq `json:"schedule,omitempty"`
+	Routes   []string               `json:"routes,omitempty"`
+}
+
+type UpdateSiteEffectsReq struct {
+	Enabled bool                `json:"enabled"`
+	Rules   []SiteEffectRuleReq `json:"rules"`
+}

@@ -32,6 +32,7 @@
 	import { getProfile } from '$lib/features/auth/api';
 	import { userStore } from '$lib/shared/stores/userStore';
 	import { get } from 'svelte/store';
+	import SiteEffectBootstrap from '$lib/shared/extensions/SiteEffectBootstrap.svelte';
 
 	function logClientRuntimeError(
 		kind: 'error' | 'unhandledrejection',
@@ -490,6 +491,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <Toaster />
+<SiteEffectBootstrap />
 {#snippet globalNotificationFallback()}
 	<div></div>
 {/snippet}

@@ -17,6 +17,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   detail: [extension: ExtensionRecord]
+  configureSiteEffect: [extension: ExtensionRecord]
   toggleEnabled: [extension: ExtensionRecord, enabled: boolean]
   upgrade: [item: ExtensionCatalogItem]
   rollback: [extension: ExtensionRecord]
@@ -94,7 +95,7 @@ function getUpdateItem(ext: ExtensionRecord): ExtensionCatalogItem | null {
             <div class="flex items-start justify-between gap-3">
               <div class="flex min-w-0 items-center gap-3">
                 <div
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--primary-color-suppl)]/15 text-[var(--primary-color)]"
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-naive bg-[var(--primary-color-suppl)]/15 text-[var(--primary-color)]"
                 >
                   <span
                     class="iconify text-xl"
@@ -160,7 +161,7 @@ function getUpdateItem(ext: ExtensionRecord): ExtensionCatalogItem | null {
           </div>
 
           <div
-            class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--divider-color)] pt-3"
+            class="flex flex-wrap items-center justify-between gap-2 border-t border-naive-border pt-3"
           >
             <span class="text-xs text-[var(--text-color-3)]">
               {{ item.manifest?.author ? `作者：${item.manifest.author}` : '' }}
@@ -175,6 +176,15 @@ function getUpdateItem(ext: ExtensionRecord): ExtensionCatalogItem | null {
                 @click="emit('upgrade', getUpdateItem(item)!)"
               >
                 更新
+              </NButton>
+              <NButton
+                v-if="item.kind === 'site-effect'"
+                size="small"
+                secondary
+                type="info"
+                @click="emit('configureSiteEffect', item)"
+              >
+                配置规则
               </NButton>
               <NButton
                 size="small"

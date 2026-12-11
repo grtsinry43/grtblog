@@ -549,6 +549,7 @@ func (r *ContentRepository) CreateArticle(ctx context.Context, article *content.
 		IsHot:                      article.IsHot,
 		IsOriginal:                 article.IsOriginal,
 		ExtInfo:                    article.ExtInfo,
+		Presentation:               article.Presentation,
 		ContentUpdatedAt:           article.ContentUpdatedAt,
 		CreatedAt:                  article.CreatedAt,
 	}
@@ -660,6 +661,7 @@ func (r *ContentRepository) UpdateArticle(ctx context.Context, article *content.
 		"is_hot":                        article.IsHot,
 		"is_original":                   article.IsOriginal,
 		"ext_info":                      article.ExtInfo,
+		"presentation":                  article.Presentation,
 		"content_updated_at":            article.ContentUpdatedAt,
 		"updated_at":                    now,
 	}
@@ -947,6 +949,7 @@ func (r *ContentRepository) CreateMoment(ctx context.Context, moment *content.Mo
 		IsHot:            moment.IsHot,
 		IsOriginal:       moment.IsOriginal,
 		ExtInfo:          moment.ExtInfo,
+		Presentation:     moment.Presentation,
 		ContentUpdatedAt: moment.ContentUpdatedAt,
 		CreatedAt:        moment.CreatedAt,
 	}
@@ -1056,6 +1059,7 @@ func (r *ContentRepository) UpdateMoment(ctx context.Context, moment *content.Mo
 		"is_hot":                        moment.IsHot,
 		"is_original":                   moment.IsOriginal,
 		"ext_info":                      moment.ExtInfo,
+		"presentation":                  moment.Presentation,
 		"content_updated_at":            moment.ContentUpdatedAt,
 		"updated_at":                    now,
 	}
@@ -1233,6 +1237,7 @@ func (r *ContentRepository) CreatePage(ctx context.Context, page *content.Page) 
 		IsEnabled:        page.IsEnabled,
 		IsBuiltin:        page.IsBuiltin,
 		ExtInfo:          page.ExtInfo,
+		Presentation:     page.Presentation,
 		ContentUpdatedAt: page.ContentUpdatedAt,
 		CreatedAt:        page.CreatedAt,
 	}
@@ -1320,6 +1325,7 @@ func (r *ContentRepository) UpdatePage(ctx context.Context, page *content.Page) 
 		"is_enabled":         page.IsEnabled,
 		"is_builtin":         page.IsBuiltin,
 		"ext_info":           page.ExtInfo,
+		"presentation":       page.Presentation,
 		"content_updated_at": page.ContentUpdatedAt,
 		"updated_at":         now,
 	}
@@ -1465,6 +1471,7 @@ func (r *ContentRepository) modelToArticle(am *model.Article) *content.Article {
 		IsHot:                      am.IsHot,
 		IsOriginal:                 am.IsOriginal,
 		ExtInfo:                    am.ExtInfo,
+		Presentation:               am.Presentation,
 		ContentUpdatedAt:           am.ContentUpdatedAt,
 		CreatedAt:                  am.CreatedAt,
 		UpdatedAt:                  am.UpdatedAt,
@@ -1499,6 +1506,7 @@ func (r *ContentRepository) modelToMoment(mm *model.Moment) *content.Moment {
 		IsHot:                      mm.IsHot,
 		IsOriginal:                 mm.IsOriginal,
 		ExtInfo:                    mm.ExtInfo,
+		Presentation:               mm.Presentation,
 		ContentUpdatedAt:           mm.ContentUpdatedAt,
 		CreatedAt:                  mm.CreatedAt,
 		UpdatedAt:                  mm.UpdatedAt,
@@ -1526,6 +1534,7 @@ func (r *ContentRepository) modelToPage(pm *model.Page) *content.Page {
 		IsEnabled:        pm.IsEnabled,
 		IsBuiltin:        pm.IsBuiltin,
 		ExtInfo:          pm.ExtInfo,
+		Presentation:     pm.Presentation,
 		ContentUpdatedAt: pm.ContentUpdatedAt,
 		CreatedAt:        pm.CreatedAt,
 		UpdatedAt:        pm.UpdatedAt,

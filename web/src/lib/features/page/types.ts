@@ -1,4 +1,4 @@
-import type { ExtensionResolvedRef } from '$shared/extensions';
+import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
 import type { TOCNode } from '$lib/shared/types/toc';
 
 export type { TOCNode };
@@ -29,6 +29,7 @@ export type PageDetail = {
 	contentHash: string;
 	commentAreaId?: number | null;
 	shortUrl: string;
+	presentation?: ContentPresentation | null;
 	extensions?: ExtensionResolvedRef[];
 	isEnabled: boolean;
 	isBuiltin: boolean;

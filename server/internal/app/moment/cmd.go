@@ -17,26 +17,29 @@ type CreateMomentCmd struct {
 	AllowComment *bool
 	IsOriginal   bool
 	ExtInfo      []byte
+	Presentation []byte
 	CreatedAt    *time.Time // 可选：因为可能会有自定义发布时间的需求
 	Views        *int64     // 可选：迁移时可指定初始阅读量
 }
 
 // UpdateMomentCmd 更新手记命令。
 type UpdateMomentCmd struct {
-	ID           int64
-	Title        string
-	Summary      string
-	AISummary    *string
-	Content      string
-	Image        *string
-	ColumnID     *int64
-	TopicIDs     []int64
-	ShortURL     string
-	IsPublished  bool
-	IsTop        bool
-	AllowComment *bool
-	IsOriginal   bool
-	ExtInfo      []byte
+	ID                 int64
+	Title              string
+	Summary            string
+	AISummary          *string
+	Content            string
+	Image              *string
+	ColumnID           *int64
+	TopicIDs           []int64
+	ShortURL           string
+	IsPublished        bool
+	IsTop              bool
+	AllowComment       *bool
+	IsOriginal         bool
+	ExtInfo            []byte
+	Presentation       []byte
+	UpdatePresentation bool
 }
 
 // BatchSetPublishedCmd 批量设置手记发布状态命令。

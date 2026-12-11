@@ -3,6 +3,7 @@
 	import { postDetailCtx } from '$lib/features/post/context';
 	import { buildImageExtInfoState, imageExtInfoCtx } from '$lib/shared/markdown/image-ext-info';
 	import { extensionRefsCtx } from '$lib/shared/extensions/context';
+	import { hasPresentation } from '$lib/shared/extensions/effect-runtime';
 	import PostDetailHeader from './post-detail/PostDetailHeader.svelte';
 	import PostDetailMain from './post-detail/PostDetailMain.svelte';
 	import { detailHeroBgSrc } from '$lib/shared/stores/detailHeroBg';
@@ -30,6 +31,14 @@
 	const postExtInfoStore = postDetailCtx.selectModelData((data) => data?.extInfo ?? null, {
 		equals: (a, b) => a === b
 	});
+	const postPresentationStore = postDetailCtx.selectModelData(
+		(data) => data?.presentation ?? null,
+		{
+			equals: (a, b) => a === b
+		}
+	);
+	let articleEl = $state<HTMLElement | null>(null);
+	const scopeId = $derived(`article-${$postIdStore ?? 'preview'}`);
 	const devOverrides = $derived.by(() => {
 		if (!preview || !devExtensions.length) return undefined;
 		const map: Record<string, ExtensionResolvedRef> = {};
@@ -61,9 +70,14 @@
 {#if $hasPostStore}
 	<StickyHeader title={$postTitleStore} showReadingSettings />
 
-	<article class="article-enter space-y-10">
+	<article bind:this={articleEl} data-content-scope={scopeId} class="article-enter space-y-10">
 		<PostDetailHeader />
 		<PostDetailMain />
+		{#if hasPresentation($postPresentationStore)}
+			{#await import('$lib/shared/extensions/PageEffectHost.svelte') then { default: PageEffectHost }}
+				<PageEffectHost presentation={$postPresentationStore} {articleEl} {scopeId} />
+			{/await}
+		{/if}
 	</article>
 {:else}
 	<div class="py-24 text-center font-serif text-sm text-ink-400 italic">

@@ -171,7 +171,7 @@ async function copyCode(code: string, label: string) {
 <template>
   <div class="flex flex-col gap-5">
     <div class="grid grid-cols-1 gap-3 md:grid-cols-4">
-      <div class="rounded-lg border border-neutral-200/70 p-3.5 dark:border-neutral-800">
+      <div class="rounded-naive border border-naive-border p-3.5">
         <div class="text-xs font-medium opacity-60">STEP 1</div>
         <div class="mt-1 font-medium">安装 SDK</div>
         <p class="mt-1 text-xs opacity-75">
@@ -179,7 +179,7 @@ async function copyCode(code: string, label: string) {
           与 Vite 插件。
         </p>
       </div>
-      <div class="rounded-lg border border-neutral-200/70 p-3.5 dark:border-neutral-800">
+      <div class="rounded-naive border border-naive-border p-3.5">
         <div class="text-xs font-medium opacity-60">STEP 2</div>
         <div class="mt-1 font-medium">编写挂载逻辑</div>
         <p class="mt-1 text-xs opacity-75">
@@ -187,7 +187,7 @@ async function copyCode(code: string, label: string) {
           <code class="font-mono">target</code> 并返回 cleanup。
         </p>
       </div>
-      <div class="rounded-lg border border-neutral-200/70 p-3.5 dark:border-neutral-800">
+      <div class="rounded-naive border border-naive-border p-3.5">
         <div class="text-xs font-medium opacity-60">STEP 3</div>
         <div class="mt-1 font-medium">本地联调构建</div>
         <p class="mt-1 text-xs opacity-75">
@@ -196,7 +196,7 @@ async function copyCode(code: string, label: string) {
           >，即可在「实时调试台」或文章预览里联调。
         </p>
       </div>
-      <div class="rounded-lg border border-neutral-200/70 p-3.5 dark:border-neutral-800">
+      <div class="rounded-naive border border-naive-border p-3.5">
         <div class="text-xs font-medium opacity-60">STEP 4</div>
         <div class="mt-1 font-medium">提交产物并安装</div>
         <p class="mt-1 text-xs opacity-75">
@@ -207,9 +207,7 @@ async function copyCode(code: string, label: string) {
     </div>
 
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <div
-        class="flex flex-col gap-2.5 rounded-lg border border-neutral-200/70 p-4 dark:border-neutral-800"
-      >
+      <div class="flex flex-col gap-2.5 rounded-naive border border-naive-border p-4">
         <div class="flex items-center justify-between">
           <span class="text-sm font-medium">快速起步模板</span>
           <NButton
@@ -238,15 +236,13 @@ async function copyCode(code: string, label: string) {
             :tab="tpl.label"
           >
             <pre
-              class="max-h-[300px] overflow-auto rounded border border-neutral-200/60 bg-neutral-50/70 p-3 font-mono text-xs leading-relaxed dark:border-neutral-800 dark:bg-neutral-900/60"
+              class="max-h-[300px] overflow-auto rounded-naive border border-naive-border bg-neutral-50/70 p-3 font-mono text-xs leading-relaxed dark:bg-neutral-900/60"
               >{{ tpl.code }}</pre>
           </NTabPane>
         </NTabs>
       </div>
 
-      <div
-        class="flex flex-col gap-2.5 rounded-lg border border-neutral-200/70 p-4 dark:border-neutral-800"
-      >
+      <div class="flex flex-col gap-2.5 rounded-naive border border-naive-border p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-sm font-medium">清单在线校验器</span>
           <NRadioGroup
@@ -291,7 +287,7 @@ async function copyCode(code: string, label: string) {
       </div>
     </div>
 
-    <div class="rounded-lg border border-neutral-200/70 p-4 dark:border-neutral-800">
+    <div class="rounded-naive border border-naive-border p-4">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span class="text-sm font-medium">HostSDK v1 API 索引</span>
         <div class="flex flex-wrap gap-1.5">
@@ -320,7 +316,7 @@ async function copyCode(code: string, label: string) {
         <div
           v-for="apiItem in HOST_SDK_INDEX"
           :key="apiItem.name"
-          class="flex flex-col gap-0.5 rounded border border-neutral-200/60 px-3 py-2 dark:border-neutral-800/80"
+          class="flex flex-col gap-0.5 rounded-naive-sm border border-naive-border px-3 py-2"
         >
           <div class="flex items-center justify-between gap-2">
             <code class="font-mono text-xs font-semibold">{{ apiItem.name }}</code>
