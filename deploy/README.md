@@ -219,7 +219,7 @@ server {
         proxy_read_timeout 86400s;
     }
 
-    # ---------- SSE 流式接口 (AI) ----------
+    # ---------- SSE 流式接口 (AI 写作 / 运维简报 / 复盘报告等) ----------
     location ~ ^/api/v2/admin/ai/.+/stream$ {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
@@ -230,6 +230,15 @@ server {
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
         add_header X-Accel-Buffering no;
+    }
+
+    # ---------- 非流式 AI 接口（放宽上游读取超时） ----------
+    location /api/v2/admin/ai/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
     }
 
     # ---------- 默认转发 ----------
@@ -245,7 +254,7 @@ server {
 |---|---|
 | `X-Real-IP` | 必须设置，内层 nginx 通过 `map $http_x_real_ip` 取真实客户端 IP，用于评论、日志等 |
 | WebSocket | `/api/v2/ws/` 需要 `Upgrade` + `Connection` 头透传，否则实时通知无法工作 |
-| SSE 流式 | AI 重写/摘要生成接口使用 SSE，外层必须关闭 `proxy_buffering`，否则流式响应会被缓冲 |
+| SSE 流式 | AI 流式接口（重写、摘要、补全、仪表盘简报、运维复盘等）使用 SSE，外层必须关闭 `proxy_buffering` 并放宽读取超时，否则会被缓冲或超时断开 |
 | `client_max_body_size` | 内层限制 200M，外层应 ≥ 200M，否则大文件上传会被外层拦截 |
 | ActivityPub | `/.well-known/`、`/ap/`、`/nodeinfo/` 等联合路径无需特殊处理，普通转发即可 |
 | Host 头 | 必须透传 `$host`，后端依赖它生成 ActivityPub Actor URL 和 RSS 链接 |

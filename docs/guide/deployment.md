@@ -359,7 +359,7 @@ server {
         proxy_read_timeout 86400s;
     }
 
-    # SSE 流式接口（AI 重写 / 摘要生成）
+    # SSE 流式接口（AI 写作 / 补全 / 运维简报 / 复盘报告等）
     location ~ ^/api/v2/admin/ai/.+/stream$ {
         proxy_pass http://127.0.0.1:80;
         proxy_http_version 1.1;
@@ -370,6 +370,15 @@ server {
         proxy_read_timeout 3600s;
         proxy_send_timeout 3600s;
         add_header X-Accel-Buffering no;
+    }
+
+    # 非流式 AI 接口（放宽上游读取超时）
+    location /api/v2/admin/ai/ {
+        proxy_pass http://127.0.0.1:80;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
     }
 
     # 默认转发
@@ -400,7 +409,7 @@ Caddy 默认的反代超时可能不够长，WebSocket 和 SSE 流式接口需�
 | `X-Real-IP` | **必须设置**。内层 Nginx 通过此头获取真实客户端 IP，用于评论显示、访问日志等 |
 | `Host` 头 | **必须透传**。后端依赖它生成 ActivityPub Actor URL、RSS 链接等 |
 | WebSocket | `/api/v2/ws/` 需透传 `Upgrade` + `Connection` 头，否则实时通知无法工作 |
-| SSE 流式 | AI 相关的流式接口使用 SSE，外层必须关闭 `proxy_buffering`，否则响应会被缓冲导致流式效果失效 |
+| SSE 流式 | AI 相关的流式接口（写作、补全、运维简报、复盘报告等）使用 SSE，外层必须关闭 `proxy_buffering` 并放宽超时，否则响应会被缓冲或触发网关超时 |
 | `client_max_body_size` | 内层限制 200M，外层应 ≥ 200M |
 | ActivityPub | `/.well-known/`、`/ap/`、`/nodeinfo/` 等联邦路径无需特殊处理，普通转发即可 |
 
