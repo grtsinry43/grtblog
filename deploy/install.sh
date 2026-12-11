@@ -76,12 +76,15 @@ ask() {
 
 ask_yn() {
   # ask_yn "question" default(y/n) — returns 0 for yes, 1 for no
-  local prompt="$1" default="$2"
+  local prompt="$1" default="$2" hint="y/N"
+  if [[ "$default" == "y" ]]; then
+    hint="Y/n"
+  fi
   if [[ "$NONINTERACTIVE" == "1" ]]; then
     [[ "$default" == "y" ]] && return 0 || return 1
   fi
   local answer
-  prompt_value "$prompt [${default}]: "
+  prompt_value "$prompt [${hint}]: "
   read -r answer
   answer="${answer:-$default}"
   [[ "$answer" =~ ^[Yy] ]] && return 0 || return 1
@@ -375,6 +378,7 @@ MSG_en_SOURCE_DOCKERHUB="Docker Hub — docker.io"
 MSG_en_SOURCE_DOCKERHUB_REC="Docker Hub — docker.io (recommended)"
 MSG_en_SOURCE_GHCR="GHCR — ghcr.io"
 MSG_en_SOURCE_GHCR_TEST="GHCR — ghcr.io (for preview/testing)"
+MSG_en_SOURCE_PREVIEW_GHCR_ONLY="Preview channel images are published on GHCR only — automatically selected ghcr.io"
 MSG_en_SOURCE_CNB="CNB — docker.cnb.cool (for China)"
 MSG_en_IMAGE_SOURCE="Image source"
 MSG_en_CONFIG_SOURCE="Config source"
@@ -489,6 +493,7 @@ MSG_zh_SOURCE_DOCKERHUB="Docker Hub — docker.io"
 MSG_zh_SOURCE_DOCKERHUB_REC="Docker Hub — docker.io（推荐）"
 MSG_zh_SOURCE_GHCR="GHCR — ghcr.io"
 MSG_zh_SOURCE_GHCR_TEST="GHCR — ghcr.io（用于预发布/测试）"
+MSG_zh_SOURCE_PREVIEW_GHCR_ONLY="预发布通道镜像仅发布在 GHCR，已自动选择 ghcr.io"
 MSG_zh_SOURCE_CNB="CNB — docker.cnb.cool（国内用户）"
 MSG_zh_IMAGE_SOURCE="镜像源"
 MSG_zh_CONFIG_SOURCE="配置文件源"
@@ -728,25 +733,29 @@ else
 fi
 
 if [[ -z "$IMAGE_REPO_PREFIX" ]]; then
-  if [[ "$IS_CHINA" == "true" ]]; then
+  if [[ "$APP_UPDATE_CHANNEL" == "preview" ]]; then
+    IMAGE_REPO_PREFIX="$REPO_GHCR"
+    if [[ "$IS_CHINA" == "true" ]]; then
+      CONFIG_BASE_URL="$CNB_RAW_BASE"
+    else
+      CONFIG_BASE_URL="$GITHUB_RAW_BASE"
+    fi
+    info "$(__ SOURCE_PREVIEW_GHCR_ONLY)"
+  elif [[ "$IS_CHINA" == "true" ]]; then
     choose "$(__ SOURCE_MENU)" \
       "$(__ SOURCE_CNB_REC)" \
       "$(__ SOURCE_DOCKERHUB)" \
       "$(__ SOURCE_GHCR_TEST)"
-  else
-    choose "$(__ SOURCE_MENU)" \
-      "$(__ SOURCE_DOCKERHUB_REC)" \
-      "$(__ SOURCE_GHCR)" \
-      "$(__ SOURCE_CNB)"
-  fi
-
-  if [[ "$IS_CHINA" == "true" ]]; then
     case "$CHOICE" in
       1) IMAGE_REPO_PREFIX="$REPO_CNB";      CONFIG_BASE_URL="$CNB_RAW_BASE" ;;
       2) IMAGE_REPO_PREFIX="$REPO_DOCKERHUB"; CONFIG_BASE_URL="$GITHUB_RAW_BASE" ;;
       3) IMAGE_REPO_PREFIX="$REPO_GHCR";      CONFIG_BASE_URL="$GITHUB_RAW_BASE" ;;
     esac
   else
+    choose "$(__ SOURCE_MENU)" \
+      "$(__ SOURCE_DOCKERHUB_REC)" \
+      "$(__ SOURCE_GHCR)" \
+      "$(__ SOURCE_CNB)"
     case "$CHOICE" in
       1) IMAGE_REPO_PREFIX="$REPO_DOCKERHUB"; CONFIG_BASE_URL="$GITHUB_RAW_BASE" ;;
       2) IMAGE_REPO_PREFIX="$REPO_GHCR";      CONFIG_BASE_URL="$GITHUB_RAW_BASE" ;;
