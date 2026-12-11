@@ -74,7 +74,7 @@
 		"emoji-picker-element": "^1.29.1",
 		"highlight.js": "^11.12.0",
 		"lucide-svelte": "^1.0.1",
-		"markdown-it": "^14.3.2",
+		"markdown-it": "^14.3.3",
 		"markdown-it-container": "^4.0.0",
 		"ofetch": "^1.5.1",
 		"qrcode": "^1.5.4",
