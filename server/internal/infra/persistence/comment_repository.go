@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -674,28 +675,57 @@ func (r *CommentRepository) BlockAndDelete(ctx context.Context, filter comment.B
 			return nil
 		}
 
-		ids := make([]int64, 0, len(rows))
+		var hasTarget bool
+		otherIDs := make([]int64, 0, len(rows))
+		matchedIDStrs := make([]string, 0, len(rows))
 		for _, row := range rows {
-			ids = append(ids, row.ID)
+			matchedIDStrs = append(matchedIDStrs, strconv.FormatInt(row.ID, 10))
+			if row.ID == filter.TargetID {
+				hasTarget = true
+				continue
+			}
+			otherIDs = append(otherIDs, row.ID)
 		}
 
-		if err := tx.Model(&model.Comment{}).
-			Where("id IN ?", ids).
-			Updates(map[string]any{
-				"status":    comment.CommentStatusBlocked,
-				"is_viewed": true,
-			}).Error; err != nil {
-			return err
+		var deletedCount int64
+		if hasTarget {
+			// Clear parent_id before hard-deleting other matched rows so ON DELETE CASCADE
+			// cannot accidentally remove the blocked tombstone if the spammer replied to themselves.
+			if err := tx.Model(&model.Comment{}).
+				Where("id = ?", filter.TargetID).
+				Updates(map[string]any{
+					"status":    comment.CommentStatusBlocked,
+					"is_viewed": true,
+					"parent_id": nil,
+				}).Error; err != nil {
+				return err
+			}
+
+			targetDelRes := tx.Where("id = ?", filter.TargetID).Delete(&model.Comment{})
+			if targetDelRes.Error != nil {
+				return targetDelRes.Error
+			}
+			deletedCount += targetDelRes.RowsAffected
 		}
 
-		delRes := tx.Where("id IN ?", ids).Delete(&model.Comment{})
-		if delRes.Error != nil {
-			return delRes.Error
+		if len(otherIDs) > 0 {
+			hardDelRes := tx.Unscoped().Where("id IN ?", otherIDs).Delete(&model.Comment{})
+			if hardDelRes.Error != nil {
+				return hardDelRes.Error
+			}
+			deletedCount += hardDelRes.RowsAffected
+		}
+
+		if len(matchedIDStrs) > 0 {
+			if err := tx.Where("notif_type = ? AND payload->>'ID' IN ?", "comment.created", matchedIDStrs).
+				Delete(&model.AdminNotification{}).Error; err != nil {
+				return err
+			}
 		}
 
 		result = &comment.BlockAndDeleteMatch{
-			MatchedCount:    int64(len(ids)),
-			DeletedCount:    delRes.RowsAffected,
+			MatchedCount:    int64(len(rows)),
+			DeletedCount:    deletedCount,
 			AffectedAreaIDs: collectUniqueAreaIDs(rows),
 		}
 		return nil

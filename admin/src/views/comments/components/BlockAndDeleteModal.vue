@@ -170,7 +170,7 @@ async function handleConfirm() {
         type="warning"
         :bordered="false"
       >
-        命中的评论将被统一标记为「已封禁」并软删除，封禁后该用户、邮箱或访客 ID 将无法再发表评论（博主本人评论已自动排除）。
+        当前目标评论将标记为「已封禁」并软删除作为封禁记录保留；该期间内命中的其余评论将被<strong>物理删除（不可恢复，含其下的子回复）</strong>。封禁后该用户、邮箱或访客 ID 将无法再发表评论（博主本人评论已自动排除）。
       </n-alert>
 
       <div class="flex flex-col gap-2">
