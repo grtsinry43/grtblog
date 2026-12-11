@@ -7,7 +7,7 @@ if [ "$#" -gt 0 ]; then
 	exec "$@"
 fi
 
-mkdir -p /app/storage/html /app/storage/meta/isr /app/storage/uploads /app/storage/backups /app/storage/geoip
+mkdir -p /app/storage/html /app/storage/meta/isr /app/storage/uploads /app/storage/backups /app/storage/geoip /app/storage/extensions
 chown -R app:app /app/storage
 
 if [ -f /app/storage/backups/.restore-request.json ] || [ -f /app/storage/backups/.restore-running.json ]; then

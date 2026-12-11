@@ -414,6 +414,7 @@ MSG_en_PULLING="Pulling images..."
 MSG_en_PULL_FAIL="Failed to pull images."
 MSG_en_PULL_CHECK="Check your IMAGE_REPO_PREFIX and APP_VERSION settings in .env"
 MSG_en_PULLED="Images pulled"
+MSG_en_EXT_MIGRATED="Migrated extension assets from previous container to storage/extensions"
 MSG_en_STARTING="Starting services..."
 MSG_en_START_FAIL="Failed to start services."
 MSG_en_LOGS_TITLE="Container Logs"
@@ -529,6 +530,7 @@ MSG_zh_PULLING="正在拉取镜像..."
 MSG_zh_PULL_FAIL="镜像拉取失败。"
 MSG_zh_PULL_CHECK="请检查 .env 中的 IMAGE_REPO_PREFIX 和 APP_VERSION 设置"
 MSG_zh_PULLED="镜像拉取完成"
+MSG_zh_EXT_MIGRATED="已将旧容器中的扩展产物迁移至 storage/extensions"
 MSG_zh_STARTING="正在启动服务..."
 MSG_zh_START_FAIL="服务启动失败。"
 MSG_zh_LOGS_TITLE="容器日志"
@@ -693,12 +695,13 @@ fi
 # =========================================================================
 section "$(__ STEP3)"
 
-mkdir -p storage/html storage/meta/isr storage/uploads storage/backups storage/geoip nginx
+mkdir -p storage/html storage/meta/isr storage/uploads storage/backups storage/geoip storage/extensions nginx
 ok "storage/html"
 ok "storage/meta/isr"
 ok "storage/uploads"
 ok "storage/backups"
 ok "storage/geoip"
+ok "storage/extensions"
 ok "nginx/"
 
 # =========================================================================
@@ -1018,6 +1021,17 @@ if ! $COMPOSE_CMD pull; then
   exit 1
 fi
 ok "$(__ PULLED)"
+
+# Preserve extension assets stored inside an older container layer before
+# bind-mounting ./storage/extensions over /app/storage/extensions.
+if [[ "$INSTALL_MODE" == "upgrade" ]] && [[ -z "$(ls -A storage/extensions 2>/dev/null)" ]]; then
+  if docker inspect grtblog-server >/dev/null 2>&1; then
+    if docker cp grtblog-server:/app/storage/extensions/. storage/extensions/ >/dev/null 2>&1 \
+      && [[ -n "$(ls -A storage/extensions 2>/dev/null)" ]]; then
+      ok "$(__ EXT_MIGRATED)"
+    fi
+  fi
+fi
 
 info "$(__ STARTING)"
 if ! $COMPOSE_CMD up -d; then

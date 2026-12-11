@@ -85,7 +85,7 @@ APP_UPDATE_CHANNEL=stable
 ## 2) Start
 
 ```bash
-mkdir -p storage/html storage/uploads storage/backups storage/geoip
+mkdir -p storage/html storage/uploads storage/backups storage/geoip storage/extensions
 
 # Prebuilt images:
 docker compose up -d
@@ -156,6 +156,7 @@ Admin panel URL: `http://localhost:${NGINX_PORT:-80}/admin/`
 - `./storage/uploads`: uploaded files
 - `./storage/backups`: whole-site backup archives
 - `./storage/geoip`: GeoIP db cache
+- `./storage/extensions`: installed extension bundles (`/ext/*`)
 
 ## Whole-site backup and restore
 

@@ -48,6 +48,7 @@ services:
       - ./storage/uploads:/app/storage/uploads
       - ./storage/backups:/app/storage/backups
       - ./storage/geoip:/app/storage/geoip
+      - ./storage/extensions:/app/storage/extensions
     networks:
       - grtblog-internal
     restart: unless-stopped

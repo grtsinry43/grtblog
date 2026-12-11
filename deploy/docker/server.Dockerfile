@@ -67,7 +67,7 @@ COPY --from=builder /src/server/migrations /app/migrations
 COPY --from=admin-builder /app/dist /app/admin
 COPY deploy/docker/server-entrypoint.sh /usr/local/bin/server-entrypoint.sh
 
-RUN mkdir -p /app/storage/html /app/storage/uploads /app/storage/backups /app/storage/geoip \
+RUN mkdir -p /app/storage/html /app/storage/uploads /app/storage/backups /app/storage/geoip /app/storage/extensions \
   && chown -R app:app /app \
   && chmod +x /usr/local/bin/server-entrypoint.sh
 
