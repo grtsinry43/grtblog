@@ -157,6 +157,7 @@ func Register(app *fiber.App, deps Dependencies) {
 		thinkingRepo,
 		persistence.NewCommentRepository(deps.DB),
 		albumRepo,
+		sysCfgSvc,
 	)
 	htmlSnapshotSvc := deps.HTMLSnapshot
 	if htmlSnapshotSvc == nil {

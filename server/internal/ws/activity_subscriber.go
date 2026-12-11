@@ -14,6 +14,7 @@ import (
 	appEvent "github.com/grtsinry43/grtblog-v2/server/internal/app/event"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/moment"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/page"
+	"github.com/grtsinry43/grtblog-v2/server/internal/app/sysconfig"
 	domainalbum "github.com/grtsinry43/grtblog-v2/server/internal/domain/album"
 	domaincomment "github.com/grtsinry43/grtblog-v2/server/internal/domain/comment"
 	"github.com/grtsinry43/grtblog-v2/server/internal/domain/content"
@@ -40,6 +41,7 @@ func RegisterSiteActivitySubscriber(
 	thinkingRepo domainthinking.ThinkingRepository,
 	commentRepo domaincomment.CommentRepository,
 	albumRepo domainalbum.Repository,
+	sysCfg *sysconfig.Service,
 ) {
 	if bus == nil || manager == nil {
 		return
@@ -91,7 +93,7 @@ func RegisterSiteActivitySubscriber(
 			Event:       updated.Name(),
 			ContentType: "moment",
 			Title:       normalizeActivityTitle(item.Title, "手记"),
-			URL:         buildMomentPath(item.ShortURL, item.CreatedAt),
+			URL:         buildMomentPath(item.ShortURL, item.CreatedAt.In(sysCfg.Timezone(ctx))),
 			At:          normalizeActivityAt(updated.At),
 		})
 		return nil
@@ -146,7 +148,7 @@ func RegisterSiteActivitySubscriber(
 		if !ok || !strings.EqualFold(strings.TrimSpace(created.Status), domaincomment.CommentStatusApproved) {
 			return nil
 		}
-		title, link, ok := resolveCommentTarget(ctx, contentRepo, thinkingRepo, commentRepo, albumRepo, created.AreaID)
+		title, link, ok := resolveCommentTarget(ctx, contentRepo, thinkingRepo, commentRepo, albumRepo, sysCfg, created.AreaID)
 		if !ok {
 			return nil
 		}
@@ -178,7 +180,7 @@ func RegisterSiteActivitySubscriber(
 			return nil
 		}
 
-		title, link, ok := resolveCommentTarget(ctx, contentRepo, thinkingRepo, commentRepo, albumRepo, areaID)
+		title, link, ok := resolveCommentTarget(ctx, contentRepo, thinkingRepo, commentRepo, albumRepo, sysCfg, areaID)
 		if !ok {
 			return nil
 		}
@@ -212,6 +214,7 @@ func resolveCommentTarget(
 	thinkingRepo domainthinking.ThinkingRepository,
 	commentRepo domaincomment.CommentRepository,
 	albumRepo domainalbum.Repository,
+	sysCfg *sysconfig.Service,
 	areaID int64,
 ) (string, string, bool) {
 	if commentRepo == nil || areaID <= 0 {
@@ -241,7 +244,7 @@ func resolveCommentTarget(
 		if err != nil || item == nil || !item.IsPublished || strings.TrimSpace(item.ShortURL) == "" {
 			return "", "", false
 		}
-		return normalizeActivityTitle(item.Title, "手记"), buildMomentPath(item.ShortURL, item.CreatedAt), true
+		return normalizeActivityTitle(item.Title, "手记"), buildMomentPath(item.ShortURL, item.CreatedAt.In(sysCfg.Timezone(ctx))), true
 	case "page":
 		if contentRepo == nil {
 			return "", "", false

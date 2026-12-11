@@ -2,7 +2,9 @@
 	import { getTagContents } from '../api';
 	import type { TagContents } from '../types';
 	import Loading from '$lib/ui/common/Loading.svelte';
+	import { buildMomentPath, buildPostPath } from '$lib/shared/utils/content-path';
 	import { formatDateDotted } from '$lib/shared/utils/date';
+	import { resolvePath } from '$lib/shared/utils/resolve-path';
 
 	let { tagId }: { tagId: number } = $props();
 
@@ -47,7 +49,7 @@
 					<div class="flex flex-col">
 						{#each contents.articles as article (article.id)}
 							<a
-								href="/posts/{article.shortUrl}"
+								href={resolvePath(buildPostPath(article.shortUrl))}
 								class="group flex items-baseline justify-between gap-4 border-b border-ink-100/30 py-2 dark:border-ink-800/20"
 							>
 								<span
@@ -75,7 +77,7 @@
 					<div class="flex flex-col">
 						{#each contents.moments as moment (moment.id)}
 							<a
-								href="/moments/{moment.shortUrl}"
+								href={resolvePath(buildMomentPath(moment.shortUrl, moment.createdAt))}
 								class="group flex items-baseline justify-between gap-4 border-b border-ink-100/30 py-2 dark:border-ink-800/20"
 							>
 								<span
