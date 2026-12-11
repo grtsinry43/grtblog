@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { SvmdComponentNode } from 'svmarkdown';
 	import { browser } from '$app/environment';
 	import MarkdownImage from './MarkdownImage.svelte';
@@ -31,6 +32,8 @@
 	let currentIndex = $state(0);
 	let isJumping = false;
 	let jumpFrame = 0;
+	let settleTimer: ReturnType<typeof setTimeout> | null = null;
+	let targetDisplayIndex: number | null = null;
 
 	function clearJumpFrame() {
 		if (!browser) return;
@@ -40,8 +43,16 @@
 		}
 	}
 
+	function clearSettleTimer() {
+		if (settleTimer !== null) {
+			clearTimeout(settleTimer);
+			settleTimer = null;
+		}
+	}
+
 	function syncToDisplayIndex(displayIndex: number) {
 		if (!scrollContainer) return;
+		targetDisplayIndex = displayIndex;
 		scrollContainer.scrollTo({
 			left: displayIndex * scrollContainer.clientWidth,
 			behavior: 'smooth'
@@ -52,6 +63,8 @@
 		if (!scrollContainer || urlList.length <= 1) return;
 
 		clearJumpFrame();
+		clearSettleTimer();
+		targetDisplayIndex = null;
 		isJumping = true;
 
 		const targetLeft = (realIndex + 1) * scrollContainer.clientWidth;
@@ -66,24 +79,83 @@
 		});
 	}
 
-	// 初始化和窗口大小变化时重置滚动位置
-	$effect(() => {
-		if (scrollContainer && urlList.length > 1) {
-			jumpToRealIndex(currentIndex);
-		}
-	});
+	function settleScroll() {
+		clearSettleTimer();
+		targetDisplayIndex = null;
+		if (!scrollContainer || urlList.length <= 1 || isJumping) return;
 
+		const { scrollLeft, clientWidth } = scrollContainer;
+		if (!clientWidth) return;
+		const index = Math.round(scrollLeft / clientWidth);
+
+		if (index === 0) {
+			currentIndex = urlList.length - 1;
+			jumpToRealIndex(urlList.length - 1);
+		} else if (index === displayList.length - 1) {
+			currentIndex = 0;
+			jumpToRealIndex(0);
+		} else {
+			currentIndex = index - 1;
+		}
+	}
+
+	// 初始化及容器宽度变化时对齐真实位置（不追踪 currentIndex，避免打断平滑滚动）
 	$effect(() => {
-		return () => clearJumpFrame();
+		const container = scrollContainer;
+		const count = urlList.length;
+		if (!container || count <= 1) {
+			currentIndex = 0;
+			return;
+		}
+
+		const initialIndex = untrack(() => Math.min(currentIndex, count - 1));
+		currentIndex = initialIndex;
+		jumpToRealIndex(initialIndex);
+
+		if (!browser || typeof ResizeObserver === 'undefined') {
+			return () => {
+				clearJumpFrame();
+				clearSettleTimer();
+			};
+		}
+
+		let lastWidth = container.clientWidth;
+		const observer = new ResizeObserver(() => {
+			if (!scrollContainer) return;
+			const nextWidth = scrollContainer.clientWidth;
+			if (nextWidth > 0 && nextWidth !== lastWidth) {
+				lastWidth = nextWidth;
+				jumpToRealIndex(untrack(() => currentIndex));
+			}
+		});
+		observer.observe(container);
+
+		return () => {
+			observer.disconnect();
+			clearJumpFrame();
+			clearSettleTimer();
+		};
 	});
 
 	const scroll = (direction: 'left' | 'right') => {
-		if (!scrollContainer || urlList.length <= 1) return;
-		const nextIndex =
-			direction === 'left'
-				? (currentIndex - 1 + urlList.length) % urlList.length
-				: (currentIndex + 1) % urlList.length;
-		syncToDisplayIndex(nextIndex + 1);
+		if (!scrollContainer || urlList.length <= 1 || isJumping) return;
+		const { clientWidth } = scrollContainer;
+		if (!clientWidth) return;
+
+		let baseDisplayIndex =
+			targetDisplayIndex ?? Math.round(scrollContainer.scrollLeft / clientWidth);
+
+		// 若连点时正停在首/尾克隆帧，先瞬间归位到对应真实帧再继续平滑滚动
+		if (direction === 'left' && baseDisplayIndex <= 0) {
+			baseDisplayIndex = urlList.length;
+			scrollContainer.scrollLeft = baseDisplayIndex * clientWidth;
+		} else if (direction === 'right' && baseDisplayIndex >= displayList.length - 1) {
+			baseDisplayIndex = 1;
+			scrollContainer.scrollLeft = baseDisplayIndex * clientWidth;
+		}
+
+		const nextDisplayIndex = direction === 'left' ? baseDisplayIndex - 1 : baseDisplayIndex + 1;
+		syncToDisplayIndex(nextDisplayIndex);
 	};
 
 	const handleScroll = () => {
@@ -95,13 +167,14 @@
 
 		if (index === 0) {
 			currentIndex = urlList.length - 1;
-			jumpToRealIndex(currentIndex);
 		} else if (index === displayList.length - 1) {
 			currentIndex = 0;
-			jumpToRealIndex(0);
 		} else {
 			currentIndex = index - 1;
 		}
+
+		clearSettleTimer();
+		settleTimer = setTimeout(settleScroll, 120);
 	};
 </script>
 
@@ -110,6 +183,7 @@
 		<div
 			bind:this={scrollContainer}
 			onscroll={handleScroll}
+			onscrollend={settleScroll}
 			class="gallery-container scrollbar-hide flex w-full snap-x snap-mandatory overflow-x-auto"
 			style="height: {height};"
 		>
