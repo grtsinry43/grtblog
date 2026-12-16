@@ -3,14 +3,25 @@
 	import type { MomentSummary } from '#lib/features/moment/types.ts';
 	import { ArrowRight, Pin } from 'lucide-svelte';
 	import { goto } from '$app/navigation';
+	import { tick } from 'svelte';
 	import { buildMomentPath } from '#lib/shared/utils/content-path.ts';
 	import { isDifferentDay } from '#lib/shared/utils/date.ts';
+	import { imageLazy } from '#lib/shared/actions/image-lazy.ts';
 
 	interface Props {
 		moment: MomentSummary;
+		/** Above-the-fold cards load their cover eagerly. */
+		priority?: boolean;
 	}
 
-	let { moment }: Props = $props();
+	let { moment, priority = false }: Props = $props();
+
+	/**
+	 * Only the clicked card carries a shared-element name, and only for the
+	 * navigation it triggers. Twenty permanently named cards meant twenty
+	 * snapshots and twenty animations per transition, nineteen of them offscreen.
+	 */
+	let claiming = $state(false);
 
 	// Helpers to format date and derivation
 	const dateObj = $derived.by(() => new Date(moment.createdAt));
@@ -28,17 +39,18 @@
 		const name = (moment.columnName || '').trim();
 		return name || '未分类手记';
 	});
-	const hasImages = $derived(!!(moment.image && moment.image.length > 0));
+
+	const images = $derived(moment.image ?? []);
+	const coverSrc = $derived(images[0] ?? '');
+	const hasImages = $derived(coverSrc !== '');
 
 	// Navigate to detail
-	const handleClick = () => {
+	const handleClick = async () => {
+		claiming = true;
+		// The old snapshot is taken once `goto` reaches `onNavigate`, so the name
+		// has to be in the DOM before navigation starts.
+		await tick();
 		goto(resolvePath(buildMomentPath(moment.shortUrl, moment.createdAt)));
-	};
-
-	// Image blur-to-sharp load effect
-	const handleImgLoad = (e: Event) => {
-		const img = e.target as HTMLImageElement;
-		img.classList.add('moment-img-loaded');
 	};
 </script>
 
@@ -46,7 +58,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	class="group cursor-pointer relative moment-vt"
-	style="view-transition-name: moment-{moment.id};"
+	style:view-transition-name={claiming ? `moment-${moment.id}` : 'none'}
 	onclick={handleClick}
 >
 	<!-- Card Body -->
@@ -64,46 +76,57 @@
 		noise-surface
 	"
 	>
-		<!-- Image strip -->
-		{#if moment.image && moment.image.length > 0}
-			<div class="moment-img-zone relative shrink-0">
-				<div
-					class="moment-img-strip flex overflow-x-auto overflow-y-hidden"
-					onclick={(e) => e.stopPropagation()}
-				>
-					{#each moment.image as src, i (`${moment.id}-${i}-${src}`)}
-						<img
-							{src}
-							alt="{moment.title} - {i + 1}"
-							class="moment-img h-36 w-auto object-cover shrink-0"
-							loading="lazy"
-							draggable={false}
-							onload={handleImgLoad}
-						/>
-					{/each}
-				</div>
-				<!-- Progressive blur transition band -->
-				<div class="moment-blur-band" aria-hidden="true">
-					<div class="moment-blur-layer moment-blur-1"></div>
-					<div class="moment-blur-layer moment-blur-2"></div>
-					<div class="moment-blur-layer moment-blur-3"></div>
-					<div class="moment-blur-layer moment-blur-4"></div>
-				</div>
+		<!--
+			Cover: one fixed-ratio frame, so one photo and ten photos read the same.
+			Two layers of the same URL — a sharp image that dissolves early and a
+			blurred copy that dissolves late — give the sharp → blur → paper falloff
+			with a single filter instead of four backdrop-filter layers.
+		-->
+		{#if hasImages}
+			<div
+				class="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-ink-50 dark:bg-ink-950/40"
+			>
+				<img
+					src={coverSrc}
+					alt=""
+					aria-hidden="true"
+					class="moment-cover-blur absolute inset-0 h-full w-full object-cover"
+					loading={priority ? 'eager' : 'lazy'}
+					decoding="async"
+					draggable={false}
+				/>
+				<img
+					src={coverSrc}
+					alt={moment.title}
+					class="moment-cover relative h-full w-full object-cover group-hover:scale-[1.03]"
+					loading={priority ? 'eager' : 'lazy'}
+					fetchpriority={priority ? 'high' : 'auto'}
+					decoding="async"
+					draggable={false}
+					use:imageLazy
+				/>
+				{#if images.length > 1}
+					<span
+						class="absolute right-3 bottom-3 rounded-full border border-white/10 bg-ink-950/55 px-2 py-0.5 font-mono text-micro tracking-[0.12em] text-ink-50/90"
+					>
+						{images.length} 张
+					</span>
+				{/if}
 			</div>
 		{/if}
 
-		<!-- Vertical Column Label — always visible, floats over images -->
+		<!-- Vertical Column Label — translucent, hangs from the top edge over the cover -->
 		<div
-			class="absolute top-0 right-6 h-16 w-8 bg-jade-500/5 dark:bg-jade-500/10 border-x border-jade-500/10 flex items-center justify-center pt-2 z-10"
+			class="absolute top-0 right-6 z-10 flex min-h-16 w-8 items-center justify-center border-x border-jade-500/10 bg-jade-500/5 px-1 pt-2 dark:border-jade-500/10 dark:bg-jade-500/10"
 		>
 			<span
-				class="[writing-mode:vertical-rl] text-[10px] font-serif font-bold text-jade-700 dark:text-jade-400 tracking-[0.2em] opacity-80 uppercase"
+				class="[writing-mode:vertical-rl] whitespace-nowrap font-serif text-[10px] font-bold uppercase tracking-[0.2em] text-jade-700 opacity-80 dark:text-jade-400"
 			>
 				{columnLabel}
 			</span>
 		</div>
 
-		<div class="relative z-[2] flex flex-col flex-1 min-h-0 p-6 {hasImages ? '-mt-3' : ''}">
+		<div class="relative z-[2] flex flex-col flex-1 min-h-0 p-6">
 			<!-- Top Meta -->
 			<div class="flex items-start justify-between mb-4 shrink-0">
 				<div class="flex flex-col gap-1">
@@ -174,111 +197,35 @@
 </div>
 
 <style>
-	/* Hide scrollbar */
-	.moment-img-strip::-webkit-scrollbar {
-		display: none;
-	}
-	.moment-img-strip {
-		-ms-overflow-style: none;
-		scrollbar-width: none;
+	/*
+	 * Sharp layer: dissolves early, so the blurred copy underneath takes over
+	 * towards the bottom edge.
+	 */
+	.moment-cover {
+		-webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 88%);
+		mask-image: linear-gradient(to bottom, #000 45%, transparent 88%);
+		transition:
+			opacity 0.5s ease,
+			filter 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+			transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	/*
-	 * Progressive blur: 4 stacked layers, each with increasing
-	 * backdrop-filter blur and a mask that only reveals its slice,
-	 * creating a smooth sharp → blurred → solid color transition.
+	 * Server-rendered covers stay visible; once hydration marks an image as still
+	 * loading it waits blurred and transparent, then settles as a whole. With one
+	 * image per card there is no half-blurred strip any more.
 	 */
-	.moment-blur-band {
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		height: 40%;
-		pointer-events: none;
-		z-index: 1;
-	}
-
-	.moment-blur-layer {
-		position: absolute;
-		inset: 0;
-	}
-
-	/* Layer 1: very slight blur at the top of the band */
-	.moment-blur-1 {
-		backdrop-filter: blur(2px);
-		-webkit-backdrop-filter: blur(2px);
-		-webkit-mask-image: linear-gradient(
-			to bottom,
-			transparent 0%,
-			black 25%,
-			black 25.1%,
-			transparent 50%
-		);
-		mask-image: linear-gradient(to bottom, transparent 0%, black 25%, black 25.1%, transparent 50%);
-	}
-
-	/* Layer 2: medium blur in the middle */
-	.moment-blur-2 {
-		backdrop-filter: blur(6px);
-		-webkit-backdrop-filter: blur(6px);
-		-webkit-mask-image: linear-gradient(
-			to bottom,
-			transparent 20%,
-			black 50%,
-			black 50.1%,
-			transparent 75%
-		);
-		mask-image: linear-gradient(
-			to bottom,
-			transparent 20%,
-			black 50%,
-			black 50.1%,
-			transparent 75%
-		);
-	}
-
-	/* Layer 3: heavy blur toward the bottom */
-	.moment-blur-3 {
-		backdrop-filter: blur(14px);
-		-webkit-backdrop-filter: blur(14px);
-		-webkit-mask-image: linear-gradient(to bottom, transparent 45%, black 75%, black 100%);
-		mask-image: linear-gradient(to bottom, transparent 45%, black 75%, black 100%);
-	}
-
-	/* Layer 4: color fill that dissolves into card bg */
-	.moment-blur-4 {
-		backdrop-filter: blur(20px) saturate(1.2);
-		-webkit-backdrop-filter: blur(20px) saturate(1.2);
-		background: linear-gradient(
-			to bottom,
-			transparent 30%,
-			rgba(250, 250, 249, 0.4) 60%,
-			rgba(250, 250, 249, 0.85) 100%
-		);
-		-webkit-mask-image: linear-gradient(to bottom, transparent 30%, black 100%);
-		mask-image: linear-gradient(to bottom, transparent 30%, black 100%);
-	}
-
-	:global(.dark) .moment-blur-4 {
-		background: linear-gradient(
-			to bottom,
-			transparent 30%,
-			rgba(5, 5, 5, 0.4) 60%,
-			rgba(5, 5, 5, 0.85) 100%
-		);
-	}
-
-	/* Image: start blurry + slightly scaled, animate to sharp on load */
-	.moment-img {
+	.moment-cover:global([data-loaded='false']) {
+		opacity: 0;
 		filter: blur(12px);
 		transform: scale(1.05);
-		transition:
-			filter 0.7s cubic-bezier(0.4, 0, 0.2, 1),
-			transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 	}
 
-	.moment-img:global(.moment-img-loaded) {
-		filter: blur(0);
-		transform: scale(1);
+	/* Blurred layer: scaled up so the blur never exposes an edge, dissolves last. */
+	.moment-cover-blur {
+		filter: blur(24px) saturate(1.2);
+		transform: scale(1.1);
+		-webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+		mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
 	}
 </style>

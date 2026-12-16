@@ -8,17 +8,29 @@
 	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
 	import TagList from '#lib/features/tag/components/TagList.svelte';
 	import { RollingNumber } from '#lib/ui/animation/index.ts';
+	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
+	import { buildColumnPath } from '#lib/shared/utils/content-path.ts';
 	import MomentAtmosphere from './MomentAtmosphere.svelte';
 
 	interface Props {
 		moment: MomentDetail;
 		dateStr: string;
 		dateNo: string;
+		columnLabel: string;
+		columnSlug?: string;
 		onActiveAnchorChange: (anchor: string | null) => void;
 		onContentRootChange: (node: HTMLElement | null) => void;
 	}
 
-	let { moment, dateStr, dateNo, onActiveAnchorChange, onContentRootChange }: Props = $props();
+	let {
+		moment,
+		dateStr,
+		dateNo,
+		columnLabel,
+		columnSlug,
+		onActiveAnchorChange,
+		onContentRootChange
+	}: Props = $props();
 
 	const showUpdated = $derived(isDifferentDay(moment.createdAt, moment.contentUpdatedAt));
 </script>
@@ -48,6 +60,22 @@
 					{#if showUpdated}<span class="text-ink-400/70"
 							>（更新于 {formatDateCN(moment.contentUpdatedAt)}）</span
 						>{/if}
+					<span class="md:hidden">
+						{#if columnSlug}
+							<a
+								href={resolvePath(buildColumnPath(columnSlug))}
+								class="inline-flex items-center rounded-sm border border-cinnabar-500/20 bg-cinnabar-500/5 px-1.5 py-0.5 font-serif text-[11px] tracking-[0.08em] text-cinnabar-500 dark:border-cinnabar-500/25 dark:bg-cinnabar-500/10"
+							>
+								{columnLabel}
+							</a>
+						{:else}
+							<span
+								class="inline-flex items-center rounded-sm border border-cinnabar-500/20 bg-cinnabar-500/5 px-1.5 py-0.5 font-serif text-[11px] tracking-[0.08em] text-cinnabar-500 dark:border-cinnabar-500/25 dark:bg-cinnabar-500/10"
+							>
+								{columnLabel}
+							</span>
+						{/if}
+					</span>
 				</div>
 				<MomentAtmosphere atmosphere={moment.extInfo?.moment} />
 			</div>

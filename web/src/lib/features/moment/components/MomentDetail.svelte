@@ -81,7 +81,7 @@
 <StickyHeader title={moment.title} />
 
 <div
-	class="relative z-10 grid gap-10 lg:grid-cols-[1fr_220px] lg:gap-16 max-w-[1200px] mx-auto animate-sheet-enter origin-right pb-24"
+	class="relative z-10 grid gap-10 lg:grid-cols-[1fr_220px] lg:gap-16 max-w-[1200px] mx-auto pb-24"
 	style="view-transition-name: moment-sheet"
 >
 	<article
@@ -94,29 +94,33 @@
 				<PageEffectHost presentation={moment.presentation} {articleEl} {scopeId} />
 			{/await}
 		{/if}
+		<!--
+			Column seal: translucent cinnabar with a hairline border — no shadow,
+			no bead, no bar — so it reads as stamped onto the paper instead of
+			clipped onto it. Height follows the label, so a long column name stays
+			in one column. Mobile hides it; the paper header carries a chip instead.
+		-->
 		<div
-			class="absolute -top-4 right-6 md:right-12 z-20 flex flex-col items-center animate-settle"
+			class="hidden md:flex absolute -top-4 right-6 md:right-12 z-20 flex-col items-center animate-settle"
 			style="animation-delay: 0.3s"
 		>
 			<div
-				class="w-10 md:w-12 h-20 bg-ink-50 dark:bg-ink-800 shadow-lg rounded-b-sm border-x border-b border-ink-200 dark:border-ink-200/20 border-t-4 border-t-ink-800/10 flex flex-col items-center pt-3 pb-2 justify-between"
+				class="w-10 md:w-12 min-h-16 px-1 py-3 rounded-sm border border-cinnabar-500/20 bg-cinnabar-500/5 dark:border-cinnabar-500/25 dark:bg-cinnabar-500/10 flex flex-col items-center justify-center"
 			>
-				<div class="w-1.5 h-1.5 rounded-full bg-ink-300 dark:bg-ink-800/50 shadow-inner"></div>
 				{#if columnSlug}
 					<a
 						href={resolvePath(buildColumnPath(columnSlug))}
-						class="[writing-mode:vertical-rl] text-[11px] font-serif font-bold text-cinnabar-500 tracking-[0.3em] opacity-80 hover:opacity-100 transition-opacity"
+						class="[writing-mode:vertical-rl] whitespace-nowrap text-[11px] font-serif font-bold text-cinnabar-500 tracking-[0.3em] opacity-80 hover:opacity-100 transition-opacity"
 					>
 						{columnLabel}
 					</a>
 				{:else}
 					<span
-						class="[writing-mode:vertical-rl] text-[11px] font-serif font-bold text-cinnabar-500 tracking-[0.3em] opacity-80"
+						class="[writing-mode:vertical-rl] whitespace-nowrap text-[11px] font-serif font-bold text-cinnabar-500 tracking-[0.3em] opacity-80"
 					>
 						{columnLabel}
 					</span>
 				{/if}
-				<div class="w-full h-0.5 bg-cinnabar-500/20"></div>
 			</div>
 		</div>
 
@@ -136,6 +140,8 @@
 			{moment}
 			{dateStr}
 			{dateNo}
+			{columnLabel}
+			{columnSlug}
 			onContentRootChange={handleContentRootChange}
 			onActiveAnchorChange={handleActiveAnchorChange}
 		/>

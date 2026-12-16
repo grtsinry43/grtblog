@@ -452,16 +452,17 @@ button {
 	view-transition-name: none !important;
 }
 
-/* View Transitions for detail pages — paper sink/slide */
+/* View Transitions for moment detail — the card expands into the paper and the
+   sheet only fades, so the two never fight over the same pixels. */
 /* Default: suppress the browser cross-fade */
 ::view-transition-old(moment-sheet),
 ::view-transition-new(moment-sheet) {
 	animation: none;
 }
 
-/* Forward: slide-in entry */
+/* Forward: opacity-only entry */
 :root[data-nav-type='forward']::view-transition-new(moment-sheet) {
-	animation: sheet-slide-in 0.4s var(--ease-out-soft) both;
+	animation: sheet-fade-in 0.32s var(--ease-out-soft) both;
 }
 
 /* Back: paper sink-out exit (moment only) */
@@ -476,9 +477,29 @@ button {
 	}
 }
 
-@keyframes sheet-slide-in {
+@keyframes sheet-fade-in {
 	from {
 		opacity: 0;
-		transform: translateY(-15px);
+	}
+}
+
+/* Moment list: the grid fades while the card expands into the detail paper. */
+::view-transition-old(moment-list) {
+	animation: moment-list-out 0.2s var(--ease-in-soft) both;
+}
+
+::view-transition-new(moment-list) {
+	animation: moment-list-in 0.32s var(--ease-out-soft) both;
+}
+
+@keyframes moment-list-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes moment-list-in {
+	from {
+		opacity: 0;
 	}
 }

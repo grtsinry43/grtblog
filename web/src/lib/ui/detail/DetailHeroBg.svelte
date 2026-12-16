@@ -47,7 +47,11 @@
 		);
 	}
 
-	/* Image: starts very blurry + transparent, animates to decorative state on load */
+	/*
+	 * The fog rises: the image starts transparent and heavily blurred, then
+	 * settles into its decorative state over 1.2s. This is the atmosphere beat of
+	 * the list → detail transition, so it must stay slow and soft.
+	 */
 	.hero-bg-img {
 		width: 100%;
 		height: 100%;
@@ -56,9 +60,9 @@
 		filter: blur(50px) saturate(1.2);
 		transform: scale(1.15);
 		transition:
-			filter 1.8s cubic-bezier(0.22, 1, 0.36, 1),
-			opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1),
-			transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+			filter 1.2s var(--ease-out-soft),
+			opacity 1.2s var(--ease-out-soft),
+			transform 1.2s var(--ease-out-soft);
 	}
 
 	.hero-bg-img:global(.hero-bg-loaded) {

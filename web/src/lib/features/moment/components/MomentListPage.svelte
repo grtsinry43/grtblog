@@ -48,13 +48,14 @@
 	{#if $list.length > 0}
 		<StaggerList
 			class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 justify-center"
+			style="view-transition-name: moment-list"
 			staggerDelay={80}
 			duration={500}
 			y={16}
 			key={staggerKey}
 		>
-			{#each $list as moment (moment.id)}
-				<MomentItem {moment} />
+			{#each $list as moment, i (moment.id)}
+				<MomentItem {moment} priority={i < 6} />
 			{/each}
 		</StaggerList>
 
