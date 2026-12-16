@@ -62,24 +62,6 @@
 		}
 	});
 
-	function isAlbumDetailPath(pathname: string | null | undefined) {
-		return typeof pathname === 'string' && /^\/albums\/[^/]+$/.test(pathname);
-	}
-
-	function isAlbumPhotoPath(pathname: string | null | undefined) {
-		return typeof pathname === 'string' && /^\/albums\/[^/]+\/photo\/[^/]+$/.test(pathname);
-	}
-
-	function shouldSkipNativeViewTransition(
-		fromPath: string | null | undefined,
-		toPath: string | null | undefined
-	) {
-		return (
-			(isAlbumDetailPath(fromPath) && isAlbumPhotoPath(toPath)) ||
-			(isAlbumPhotoPath(fromPath) && isAlbumDetailPath(toPath))
-		);
-	}
-
 	/**
 	 * Avoid back animation and LCP delay caused by lang time animation.
 	 * reference: https://innei.in/posts/design/page-transition-animation-and-lcp
@@ -93,9 +75,6 @@
 	onNavigate((navigation) => {
 		if (navigation.shallow && navigation.type === 'goto') return;
 		if (typeof document === 'undefined' || !document.startViewTransition) return;
-		const fromPath = navigation.from?.url.pathname;
-		const toPath = navigation.to?.url.pathname;
-		if (shouldSkipNativeViewTransition(fromPath, toPath)) return;
 		const startViewTransition = document.startViewTransition.bind(document);
 
 		return new Promise((resolve) => {

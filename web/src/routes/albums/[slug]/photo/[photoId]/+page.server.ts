@@ -12,15 +12,10 @@ export const load: PageServerLoad = async (event) => {
 	trackISRDeps(event, `album:detail:${album.id}`);
 
 	const photoId = Number(params.photoId);
-	const photoIndex = album.photos.findIndex((p) => p.id === photoId);
-	if (photoIndex === -1) {
+	const photo = album.photos.find((p) => p.id === photoId);
+	if (!photo) {
 		error(404, '照片不存在');
 	}
 
-	return {
-		album,
-		photo: album.photos[photoIndex],
-		photoIndex,
-		totalPhotos: album.photos.length
-	};
+	return { album, photo };
 };
