@@ -8,7 +8,7 @@ import { toRefsPreferencesStore, useUserStore } from '@/stores'
 
 import type { MenuInst, MenuProps } from 'naive-ui'
 
-const { sidebarMenu } = toRefsPreferencesStore()
+const { sidebarMenu, isDark } = toRefsPreferencesStore()
 
 const { menuList } = storeToRefs(useUserStore())
 
@@ -40,6 +40,7 @@ watch(
   <NScrollbar>
     <NMenu
       ref="menuRef"
+      :class="{ 'sidebar-menu-dark': isDark }"
       :collapsed-width="sidebarMenu.minWidth"
       :collapsed="sidebarMenu.collapsed"
       :collapsed-icon-size="20"
@@ -139,7 +140,7 @@ watch(
   border: none;
 }
 
-:global(.dark) :deep(.annual-report-menu-item .n-menu-item-content::before) {
+.sidebar-menu-dark :deep(.annual-report-menu-item .n-menu-item-content::before) {
   background: linear-gradient(
     105deg,
     color-mix(in srgb, var(--primary-color) 22%, transparent) 0%,
@@ -147,7 +148,7 @@ watch(
   );
 }
 
-:global(.dark) :deep(.annual-report-menu-item .n-menu-item-content:hover::before) {
+.sidebar-menu-dark :deep(.annual-report-menu-item .n-menu-item-content:hover::before) {
   background: linear-gradient(
     105deg,
     color-mix(in srgb, var(--primary-color) 28%, transparent) 0%,
@@ -155,7 +156,7 @@ watch(
   );
 }
 
-:global(.dark) :deep(.annual-report-menu-item .n-menu-item-content::after) {
+.sidebar-menu-dark :deep(.annual-report-menu-item .n-menu-item-content::after) {
   opacity: 0.1;
   mix-blend-mode: soft-light;
 }
