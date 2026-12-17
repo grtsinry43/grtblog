@@ -50,14 +50,18 @@ type AIHandler struct {
 	briefMu         sync.RWMutex
 	briefMemCache   *appai.DashboardBriefResult
 	briefMemExp     time.Time
+	briefJobs       *appai.AsyncJobHub[*appai.DashboardBriefResult]
 	reportMu        sync.RWMutex
 	reportMemCaches map[int]cachedOpsReportEntry
+	opsReportJobs   *appai.AsyncJobHub[*appai.OpsReportResult]
 }
 
 func NewAIHandler(svc *appai.Service) *AIHandler {
 	return &AIHandler{
 		svc:             svc,
+		briefJobs:       appai.NewAsyncJobHub[*appai.DashboardBriefResult](),
 		reportMemCaches: make(map[int]cachedOpsReportEntry),
+		opsReportJobs:   appai.NewAsyncJobHub[*appai.OpsReportResult](),
 	}
 }
 
@@ -515,7 +519,32 @@ func (h *AIHandler) RefreshDashboardBrief(c *fiber.Ctx) error {
 	return h.handleDashboardBrief(c, true)
 }
 
-// DashboardBriefStream 流式返回仪表盘 AI 运营简报（缓存命中则直接下发，否则流式推送进度与 headline）。
+const dashboardBriefJobKey = "dashboard_brief:v1"
+
+func (h *AIHandler) startOrAttachDashboardBriefJob() (appai.JobStatus, <-chan appai.JobEvent[*appai.DashboardBriefResult], func()) {
+	return h.briefJobs.StartOrAttach(dashboardBriefJobKey, 2*time.Minute, func(ctx context.Context, reporter *appai.JobReporter[*appai.DashboardBriefResult]) (*appai.DashboardBriefResult, error) {
+		reporter.SetStage("collecting", "正在汇总近 7 天流量与内容数据…")
+		stats, err := h.statsSvc.GetDashboardStats(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("获取站点数据失败")
+		}
+
+		reporter.SetStage("analyzing", "后台正在结合近期趋势生成站点简报…")
+		snapshot := buildDashboardSnapshotForAI(stats)
+		result, err := h.svc.GenerateDashboardBriefStream(ctx, snapshot, func(headline string) error {
+			reporter.SetPartial(headline)
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		h.setCachedDashboardBrief(ctx, result)
+		return result, nil
+	})
+}
+
+// DashboardBriefStream 后台异步生成仪表盘 AI 运营简报，SSE 仅订阅实时进度（客户端断连不中断后台任务）。
 func (h *AIHandler) DashboardBriefStream(c *fiber.Ctx) error {
 	var req struct {
 		Force bool `json:"force"`
@@ -527,10 +556,35 @@ func (h *AIHandler) DashboardBriefStream(c *fiber.Ctx) error {
 	c.Set("Connection", "keep-alive")
 	c.Set("X-Accel-Buffering", "no")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	if h.statsSvc == nil || !h.svc.IsDashboardBriefAvailable(context.Background()) {
+		c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+			_, _ = fmt.Fprintf(w, "data: {\"type\":\"disabled\"}\n\n")
+			_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
+			_ = w.Flush()
+		})
+		return nil
+	}
+
+	if !req.Force && h.briefJobs.GetStatus(dashboardBriefJobKey).Status != appai.JobStatusRunning {
+		if cached, ok := h.getCachedDashboardBrief(context.Background()); ok {
+			c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+				payload, _ := json.Marshal(map[string]any{
+					"type": "result",
+					"data": toDashboardBriefResp(cached, true),
+				})
+				_, _ = fmt.Fprintf(w, "data: %s\n\n", payload)
+				_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
+				_ = w.Flush()
+			})
+			return nil
+		}
+	}
+
+	snap, events, unsub := h.startOrAttachDashboardBriefJob()
 
 	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
-		defer cancel()
+		defer unsub()
+
 		writeEvent := func(payload any) error {
 			data, err := json.Marshal(payload)
 			if err != nil {
@@ -541,72 +595,52 @@ func (h *AIHandler) DashboardBriefStream(c *fiber.Ctx) error {
 			}
 			return w.Flush()
 		}
-		finish := func() {
-			fmt.Fprintf(w, "data: [DONE]\n\n")
-			w.Flush()
-		}
 
-		if h.statsSvc == nil || !h.svc.IsDashboardBriefAvailable(ctx) {
-			_ = writeEvent(map[string]any{"type": "disabled"})
-			finish()
-			return
+		if snap.Message != "" {
+			if err := writeEvent(map[string]any{
+				"type":    "stage",
+				"stage":   snap.Stage,
+				"message": snap.Message,
+			}); err != nil {
+				return
+			}
 		}
-
-		if !req.Force {
-			if cached, ok := h.getCachedDashboardBrief(ctx); ok {
-				_ = writeEvent(map[string]any{
-					"type": "result",
-					"data": toDashboardBriefResp(cached, true),
-				})
-				finish()
+		if snap.Partial != "" {
+			if err := writeEvent(map[string]any{
+				"type": "headline",
+				"text": snap.Partial,
+			}); err != nil {
 				return
 			}
 		}
 
-		_ = writeEvent(map[string]any{
-			"type":    "stage",
-			"stage":   "collecting",
-			"message": "正在汇总近 7 天流量与内容数据…",
-		})
-
-		stats, err := h.statsSvc.GetDashboardStats(ctx)
-		if err != nil {
-			_ = writeEvent(map[string]any{"type": "error", "error": "获取站点数据失败"})
-			finish()
-			return
+		for ev := range events {
+			var payload any
+			switch ev.Type {
+			case "stage":
+				payload = map[string]any{"type": "stage", "stage": ev.Stage, "message": ev.Message}
+			case "partial":
+				payload = map[string]any{"type": "headline", "text": ev.Text}
+			case "result":
+				payload = map[string]any{"type": "result", "data": toDashboardBriefResp(ev.Data, false)}
+			case "error":
+				payload = map[string]any{"type": "error", "error": ev.Error}
+			default:
+				continue
+			}
+			if err := writeEvent(payload); err != nil {
+				return
+			}
 		}
 
-		_ = writeEvent(map[string]any{
-			"type":    "stage",
-			"stage":   "analyzing",
-			"message": "正在结合近期趋势生成站点简报…",
-		})
-
-		snapshot := buildDashboardSnapshotForAI(stats)
-		result, err := h.svc.GenerateDashboardBriefStream(ctx, snapshot, func(headline string) error {
-			return writeEvent(map[string]any{
-				"type": "headline",
-				"text": headline,
-			})
-		})
-		if err != nil {
-			_ = writeEvent(map[string]any{"type": "error", "error": err.Error()})
-			finish()
-			return
-		}
-
-		h.setCachedDashboardBrief(ctx, result)
-		_ = writeEvent(map[string]any{
-			"type": "result",
-			"data": toDashboardBriefResp(result, false),
-		})
-		finish()
+		_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
+		_ = w.Flush()
 	})
 
 	return nil
 }
 
-// OpsReportStream 流式生成完整版深度站点运营复盘报告（含主题梳理、访客画像、评论区声音与整体运营建议）。
+// OpsReportStream 后台异步生成完整版深度站点运营复盘报告，SSE 仅订阅实时进度（客户端断连不中断后台任务）。
 func (h *AIHandler) OpsReportStream(c *fiber.Ctx) error {
 	var req struct {
 		Days  int  `json:"days"`
@@ -623,10 +657,61 @@ func (h *AIHandler) OpsReportStream(c *fiber.Ctx) error {
 	c.Set("Connection", "keep-alive")
 	c.Set("X-Accel-Buffering", "no")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	if h.statsSvc == nil || !h.svc.IsOpsReportAvailable(context.Background()) {
+		c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+			_, _ = fmt.Fprintf(w, "data: {\"type\":\"disabled\"}\n\n")
+			_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
+			_ = w.Flush()
+		})
+		return nil
+	}
+
+	jobKey := fmt.Sprintf("ops:%dd", days)
+	if !req.Force && h.opsReportJobs.GetStatus(jobKey).Status != appai.JobStatusRunning {
+		if cached, ok := h.getCachedOpsReport(context.Background(), days); ok {
+			c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+				payload, _ := json.Marshal(map[string]any{
+					"type": "result",
+					"data": toOpsReportResp(cached, true),
+				})
+				_, _ = fmt.Fprintf(w, "data: %s\n\n", payload)
+				_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
+				_ = w.Flush()
+			})
+			return nil
+		}
+	}
+
+	snap, events, unsub := h.opsReportJobs.StartOrAttach(jobKey, 3*time.Minute, func(ctx context.Context, reporter *appai.JobReporter[*appai.OpsReportResult]) (*appai.OpsReportResult, error) {
+		reporter.SetStage("collecting", fmt.Sprintf("正在汇总近 %d 天站点趋势与内容结构…", days))
+		stats, err := h.statsSvc.GetDashboardStats(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("获取站点数据失败")
+		}
+
+		reporter.SetStage("reading", "正在读取访客画像与近期评论区声音…")
+		var visitorInsights *domaincomment.VisitorInsights
+		if h.commentRepo != nil {
+			visitorInsights, _ = h.commentRepo.GetVisitorInsights(ctx, days)
+		}
+		recentComments := h.loadRecentReaderComments(ctx, 20)
+
+		reporter.SetStage("analyzing", "后台正在整理主题脉络与运营复盘报告…")
+		snapshot := buildOpsReportSnapshotForAI(stats, visitorInsights, recentComments, days)
+		result, err := h.svc.GenerateOpsReportStream(ctx, snapshot, days, func(summary string) error {
+			reporter.SetPartial(summary)
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		h.setCachedOpsReport(ctx, days, result)
+		return result, nil
+	})
 
 	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
-		defer cancel()
+		defer unsub()
+
 		writeEvent := func(payload any) error {
 			data, err := json.Marshal(payload)
 			if err != nil {
@@ -637,78 +722,46 @@ func (h *AIHandler) OpsReportStream(c *fiber.Ctx) error {
 			}
 			return w.Flush()
 		}
-		finish := func() {
-			fmt.Fprintf(w, "data: [DONE]\n\n")
-			w.Flush()
-		}
 
-		if h.statsSvc == nil || !h.svc.IsOpsReportAvailable(ctx) {
-			_ = writeEvent(map[string]any{"type": "disabled"})
-			finish()
-			return
+		if snap.Message != "" {
+			if err := writeEvent(map[string]any{
+				"type":    "stage",
+				"stage":   snap.Stage,
+				"message": snap.Message,
+			}); err != nil {
+				return
+			}
 		}
-
-		if !req.Force {
-			if cached, ok := h.getCachedOpsReport(ctx, days); ok {
-				_ = writeEvent(map[string]any{
-					"type": "result",
-					"data": toOpsReportResp(cached, true),
-				})
-				finish()
+		if snap.Partial != "" {
+			if err := writeEvent(map[string]any{
+				"type": "summary",
+				"text": snap.Partial,
+			}); err != nil {
 				return
 			}
 		}
 
-		_ = writeEvent(map[string]any{
-			"type":    "stage",
-			"stage":   "collecting",
-			"message": fmt.Sprintf("正在汇总近 %d 天站点趋势与内容结构…", days),
-		})
-
-		stats, err := h.statsSvc.GetDashboardStats(ctx)
-		if err != nil {
-			_ = writeEvent(map[string]any{"type": "error", "error": "获取站点数据失败"})
-			finish()
-			return
+		for ev := range events {
+			var payload any
+			switch ev.Type {
+			case "stage":
+				payload = map[string]any{"type": "stage", "stage": ev.Stage, "message": ev.Message}
+			case "partial":
+				payload = map[string]any{"type": "summary", "text": ev.Text}
+			case "result":
+				payload = map[string]any{"type": "result", "data": toOpsReportResp(ev.Data, false)}
+			case "error":
+				payload = map[string]any{"type": "error", "error": ev.Error}
+			default:
+				continue
+			}
+			if err := writeEvent(payload); err != nil {
+				return
+			}
 		}
 
-		_ = writeEvent(map[string]any{
-			"type":    "stage",
-			"stage":   "reading",
-			"message": "正在读取访客画像与近期评论区声音…",
-		})
-
-		var visitorInsights *domaincomment.VisitorInsights
-		if h.commentRepo != nil {
-			visitorInsights, _ = h.commentRepo.GetVisitorInsights(ctx, days)
-		}
-		recentComments := h.loadRecentReaderComments(ctx, 20)
-
-		_ = writeEvent(map[string]any{
-			"type":    "stage",
-			"stage":   "analyzing",
-			"message": "正在整理主题脉络与运营复盘报告…",
-		})
-
-		snapshot := buildOpsReportSnapshotForAI(stats, visitorInsights, recentComments, days)
-		result, err := h.svc.GenerateOpsReportStream(ctx, snapshot, days, func(summary string) error {
-			return writeEvent(map[string]any{
-				"type": "summary",
-				"text": summary,
-			})
-		})
-		if err != nil {
-			_ = writeEvent(map[string]any{"type": "error", "error": err.Error()})
-			finish()
-			return
-		}
-
-		h.setCachedOpsReport(ctx, days, result)
-		_ = writeEvent(map[string]any{
-			"type": "result",
-			"data": toOpsReportResp(result, false),
-		})
-		finish()
+		_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
+		_ = w.Flush()
 	})
 
 	return nil
@@ -1028,25 +1081,31 @@ func (h *AIHandler) handleDashboardBrief(c *fiber.Ctx, forceRefresh bool) error 
 		return response.Success(c, contract.AIDashboardBriefResp{Enabled: false})
 	}
 
-	if !forceRefresh {
+	if !forceRefresh && h.briefJobs.GetStatus(dashboardBriefJobKey).Status != appai.JobStatusRunning {
 		if cached, ok := h.getCachedDashboardBrief(c.UserContext()); ok {
 			return response.Success(c, toDashboardBriefResp(cached, true))
 		}
 	}
 
-	stats, err := h.statsSvc.GetDashboardStats(c.UserContext())
-	if err != nil {
-		return response.NewBizErrorWithCause(response.ServerError, "获取站点数据失败", err)
-	}
+	_, events, unsub := h.startOrAttachDashboardBriefJob()
+	defer unsub()
 
-	snapshot := buildDashboardSnapshotForAI(stats)
-	result, err := h.svc.GenerateDashboardBrief(c.UserContext(), snapshot)
-	if err != nil {
-		return response.NewBizErrorWithCause(response.ServerError, "生成运营简报失败", err)
+	for {
+		select {
+		case <-c.UserContext().Done():
+			return c.UserContext().Err()
+		case ev, ok := <-events:
+			if !ok {
+				return response.NewBizErrorWithMsg(response.ServerError, "生成运营简报失败")
+			}
+			if ev.Type == "result" && ev.Data != nil {
+				return response.Success(c, toDashboardBriefResp(ev.Data, false))
+			}
+			if ev.Type == "error" {
+				return response.NewBizErrorWithMsg(response.ServerError, ev.Error)
+			}
+		}
 	}
-
-	h.setCachedDashboardBrief(c.UserContext(), result)
-	return response.Success(c, toDashboardBriefResp(result, false))
 }
 
 func (h *AIHandler) dashboardBriefCacheKey() string {

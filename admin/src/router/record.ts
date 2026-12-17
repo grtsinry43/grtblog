@@ -1,3 +1,5 @@
+import { h } from 'vue'
+
 import type { MenuMixedOptions } from './interface'
 
 export const routeRecordRaw: MenuMixedOptions[] = [
@@ -12,6 +14,18 @@ export const routeRecordRaw: MenuMixedOptions[] = [
       showTab: true,
     },
     component: 'dashboard/index',
+  },
+  {
+    path: 'annual-report',
+    name: 'annualReport',
+    icon: 'iconify ph--sparkle',
+    label: '年度总结',
+    extra: () => h('span', { class: 'annual-report-new-badge' }, 'NEW'),
+    meta: {
+      componentName: 'AnnualReport',
+      showTab: true,
+    },
+    component: 'annual-report/index',
   },
   {
     path: 'articles',

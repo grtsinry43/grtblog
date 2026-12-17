@@ -11,6 +11,7 @@ import (
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/adminstats"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/adminuser"
 	appai "github.com/grtsinry43/grtblog-v2/server/internal/app/ai"
+	"github.com/grtsinry43/grtblog-v2/server/internal/app/annualreport"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/email"
 	appfed "github.com/grtsinry43/grtblog-v2/server/internal/app/federation"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/friendlink"
@@ -295,4 +296,13 @@ func registerAdminRoutes(v2 fiber.Router, deps Dependencies, websiteInfoHandler 
 	admin.Get("/ai/ops-report/ideas", aiHandler.GetCachedOpsReportIdeas)
 	admin.Get("/ai/task-logs", aiHandler.ListTaskLogs)
 	admin.Get("/ai/task-logs/:id", aiHandler.GetTaskLog)
+
+	// 年度运营总结
+	annualReportSvc := annualreport.NewService(deps.DB, deps.Redis, deps.Config.Redis.Prefix, aiSvc)
+	annualReportHandler := handler.NewAnnualReportHandler(annualReportSvc)
+	admin.Get("/annual-report/years", annualReportHandler.ListYears)
+	admin.Get("/annual-report/:year", annualReportHandler.GetReport)
+	admin.Get("/annual-report/:year/ai/stream", annualReportHandler.AttachAIReportStream)
+	admin.Post("/annual-report/:year/ai/stream", annualReportHandler.GenerateAIReportStream)
+	admin.Delete("/annual-report/:year/ai", annualReportHandler.DeleteAIReport)
 }

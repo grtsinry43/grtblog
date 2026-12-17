@@ -646,6 +646,161 @@ func (s *Service) IsOpsReportAvailable(ctx context.Context) bool {
 	return false
 }
 
+// ActiveModelOption 表示可供站长手动选择的已启用 AI 模型。
+type ActiveModelOption struct {
+	ID           int64  `json:"id"`
+	Name         string `json:"name"`
+	ModelID      string `json:"modelId"`
+	ProviderName string `json:"providerName"`
+}
+
+// ListActiveModels 返回所有「模型与所属提供商均已启用」的模型列表（未启用 AI 总开关时返回空列表）。
+func (s *Service) ListActiveModels(ctx context.Context) ([]ActiveModelOption, error) {
+	if err := s.checkEnabled(ctx); err != nil {
+		return []ActiveModelOption{}, nil
+	}
+	providers, err := s.repo.ListProviders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	activeProviders := make(map[int64]*domainai.Provider, len(providers))
+	for _, p := range providers {
+		if p != nil && p.IsActive {
+			activeProviders[p.ID] = p
+		}
+	}
+	if len(activeProviders) == 0 {
+		return []ActiveModelOption{}, nil
+	}
+
+	models, err := s.repo.ListModels(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]ActiveModelOption, 0, len(models))
+	for _, m := range models {
+		if m == nil || !m.IsActive {
+			continue
+		}
+		p, ok := activeProviders[m.ProviderID]
+		if !ok {
+			continue
+		}
+		result = append(result, ActiveModelOption{
+			ID:           m.ID,
+			Name:         m.Name,
+			ModelID:      m.ModelID,
+			ProviderName: p.Name,
+		})
+	}
+	return result, nil
+}
+
+// IsAnnualReportAIAvailable 检查年度总结 AI 定制生成是否可用（需开启 AI 总开关且存在至少一个可用模型）。
+func (s *Service) IsAnnualReportAIAvailable(ctx context.Context) bool {
+	models, err := s.ListActiveModels(ctx)
+	return err == nil && len(models) > 0
+}
+
+func (s *Service) buildClientByModelID(ctx context.Context, modelRecordID int64) (infraai.Client, string, string, string, error) {
+	m, p, err := s.repo.GetModelWithProvider(ctx, modelRecordID)
+	if err != nil {
+		return nil, "", "", "", fmt.Errorf("获取指定模型失败: %w", err)
+	}
+	if !p.IsActive {
+		return nil, "", "", "", fmt.Errorf("AI 提供商 %q 已禁用", p.Name)
+	}
+	if !m.IsActive {
+		return nil, "", "", "", fmt.Errorf("AI 模型 %q 已禁用", m.Name)
+	}
+	client, err := infraai.NewClient(p.Type, p.APIURL, p.APIKey)
+	if err != nil {
+		return nil, "", "", "", err
+	}
+	return client, m.ModelID, m.Name, p.Name, nil
+}
+
+// StreamStructuredJSON 以流式方式调用指定（或默认）模型生成结构化 JSON，并在流式过程中增量回调指定 JSON 字符串字段。
+func (s *Service) StreamStructuredJSON(
+	ctx context.Context,
+	modelRecordID int64,
+	systemPrompt string,
+	userPrompt string,
+	streamFieldKey string,
+	temperature float64,
+	onField func(partial string) error,
+) (string, string, string, error) {
+	if err := s.checkEnabled(ctx); err != nil {
+		return "", "", "", err
+	}
+
+	var (
+		client       infraai.Client
+		modelID      string
+		modelName    string
+		providerName string
+		err          error
+	)
+
+	if modelRecordID > 0 {
+		client, modelID, modelName, providerName, err = s.buildClientByModelID(ctx, modelRecordID)
+		if err != nil {
+			return "", "", "", err
+		}
+	} else {
+		client, modelID, modelName, providerName, err = s.buildClientExt(ctx, taskKeySummaryGeneration)
+		if err != nil {
+			client, modelID, modelName, providerName, err = s.buildClientExt(ctx, taskKeyContentRewrite)
+			if err != nil {
+				activeModels, listErr := s.ListActiveModels(ctx)
+				if listErr != nil || len(activeModels) == 0 {
+					return "", "", "", fmt.Errorf("未找到可用的 AI 模型")
+				}
+				client, modelID, modelName, providerName, err = s.buildClientByModelID(ctx, activeModels[0].ID)
+				if err != nil {
+					return "", "", "", err
+				}
+			}
+		}
+	}
+
+	taskLog, startTime := s.recordTaskStart(ctx, "annual_report", userPrompt, "manual", modelName, providerName)
+
+	var collected strings.Builder
+	lastField := ""
+
+	streamErr := client.ChatStream(ctx, infraai.ChatRequest{
+		Model:       modelID,
+		Temperature: &temperature,
+		Messages: []infraai.ChatMessage{
+			{Role: "system", Content: systemPrompt},
+			{Role: "user", Content: userPrompt},
+		},
+	}, func(chunk string) error {
+		collected.WriteString(chunk)
+		if onField != nil && streamFieldKey != "" {
+			if partial, ok := extractPartialJSONString(collected.String(), streamFieldKey); ok && len(partial) > len(lastField) {
+				lastField = partial
+				if err := onField(partial); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	s.recordTaskEnd(ctx, taskLog, collected.String(), streamErr, startTime)
+	if streamErr != nil {
+		return "", "", "", fmt.Errorf("ai chat stream: %w", streamErr)
+	}
+
+	return collected.String(), modelID, providerName, nil
+}
+
+// ExtractJSON 从 AI 回复中提取 JSON 内容（处理推理标签、markdown code block 与前后说明文字）。
+func ExtractJSON(raw string) string {
+	return extractJSON(raw)
+}
+
 // GenerateDashboardBrief 基于站点数据快照生成结构化 AI 运营简报（不记入 ai_task_logs）。
 func (s *Service) GenerateDashboardBrief(ctx context.Context, snapshot string) (*DashboardBriefResult, error) {
 	return s.GenerateDashboardBriefStream(ctx, snapshot, nil)
