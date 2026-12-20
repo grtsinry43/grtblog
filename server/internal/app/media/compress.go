@@ -2,6 +2,7 @@ package media
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -18,14 +19,18 @@ import (
 )
 
 const (
-	defaultWebPMethod = 4
-	minTargetBytes    = 10 * 1024 // 10 KB 下限，避免极端参数导致无限缩放
+	// Method=2 在纯 Go WASM 编码下比 Method=4 快约 2-3 倍，体积差异仅约 1-3%，更适合小 VPS。
+	defaultWebPMethod          = 2
+	minTargetBytes             = 10 * 1024 // 10 KB 下限，避免极端参数导致无限缩放
+	skipLosslessPixelThreshold = 4_000_000 // > 400 万像素且远超目标体积时跳过必败的无损 VP8L 试编
+	skipLosslessSizeMultiplier = 3
 )
 
 // CompressOptions 控制图片压缩目标与格式策略。
 type CompressOptions struct {
-	TargetSizeBytes int64
-	ConvertToWebP   bool
+	TargetSizeBytes       int64
+	ConvertToWebP         bool
+	ComputeQualityMetrics bool
 }
 
 // encodedImageResult 表示单次压缩编码的输出。
@@ -117,6 +122,16 @@ func decodeImageForProcessing(diskPath string) (image.Image, string, error) {
 }
 
 func compressImageFile(diskPath string, opts CompressOptions) (*encodedImageResult, error) {
+	return compressImageFileCtx(context.Background(), diskPath, opts)
+}
+
+func compressImageFileCtx(ctx context.Context, diskPath string, opts CompressOptions) (*encodedImageResult, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if isUnsupportedCompressExt(diskPath) {
 		return nil, domainmedia.ErrUnsupportedImageFormat
 	}
@@ -139,12 +154,15 @@ func compressImageFile(diskPath string, opts CompressOptions) (*encodedImageResu
 	if err != nil {
 		return nil, fmt.Errorf("解码图片失败: %w", err)
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 
 	var res *encodedImageResult
 	if opts.ConvertToWebP || srcFormat == "webp" {
-		res, err = compressToWebP(src, originalSize, targetBytes)
+		res, err = compressToWebP(ctx, src, originalSize, targetBytes)
 	} else {
-		res, err = compressKeepFormat(src, srcFormat, originalSize, targetBytes)
+		res, err = compressKeepFormat(ctx, src, srcFormat, originalSize, targetBytes)
 	}
 	if err != nil {
 		return nil, err
@@ -160,7 +178,12 @@ func compressImageFile(diskPath string, opts CompressOptions) (*encodedImageResu
 	}
 
 	res.ContentType = contentTypeForFormat(res.Format)
-	res.PSNR, res.SSIM = computeImageQuality(src, res.Data, res.Lossless)
+	if opts.ComputeQualityMetrics {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		res.PSNR, res.SSIM = computeImageQuality(src, res.Data, res.Lossless)
+	}
 	return res, nil
 }
 
@@ -177,7 +200,15 @@ func contentTypeForFormat(format string) string {
 	}
 }
 
-func compressToWebP(src image.Image, originalSize int64, targetBytes int64) (*encodedImageResult, error) {
+func shouldTryLosslessWebP(bounds image.Rectangle, originalSize, targetBytes int64) bool {
+	pixels := int64(bounds.Dx()) * int64(bounds.Dy())
+	if pixels > skipLosslessPixelThreshold && originalSize > targetBytes*skipLosslessSizeMultiplier {
+		return false
+	}
+	return true
+}
+
+func compressToWebP(ctx context.Context, src image.Image, originalSize int64, targetBytes int64) (*encodedImageResult, error) {
 	bounds := src.Bounds()
 	var best *encodedImageResult
 	consider := func(data []byte, lossless bool, quality int, img image.Image) {
@@ -198,21 +229,30 @@ func compressToWebP(src image.Image, originalSize int64, targetBytes int64) (*en
 		}
 	}
 
-	// 1. 优先尝试无损 WebP（VP8L）
-	if losslessData, err := encodeWebP(src, webp.Options{
-		Lossless: true,
-		Method:   defaultWebPMethod,
-	}); err == nil {
-		consider(losslessData, true, 0, src)
-		if int64(len(losslessData)) <= targetBytes {
-			return finalizeCompressionCandidate(best, originalSize), nil
+	// 1. 优先尝试无损 WebP（VP8L）；对超大像素且体积远超目标的图跳过必败试编，节省小 VPS CPU
+	if shouldTryLosslessWebP(bounds, originalSize, targetBytes) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if losslessData, err := encodeWebP(src, webp.Options{
+			Lossless: true,
+			Method:   defaultWebPMethod,
+		}); err == nil {
+			consider(losslessData, true, 0, src)
+			if int64(len(losslessData)) <= targetBytes {
+				return finalizeCompressionCandidate(best, originalSize), nil
+			}
 		}
 	}
 
 	// 2. 高质量有损 WebP 二分搜索最高画质
-	if data, quality, ok, err := searchBestQualityWebP(src, lossyQualitySteps, targetBytes, func(candidate []byte, q int) {
+	if data, quality, ok, err := searchBestQualityWebP(ctx, src, lossyQualitySteps, targetBytes, func(candidate []byte, q int) {
 		consider(candidate, false, q, src)
-	}); err == nil && ok {
+	}); err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+	} else if ok {
 		return finalizeCompressionCandidate(&encodedImageResult{
 			Data:          data,
 			Format:        "webp",
@@ -227,12 +267,18 @@ func compressToWebP(src image.Image, originalSize int64, targetBytes int64) (*en
 	// 3. 阶梯等比缩放 + 有损 WebP 质量搜索
 	currentMax := max(bounds.Dx(), bounds.Dy())
 	for _, dim := range buildResizeSteps(currentMax) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		resized := imaging.Fit(src, dim, dim, imaging.Lanczos)
 		rb := resized.Bounds()
-		data, quality, ok, err := searchBestQualityWebP(resized, resizedQualitySteps, targetBytes, func(candidate []byte, q int) {
+		data, quality, ok, err := searchBestQualityWebP(ctx, resized, resizedQualitySteps, targetBytes, func(candidate []byte, q int) {
 			consider(candidate, false, q, resized)
 		})
 		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
 			continue
 		}
 		if ok {
@@ -254,7 +300,7 @@ func compressToWebP(src image.Image, originalSize int64, targetBytes int64) (*en
 	return finalizeCompressionCandidate(best, originalSize), nil
 }
 
-func compressKeepFormat(src image.Image, format string, originalSize int64, targetBytes int64) (*encodedImageResult, error) {
+func compressKeepFormat(ctx context.Context, src image.Image, format string, originalSize int64, targetBytes int64) (*encodedImageResult, error) {
 	bounds := src.Bounds()
 	var best *encodedImageResult
 	consider := func(data []byte, outFormat string, lossless bool, quality int, img image.Image) {
@@ -277,6 +323,9 @@ func compressKeepFormat(src image.Image, format string, originalSize int64, targ
 
 	switch format {
 	case "png":
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		if data, err := encodePNG(src); err == nil {
 			consider(data, "png", true, 0, src)
 			if int64(len(data)) <= targetBytes {
@@ -285,6 +334,9 @@ func compressKeepFormat(src image.Image, format string, originalSize int64, targ
 		}
 		currentMax := max(bounds.Dx(), bounds.Dy())
 		for _, dim := range buildResizeSteps(currentMax) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			resized := imaging.Fit(src, dim, dim, imaging.Lanczos)
 			if data, err := encodePNG(resized); err == nil {
 				consider(data, "png", false, 0, resized)
@@ -294,9 +346,13 @@ func compressKeepFormat(src image.Image, format string, originalSize int64, targ
 			}
 		}
 	default:
-		if data, quality, ok, err := searchBestQualityJPEG(src, lossyQualitySteps, targetBytes, func(candidate []byte, q int) {
+		if data, quality, ok, err := searchBestQualityJPEG(ctx, src, lossyQualitySteps, targetBytes, func(candidate []byte, q int) {
 			consider(candidate, "jpeg", false, q, src)
-		}); err == nil && ok {
+		}); err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+		} else if ok {
 			return finalizeCompressionCandidate(&encodedImageResult{
 				Data:          data,
 				Format:        "jpeg",
@@ -309,11 +365,18 @@ func compressKeepFormat(src image.Image, format string, originalSize int64, targ
 		}
 		currentMax := max(bounds.Dx(), bounds.Dy())
 		for _, dim := range buildResizeSteps(currentMax) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			resized := imaging.Fit(src, dim, dim, imaging.Lanczos)
 			rb := resized.Bounds()
-			if data, quality, ok, err := searchBestQualityJPEG(resized, resizedQualitySteps, targetBytes, func(candidate []byte, q int) {
+			if data, quality, ok, err := searchBestQualityJPEG(ctx, resized, resizedQualitySteps, targetBytes, func(candidate []byte, q int) {
 				consider(candidate, "jpeg", false, q, resized)
-			}); err == nil && ok {
+			}); err != nil {
+				if ctx.Err() != nil {
+					return nil, ctx.Err()
+				}
+			} else if ok {
 				return finalizeCompressionCandidate(&encodedImageResult{
 					Data:          data,
 					Format:        "jpeg",
@@ -344,13 +407,16 @@ func finalizeCompressionCandidate(candidate *encodedImageResult, originalSize in
 }
 
 // searchBestQualityWebP 在升序质量数组中二分搜索不超过 targetBytes 的最高质量。
-func searchBestQualityWebP(img image.Image, qualities []int, targetBytes int64, onCandidate func([]byte, int)) ([]byte, int, bool, error) {
+func searchBestQualityWebP(ctx context.Context, img image.Image, qualities []int, targetBytes int64, onCandidate func([]byte, int)) ([]byte, int, bool, error) {
 	lo, hi := 0, len(qualities)-1
 	var bestFit []byte
 	var bestQuality int
 	var lastErr error
 
 	for lo <= hi {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, false, err
+		}
 		mid := lo + (hi-lo)/2
 		q := qualities[mid]
 		data, err := encodeWebP(img, webp.Options{
@@ -380,13 +446,16 @@ func searchBestQualityWebP(img image.Image, qualities []int, targetBytes int64, 
 	return nil, 0, false, lastErr
 }
 
-func searchBestQualityJPEG(img image.Image, qualities []int, targetBytes int64, onCandidate func([]byte, int)) ([]byte, int, bool, error) {
+func searchBestQualityJPEG(ctx context.Context, img image.Image, qualities []int, targetBytes int64, onCandidate func([]byte, int)) ([]byte, int, bool, error) {
 	lo, hi := 0, len(qualities)-1
 	var bestFit []byte
 	var bestQuality int
 	var lastErr error
 
 	for lo <= hi {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, false, err
+		}
 		mid := lo + (hi-lo)/2
 		q := qualities[mid]
 		data, err := encodeJPEG(img, q)

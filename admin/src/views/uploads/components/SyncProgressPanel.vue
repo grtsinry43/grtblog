@@ -17,6 +17,9 @@ const props = defineProps<{
   progressPercent: number
   currentFileLabel: string
   logs: SyncLogItem[]
+  canCancel?: boolean
+  cancelling?: boolean
+  hint?: string
   indexSummary?: UploadSyncResponse | null
   thumbnailSummary?: UploadBackfillThumbnailsResponse | null
   summaryTags?: Array<{ label: string; type: 'info' | 'success' | 'warning' | 'error' }>
@@ -24,6 +27,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   toggleCollapse: []
+  cancel: []
   close: []
 }>()
 
@@ -79,6 +83,16 @@ function phaseTagType(phase: SyncLogItem['phase'], action: string) {
       </div>
       <div class="panel-actions">
         <NButton
+          v-if="syncing && canCancel"
+          size="tiny"
+          quaternary
+          type="warning"
+          :loading="cancelling"
+          @click="emit('cancel')"
+        >
+          取消任务
+        </NButton>
+        <NButton
           size="tiny"
           quaternary
           @click="emit('toggleCollapse')"
@@ -111,6 +125,12 @@ function phaseTagType(phase: SyncLogItem['phase'], action: string) {
       >
         <span class="current-prefix">{{ syncing ? '正在处理：' : '状态：' }}</span>
         <span class="current-path">{{ currentFileLabel }}</span>
+      </div>
+      <div
+        v-if="syncing"
+        class="panel-hint"
+      >
+        {{ hint || '后台低负载串行执行中，切页或刷新页面不会中断任务' }}
       </div>
     </div>
 
@@ -273,6 +293,11 @@ function phaseTagType(phase: SyncLogItem['phase'], action: string) {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.panel-hint {
+  font-size: 11px;
+  color: var(--n-text-color-3);
 }
 
 .summary-chips {

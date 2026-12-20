@@ -173,6 +173,28 @@ type UploadOrphanScanRespEnvelope struct {
 	Meta   response.Meta        `json:"meta"`
 }
 
+type UploadCompressBatchJobReq struct {
+	IDs           []int64 `json:"ids"`
+	TargetSizeKB  int64   `json:"targetSizeKb"`
+	ConvertToWebP *bool   `json:"convertToWebp,omitempty"`
+}
+
+type UploadJobRespEnvelope struct {
+	Code   int           `json:"code"`
+	BizErr string        `json:"bizErr"`
+	Msg    string        `json:"msg"`
+	Data   any           `json:"data"`
+	Meta   response.Meta `json:"meta"`
+}
+
+type UploadJobListRespEnvelope struct {
+	Code   int           `json:"code"`
+	BizErr string        `json:"bizErr"`
+	Msg    string        `json:"msg"`
+	Data   []any         `json:"data"`
+	Meta   response.Meta `json:"meta"`
+}
+
 func ToUploadFileResp(file media.UploadFile, duplicated bool, thumbnailURL string, imgMeta *UploadImageMeta) UploadFileResp {
 	publicURL := ""
 	if file.Path != "" {

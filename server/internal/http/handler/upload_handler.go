@@ -1,15 +1,10 @@
 package handler
 
 import (
-	"bufio"
-	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -428,47 +423,108 @@ func (h *UploadHandler) GetCompressPreviewImage(c *fiber.Ctx) error {
 	return c.Send(data)
 }
 
-// SyncUploadsStream godoc
-// @Summary 流式同步磁盘索引并自动补全缺失缩略图（SSE）
+// StartCompressBatchJob godoc
+// @Summary 提交批量图片后台低负载压缩任务
 // @Tags Upload
-// @Produce text/event-stream
-// @Success 200 {string} string "SSE 事件流"
+// @Accept json
+// @Produce json
+// @Param request body contract.UploadCompressBatchJobReq true "批量压缩参数"
+// @Success 200 {object} contract.UploadJobRespEnvelope
 // @Security BearerAuth
-// @Router /uploads/sync/stream [post]
-func (h *UploadHandler) SyncUploadsStream(c *fiber.Ctx) error {
-	c.Set("Content-Type", "text/event-stream")
-	c.Set("Cache-Control", "no-cache")
-	c.Set("Connection", "keep-alive")
-	c.Set("X-Accel-Buffering", "no")
+// @Router /uploads/jobs/compress [post]
+func (h *UploadHandler) StartCompressBatchJob(c *fiber.Ctx) error {
+	var req contract.UploadCompressBatchJobReq
+	if err := c.BodyParser(&req); err != nil {
+		return response.NewBizErrorWithCause(response.ParamsError, "请求体解析失败", err)
+	}
+	if req.TargetSizeKB <= 0 {
+		return response.NewBizErrorWithMsg(response.ParamsError, "目标大小（KB）必须大于 0")
+	}
+	if len(req.IDs) == 0 {
+		return response.NewBizErrorWithMsg(response.ParamsError, "请至少选择一张待压缩图片")
+	}
+	convertToWebP := true
+	if req.ConvertToWebP != nil {
+		convertToWebP = *req.ConvertToWebP
+	}
 
-	// SetBodyStreamWriter 在独立 goroutine 运行，需创建独立 context。
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	job, err := h.svc.StartCompressBatchJob(c.Context(), req.IDs, req.TargetSizeKB, convertToWebP)
+	if err != nil {
+		return response.NewBizErrorWithCause(response.ParamsError, err.Error(), err)
+	}
+	return response.SuccessWithMessage(c, job, "批量压缩任务已加入后台队列")
+}
 
-	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
-		defer cancel()
-		err := h.svc.SyncAndOptimizeStream(ctx, func(ev mediaapp.SyncStreamEvent) error {
-			data, marshalErr := json.Marshal(ev)
-			if marshalErr != nil {
-				return marshalErr
-			}
-			if _, writeErr := fmt.Fprintf(w, "data: %s\n\n", data); writeErr != nil {
-				return writeErr
-			}
-			return w.Flush()
-		})
-		if err != nil {
-			errData, _ := json.Marshal(mediaapp.SyncStreamEvent{
-				Phase:   "error",
-				Action:  "error",
-				Message: err.Error(),
-			})
-			_, _ = fmt.Fprintf(w, "data: %s\n\n", errData)
-			_ = w.Flush()
-		}
-		_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
-		_ = w.Flush()
-	})
-	return nil
+// StartSyncJob godoc
+// @Summary 提交后台同步磁盘索引与补全缩略图任务
+// @Tags Upload
+// @Produce json
+// @Success 200 {object} contract.UploadJobRespEnvelope
+// @Security BearerAuth
+// @Router /uploads/jobs/sync [post]
+func (h *UploadHandler) StartSyncJob(c *fiber.Ctx) error {
+	job := h.svc.StartSyncJob()
+	return response.SuccessWithMessage(c, job, "同步与缩略图补全任务已加入后台队列")
+}
+
+// StartExtInfoBackfillJob godoc
+// @Summary 提交后台补全历史内容图片优化信息任务
+// @Tags Upload
+// @Produce json
+// @Success 200 {object} contract.UploadJobRespEnvelope
+// @Security BearerAuth
+// @Router /uploads/jobs/ext-info-backfill [post]
+func (h *UploadHandler) StartExtInfoBackfillJob(c *fiber.Ctx) error {
+	job, err := h.svc.StartExtInfoBackfillJob()
+	if err != nil {
+		return response.NewBizErrorWithCause(response.ServerError, err.Error(), err)
+	}
+	return response.SuccessWithMessage(c, job, "历史图片优化信息补全任务已加入后台队列")
+}
+
+// ListUploadJobs godoc
+// @Summary 获取当前活跃及近期资源管理后台任务列表
+// @Tags Upload
+// @Produce json
+// @Success 200 {object} contract.UploadJobListRespEnvelope
+// @Security BearerAuth
+// @Router /uploads/jobs [get]
+func (h *UploadHandler) ListUploadJobs(c *fiber.Ctx) error {
+	return response.Success(c, h.svc.ListJobs())
+}
+
+// GetUploadJob godoc
+// @Summary 轮询单个资源管理后台任务状态与明细
+// @Tags Upload
+// @Produce json
+// @Param id path string true "任务 ID"
+// @Success 200 {object} contract.UploadJobRespEnvelope
+// @Security BearerAuth
+// @Router /uploads/jobs/{id} [get]
+func (h *UploadHandler) GetUploadJob(c *fiber.Ctx) error {
+	id := strings.TrimSpace(c.Params("id"))
+	job, ok := h.svc.GetJob(id)
+	if !ok {
+		return response.NewBizErrorWithMsg(response.NotFound, "任务不存在或已过期")
+	}
+	return response.Success(c, job)
+}
+
+// CancelUploadJob godoc
+// @Summary 取消正在排队或运行中的资源管理后台任务
+// @Tags Upload
+// @Produce json
+// @Param id path string true "任务 ID"
+// @Success 200 {object} contract.UploadJobRespEnvelope
+// @Security BearerAuth
+// @Router /uploads/jobs/{id}/cancel [post]
+func (h *UploadHandler) CancelUploadJob(c *fiber.Ctx) error {
+	id := strings.TrimSpace(c.Params("id"))
+	job, ok := h.svc.CancelJob(id)
+	if !ok {
+		return response.NewBizErrorWithMsg(response.NotFound, "任务不存在或已过期")
+	}
+	return response.SuccessWithMessage(c, job, "已发送取消指令")
 }
 
 // BackfillThumbnails godoc
@@ -518,46 +574,4 @@ func (h *UploadHandler) ScanOrphans(c *fiber.Ctx) error {
 		Items:        items,
 	}
 	return response.SuccessWithMessage(c, resp, "孤儿文件扫描完成")
-}
-
-// BackfillContentExtInfoStream godoc
-// @Summary 流式补全历史文章/手记/页面的图片优化元信息（SSE）
-// @Tags Upload
-// @Produce text/event-stream
-// @Success 200 {string} string "SSE 事件流"
-// @Security BearerAuth
-// @Router /uploads/ext-info/backfill/stream [post]
-func (h *UploadHandler) BackfillContentExtInfoStream(c *fiber.Ctx) error {
-	c.Set("Content-Type", "text/event-stream")
-	c.Set("Cache-Control", "no-cache")
-	c.Set("Connection", "keep-alive")
-	c.Set("X-Accel-Buffering", "no")
-
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
-
-	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
-		defer cancel()
-		err := h.svc.BackfillContentExtInfoStream(ctx, func(ev mediaapp.ExtInfoBackfillEvent) error {
-			data, marshalErr := json.Marshal(ev)
-			if marshalErr != nil {
-				return marshalErr
-			}
-			if _, writeErr := fmt.Fprintf(w, "data: %s\n\n", data); writeErr != nil {
-				return writeErr
-			}
-			return w.Flush()
-		})
-		if err != nil {
-			errData, _ := json.Marshal(mediaapp.ExtInfoBackfillEvent{
-				Phase:   "error",
-				Action:  "error",
-				Message: err.Error(),
-			})
-			_, _ = fmt.Fprintf(w, "data: %s\n\n", errData)
-			_ = w.Flush()
-		}
-		_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
-		_ = w.Flush()
-	})
-	return nil
 }

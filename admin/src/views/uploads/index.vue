@@ -13,11 +13,12 @@ import {
   NTabPane,
   useMessage,
 } from 'naive-ui'
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 
 import { ScrollContainer } from '@/components'
 import { formatFileSize } from '@/utils/format'
 
+import { isActiveMediaJob, listUploadJobs } from './api'
 import CompressModal from './components/CompressModal.vue'
 import FileTable from './components/FileTable.vue'
 import FileUploader from './components/FileUploader.vue'
@@ -81,6 +82,7 @@ const {
 
 const {
   syncing,
+  cancelling: syncCancelling,
   panelVisible: syncPanelVisible,
   collapsed: syncPanelCollapsed,
   phase: syncPhase,
@@ -94,6 +96,8 @@ const {
   indexSummary: syncIndexSummary,
   thumbnailSummary: syncThumbnailSummary,
   startSync,
+  cancelSync,
+  resumeJob: resumeSyncJob,
   closePanel: closeSyncPanel,
   toggleCollapsed: toggleSyncPanelCollapsed,
 } = useSyncStream({
@@ -110,6 +114,8 @@ const {
   running: compressing,
   activeCompressId,
   tasks: compressTasks,
+  batchPhaseTitle: compressBatchPhaseTitle,
+  batchCancelling: compressBatchCancelling,
   isSingleMode: compressIsSingleMode,
   singleTarget: compressSingleTarget,
   previewLoading: compressPreviewLoading,
@@ -123,12 +129,15 @@ const {
   totalReplacedReferences: compressTotalReplacedReferences,
   hasFinished: compressHasFinished,
   openCompressModal,
+  openBatchProgress,
   closeModal: closeCompressModal,
   handleUpdateTargetSizeKb,
   handleUpdateConvertToWebp,
   runSinglePreview,
   confirmSingleReplace,
   startBatchCompress,
+  cancelBatchJob,
+  resumeBatchJob,
 } = useImageCompress({
   message,
   onCompleted: async () => {
@@ -157,6 +166,7 @@ const {
 
 const {
   running: extInfoBackfilling,
+  cancelling: extInfoCancelling,
   panelVisible: extInfoPanelVisible,
   collapsed: extInfoPanelCollapsed,
   phase: extInfoPhase,
@@ -168,6 +178,8 @@ const {
   logs: extInfoLogs,
   summaryTags: extInfoSummaryTags,
   startBackfill: startExtInfoBackfill,
+  cancelBackfill: cancelExtInfoBackfill,
+  resumeJob: resumeExtInfoJob,
   closePanel: closeExtInfoPanel,
   toggleCollapsed: toggleExtInfoPanelCollapsed,
 } = useExtInfoBackfill({
@@ -176,6 +188,10 @@ const {
     await fetchFiles(false)
   },
 })
+
+const showBackgroundCompressBanner = computed(
+  () => !compressModalVisible.value && compressing.value && !compressIsSingleMode.value,
+)
 
 const processingIds = computed(() => {
   const ids = [...syncProcessingFileIds.value]
@@ -188,6 +204,38 @@ const processingIds = computed(() => {
 function onFilterTabUpdate(value: string) {
   handleFilterChange(value as UploadFilterType)
 }
+
+function handleCompressModalVisible(visible: boolean) {
+  if (!visible) {
+    closeCompressModal()
+  } else {
+    compressModalVisible.value = true
+  }
+}
+
+onMounted(async () => {
+  try {
+    const jobs = await listUploadJobs()
+    const activeCompress = jobs.find(
+      (job) => job.type === 'compress_batch' && isActiveMediaJob(job.status),
+    )
+    if (activeCompress) {
+      resumeBatchJob(activeCompress)
+    }
+    const activeSync = jobs.find((job) => job.type === 'sync' && isActiveMediaJob(job.status))
+    if (activeSync) {
+      resumeSyncJob(activeSync)
+    }
+    const activeExtInfo = jobs.find(
+      (job) => job.type === 'ext_info_backfill' && isActiveMediaJob(job.status),
+    )
+    if (activeExtInfo) {
+      resumeExtInfoJob(activeExtInfo)
+    }
+  } catch {
+    // 忽略初次挂载时的后台任务探测失败，不阻断文件列表加载
+  }
+})
 </script>
 
 <template>
@@ -282,6 +330,67 @@ function onFilterTabUpdate(value: string) {
         </div>
       </NCard>
 
+      <NCard
+        v-if="showBackgroundCompressBanner"
+        :bordered="false"
+        size="small"
+        class="bg-compress-banner"
+      >
+        <div class="bg-compress-header">
+          <div class="bg-compress-title-group">
+            <span class="bg-compress-dot" />
+            <span class="bg-compress-title">
+              {{ compressBatchPhaseTitle || '后台批量压缩进行中' }}
+            </span>
+            <NTag
+              v-if="compressTasks.length > 0"
+              size="tiny"
+              :bordered="false"
+              type="info"
+            >
+              {{ compressCompletedCount }} / {{ compressTasks.length }}
+            </NTag>
+            <NTag
+              v-if="compressTotalSavedBytes > 0"
+              size="tiny"
+              :bordered="false"
+              type="success"
+            >
+              已节省 {{ formatFileSize(compressTotalSavedBytes) }}
+            </NTag>
+          </div>
+          <div class="bg-compress-actions">
+            <NButton
+              size="tiny"
+              quaternary
+              type="primary"
+              @click="openBatchProgress"
+            >
+              查看详情
+            </NButton>
+            <NButton
+              size="tiny"
+              quaternary
+              type="warning"
+              :loading="compressBatchCancelling"
+              @click="cancelBatchJob"
+            >
+              取消任务
+            </NButton>
+          </div>
+        </div>
+        <NProgress
+          type="line"
+          :percentage="compressProgressPercent"
+          processing
+          status="info"
+          :height="6"
+        />
+        <div class="bg-compress-hint">
+          后台低负载串行压缩中（图间自动冷却保护服务器性能），切页或刷新页面不会中断任务
+        </div>
+      </NCard>
+
       <SyncProgressPanel
         :visible="syncPanelVisible"
         :syncing="syncing"
@@ -293,9 +402,12 @@ function onFilterTabUpdate(value: string) {
         :progress-percent="syncProgressPercent"
         :current-file-label="syncCurrentFileLabel"
         :logs="syncLogs"
+        :can-cancel="true"
+        :cancelling="syncCancelling"
         :index-summary="syncIndexSummary"
         :thumbnail-summary="syncThumbnailSummary"
         @toggle-collapse="toggleSyncPanelCollapsed"
+        @cancel="cancelSync"
         @close="closeSyncPanel"
       />
 
@@ -310,8 +422,11 @@ function onFilterTabUpdate(value: string) {
         :progress-percent="extInfoProgressPercent"
         :current-file-label="extInfoCurrentFileLabel"
         :logs="extInfoLogs"
+        :can-cancel="true"
+        :cancelling="extInfoCancelling"
         :summary-tags="extInfoSummaryTags"
         @toggle-collapse="toggleExtInfoPanelCollapsed"
+        @cancel="cancelExtInfoBackfill"
         @close="closeExtInfoPanel"
       />
 
@@ -449,12 +564,15 @@ function onFilterTabUpdate(value: string) {
       :total-saved-bytes="compressTotalSavedBytes"
       :total-replaced-references="compressTotalReplacedReferences"
       :tasks="compressTasks"
-      @update:visible="compressModalVisible = $event"
+      :batch-phase-title="compressBatchPhaseTitle"
+      :batch-cancelling="compressBatchCancelling"
+      @update:visible="handleCompressModalVisible"
       @update:target-size-kb="handleUpdateTargetSizeKb"
       @update:convert-to-webp="handleUpdateConvertToWebp"
       @preview="runSinglePreview"
       @confirm-single="confirmSingleReplace"
       @start-batch="startBatchCompress"
+      @cancel-batch="cancelBatchJob"
       @close="closeCompressModal"
     />
 
@@ -546,6 +664,62 @@ function onFilterTabUpdate(value: string) {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.bg-compress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.bg-compress-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bg-compress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background-color: var(--n-info-color);
+  box-shadow: 0 0 0 3px rgba(32, 128, 240, 0.22);
+  animation: bg-compress-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes bg-compress-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.25);
+  }
+}
+
+.bg-compress-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bg-compress-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.bg-compress-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--n-text-color-3);
 }
 
 .empty-container {

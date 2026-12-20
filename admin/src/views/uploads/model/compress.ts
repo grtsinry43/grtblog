@@ -1,6 +1,6 @@
 import type { UploadFileResponse } from '@/services/uploads'
 
-export type CompressTaskStatus = 'pending' | 'running' | 'done' | 'skipped' | 'error'
+export type CompressTaskStatus = 'pending' | 'running' | 'done' | 'skipped' | 'error' | 'cancelled'
 
 export interface CompressTaskItem {
   id: number

@@ -1,13 +1,22 @@
 import { computed, onUnmounted, ref, shallowRef } from 'vue'
 
 import {
+  cancelUploadJob,
   compressUpload,
   fetchCompressPreviewBlobUrl,
+  getUploadJob,
+  isActiveMediaJob,
   previewCompressUpload,
+  startCompressBatchJob,
 } from '../api'
 import { canCompressImageFile } from '../model/compress'
 
-import type { UploadCompressPreviewResponse, UploadCompressResponse } from '../api'
+import type {
+  MediaJobSnapshot,
+  MediaJobStatus,
+  UploadCompressPreviewResponse,
+  UploadCompressResponse,
+} from '../api'
 import type { CompressTaskItem } from '../model/compress'
 import type { UploadFileResponse } from '@/services/uploads'
 
@@ -20,6 +29,8 @@ export interface UseImageCompressOptions {
   onCompleted: () => Promise<void> | void
 }
 
+const POLL_INTERVAL_MS = 2000
+
 export function useImageCompress(options: UseImageCompressOptions) {
   const { message, onCompleted } = options
 
@@ -30,6 +41,12 @@ export function useImageCompress(options: UseImageCompressOptions) {
   const activeCompressId = shallowRef<number | null>(null)
   const tasks = ref<CompressTaskItem[]>([])
 
+  // 后台批量任务状态
+  const batchJobId = shallowRef('')
+  const batchJobStatus = shallowRef<MediaJobStatus | null>(null)
+  const batchPhaseTitle = shallowRef('')
+  const batchCancelling = shallowRef(false)
+
   // 单张试压预览状态
   const previewLoading = shallowRef(false)
   const previewData = ref<UploadCompressPreviewResponse | null>(null)
@@ -37,13 +54,20 @@ export function useImageCompress(options: UseImageCompressOptions) {
   const previewError = shallowRef('')
   const singleAppliedResult = ref<UploadCompressResponse | null>(null)
 
-  const isSingleMode = computed(() => tasks.value.length === 1)
-  const singleTarget = computed(() => (tasks.value.length === 1 ? tasks.value[0] : null))
+  let pollTimer: ReturnType<typeof setTimeout> | null = null
+  let unmounted = false
+
+  const isSingleMode = computed(() => tasks.value.length === 1 && !batchJobId.value)
+  const singleTarget = computed(() => (isSingleMode.value ? tasks.value[0] : null))
 
   const completedCount = computed(
     () =>
       tasks.value.filter(
-        (t) => t.status === 'done' || t.status === 'skipped' || t.status === 'error',
+        (t) =>
+          t.status === 'done' ||
+          t.status === 'skipped' ||
+          t.status === 'error' ||
+          t.status === 'cancelled',
       ).length,
   )
 
@@ -64,8 +88,18 @@ export function useImageCompress(options: UseImageCompressOptions) {
   )
 
   const hasFinished = computed(
-    () => tasks.value.length > 0 && completedCount.value === tasks.value.length,
+    () =>
+      tasks.value.length > 0 &&
+      !running.value &&
+      completedCount.value === tasks.value.length,
   )
+
+  function clearPollTimer() {
+    if (pollTimer !== null) {
+      clearTimeout(pollTimer)
+      pollTimer = null
+    }
+  }
 
   function revokePreviewBlob() {
     if (previewBlobUrl.value) {
@@ -81,6 +115,95 @@ export function useImageCompress(options: UseImageCompressOptions) {
     singleAppliedResult.value = null
   }
 
+  function applyJobSnapshot(job: MediaJobSnapshot, notifyOnTerminal: boolean) {
+    batchJobId.value = job.id
+    batchJobStatus.value = job.status
+    batchPhaseTitle.value = job.phaseTitle || job.message || ''
+    if (job.targetSizeKb) {
+      targetSizeKb.value = job.targetSizeKb
+    }
+    if (job.convertToWebp !== undefined) {
+      convertToWebp.value = job.convertToWebp
+    }
+    if (job.items && job.items.length > 0) {
+      const cacheBust = job.finishedAt ? Date.parse(job.finishedAt) || Date.now() : Date.now()
+      tasks.value = job.items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        publicUrl: item.publicUrl,
+        originalSize: item.originalSize,
+        compressedSize: item.compressedSize,
+        savedBytes: item.savedBytes,
+        originalWidth: item.originalWidth,
+        originalHeight: item.originalHeight,
+        compressedWidth: item.compressedWidth,
+        compressedHeight: item.compressedHeight,
+        quality: item.quality,
+        lossless: item.lossless,
+        reachedTarget: item.reachedTarget,
+        pathChanged: item.pathChanged,
+        replacedReferences: item.replacedReferences,
+        resultPublicUrl: item.resultPublicUrl ? `${item.resultPublicUrl}?t=${cacheBust}` : undefined,
+        status: item.status,
+        message: item.message,
+      }))
+    }
+
+    const active = isActiveMediaJob(job.status)
+    running.value = active
+    activeCompressId.value =
+      active && job.processingIds && job.processingIds.length > 0 ? job.processingIds[0] : null
+
+    if (!active) {
+      batchCancelling.value = false
+      clearPollTimer()
+      if (notifyOnTerminal) {
+        const s = job.compressSummary
+        if (job.status === 'cancelled') {
+          message.warning(job.message || '批量压缩任务已取消')
+        } else if (job.status === 'failed') {
+          message.error(job.error || job.message || '批量压缩任务执行失败')
+        } else if (s && s.done > 0) {
+          message.success(
+            `批量压缩完成：成功 ${s.done} 张${s.skipped > 0 ? `，跳过 ${s.skipped} 张` : ''}${s.failed > 0 ? `，失败 ${s.failed} 张` : ''}`,
+          )
+        } else if (s && s.failed > 0) {
+          message.error(`压缩失败 ${s.failed} 张，请查看详情`)
+        } else {
+          message.warning(job.message || '均已是最优体积，已跳过')
+        }
+        void onCompleted()
+      }
+    }
+  }
+
+  function schedulePoll(jobId: string) {
+    clearPollTimer()
+    if (unmounted) return
+    pollTimer = setTimeout(async () => {
+      if (unmounted || batchJobId.value !== jobId) return
+      try {
+        const latest = await getUploadJob(jobId)
+        applyJobSnapshot(latest, true)
+        if (isActiveMediaJob(latest.status)) {
+          schedulePoll(jobId)
+        }
+      } catch {
+        // 短暂网络波动时继续低频重试，避免误判失败
+        if (!unmounted && running.value && batchJobId.value === jobId) {
+          schedulePoll(jobId)
+        }
+      }
+    }, POLL_INTERVAL_MS)
+  }
+
+  function resumeBatchJob(job: MediaJobSnapshot) {
+    applyJobSnapshot(job, false)
+    if (isActiveMediaJob(job.status)) {
+      schedulePoll(job.id)
+    }
+  }
+
   function openCompressModal(files: UploadFileResponse[]) {
     if (running.value) {
       modalVisible.value = true
@@ -91,6 +214,10 @@ export function useImageCompress(options: UseImageCompressOptions) {
       message.warning('当前选中项中没有支持压缩的图片（暂不支持动图 GIF/SVG 或磁盘缺失文件）')
       return
     }
+    clearPollTimer()
+    batchJobId.value = ''
+    batchJobStatus.value = null
+    batchPhaseTitle.value = ''
     resetPreviewState()
     tasks.value = candidates.map((file) => ({
       id: file.id,
@@ -102,10 +229,19 @@ export function useImageCompress(options: UseImageCompressOptions) {
     modalVisible.value = true
   }
 
+  function openBatchProgress() {
+    if (tasks.value.length > 0) {
+      modalVisible.value = true
+    }
+  }
+
   function closeModal() {
-    if (running.value || previewLoading.value) return
+    // 单张试压/替换中阻止关闭；批量后台任务允许关闭弹窗继续在后台慢跑
+    if (isSingleMode.value && (running.value || previewLoading.value)) return
     modalVisible.value = false
-    resetPreviewState()
+    if (!running.value) {
+      resetPreviewState()
+    }
   }
 
   function handleUpdateTargetSizeKb(val: number) {
@@ -206,67 +342,42 @@ export function useImageCompress(options: UseImageCompressOptions) {
     targetSizeKb.value = normalizedTarget
     running.value = true
 
-    let doneCount = 0
-    let skippedCount = 0
-    let errorCount = 0
-
     try {
-      for (const task of tasks.value) {
-        activeCompressId.value = task.id
-        task.status = 'running'
-        task.message = undefined
-        try {
-          const res = await compressUpload(task.id, {
-            targetSizeKb: normalizedTarget,
-            convertToWebp: convertToWebp.value,
-          })
-          task.originalSize = res.originalSize
-          task.compressedSize = res.compressedSize
-          task.savedBytes = res.savedBytes
-          task.originalWidth = res.originalWidth
-          task.originalHeight = res.originalHeight
-          task.compressedWidth = res.compressedWidth
-          task.compressedHeight = res.compressedHeight
-          task.quality = res.quality
-          task.lossless = res.lossless
-          task.reachedTarget = res.reachedTarget
-          task.psnr = res.psnr
-          task.ssim = res.ssim
-          task.pathChanged = res.pathChanged
-          task.replacedReferences = res.replacedReferences
-          task.resultPublicUrl = `${res.file.publicUrl}?t=${Date.now()}`
-          if (res.skipped) {
-            task.status = 'skipped'
-            task.message = res.skipReason || '压缩后体积未减小，已跳过'
-            skippedCount += 1
-          } else {
-            task.status = 'done'
-            doneCount += 1
-          }
-        } catch (error) {
-          task.status = 'error'
-          task.message = error instanceof Error ? error.message : '压缩失败'
-          errorCount += 1
-        }
+      const job = await startCompressBatchJob({
+        ids: tasks.value.map((t) => t.id),
+        targetSizeKb: normalizedTarget,
+        convertToWebp: convertToWebp.value,
+      })
+      applyJobSnapshot(job, true)
+      if (isActiveMediaJob(job.status)) {
+        message.success('已提交后台低负载压缩队列，可放心关闭弹窗或切页')
+        schedulePoll(job.id)
       }
-
-      if (doneCount > 0) {
-        message.success(
-          `批量压缩完成：成功 ${doneCount} 张${skippedCount > 0 ? `，跳过 ${skippedCount} 张` : ''}${errorCount > 0 ? `，失败 ${errorCount} 张` : ''}`,
-        )
-      } else if (errorCount > 0) {
-        message.error(`压缩失败 ${errorCount} 张，请查看详情`)
-      } else {
-        message.warning(`已跳过 ${skippedCount} 张（均已是最优体积）`)
-      }
-      await onCompleted()
-    } finally {
+    } catch (error) {
       running.value = false
-      activeCompressId.value = null
+      message.error(error instanceof Error ? error.message : '提交批量压缩任务失败')
+    }
+  }
+
+  async function cancelBatchJob() {
+    const id = batchJobId.value
+    if (!id || !running.value || batchCancelling.value) return
+    batchCancelling.value = true
+    try {
+      const updated = await cancelUploadJob(id)
+      applyJobSnapshot(updated, true)
+      if (isActiveMediaJob(updated.status)) {
+        schedulePoll(id)
+      }
+    } catch (error) {
+      batchCancelling.value = false
+      message.error(error instanceof Error ? error.message : '取消任务失败')
     }
   }
 
   onUnmounted(() => {
+    unmounted = true
+    clearPollTimer()
     revokePreviewBlob()
   })
 
@@ -277,6 +388,10 @@ export function useImageCompress(options: UseImageCompressOptions) {
     running,
     activeCompressId,
     tasks,
+    batchJobId,
+    batchJobStatus,
+    batchPhaseTitle,
+    batchCancelling,
     isSingleMode,
     singleTarget,
     previewLoading,
@@ -290,11 +405,14 @@ export function useImageCompress(options: UseImageCompressOptions) {
     totalReplacedReferences,
     hasFinished,
     openCompressModal,
+    openBatchProgress,
     closeModal,
     handleUpdateTargetSizeKb,
     handleUpdateConvertToWebp,
     runSinglePreview,
     confirmSingleReplace,
     startBatchCompress,
+    cancelBatchJob,
+    resumeBatchJob,
   }
 }

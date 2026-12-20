@@ -1,8 +1,8 @@
 import { computed, onUnmounted, ref, shallowRef } from 'vue'
 
-import { streamSyncUploads } from '../api'
+import { cancelUploadJob, getUploadJob, isActiveMediaJob, startSyncJob } from '../api'
 
-import type { SyncStreamEvent, UploadBackfillThumbnailsResponse } from '../api'
+import type { MediaJobSnapshot, UploadBackfillThumbnailsResponse } from '../api'
 import type { SyncLogItem } from '../model/compress'
 import type { UploadSyncResponse } from '@/services/uploads'
 
@@ -10,25 +10,23 @@ export interface UseSyncStreamOptions {
   message: {
     error: (m: string) => void
     success: (m: string) => void
+    warning?: (m: string) => void
   }
   onFinished: () => Promise<void> | void
 }
 
-const MAX_LOG_ITEMS = 60
-
-function nowTimeString(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
+const POLL_INTERVAL_MS = 2000
 
 export function useSyncStream(options: UseSyncStreamOptions) {
   const { message, onFinished } = options
 
+  const jobId = shallowRef('')
   const syncing = shallowRef(false)
+  const cancelling = shallowRef(false)
   const panelVisible = shallowRef(false)
   const collapsed = shallowRef(false)
   const phase = shallowRef<'idle' | 'index' | 'thumbnail' | 'done' | 'error'>('idle')
+  const phaseTitleText = shallowRef('准备中')
   const current = shallowRef(0)
   const total = shallowRef(0)
   const currentFileLabel = shallowRef('')
@@ -38,14 +36,13 @@ export function useSyncStream(options: UseSyncStreamOptions) {
   const indexSummary = ref<UploadSyncResponse | null>(null)
   const thumbnailSummary = ref<UploadBackfillThumbnailsResponse | null>(null)
 
-  let nextLogId = 1
-  let abortController: AbortController | null = null
+  let pollTimer: ReturnType<typeof setTimeout> | null = null
+  let unmounted = false
 
   const progressPercent = computed(() => {
     if (phase.value === 'done') return 100
-    if (total.value <= 0) return phase.value === 'index' ? 5 : 0
+    if (total.value <= 0) return syncing.value ? 8 : 0
     const ratio = Math.min(1, current.value / total.value)
-    // 阶段 1（索引同步）占 0~45%，阶段 2（缩略图补全）占 45~99%
     if (phase.value === 'index') {
       return Math.max(5, Math.round(ratio * 45))
     }
@@ -55,128 +52,94 @@ export function useSyncStream(options: UseSyncStreamOptions) {
     return 0
   })
 
-  const phaseTitle = computed(() => {
-    switch (phase.value) {
-      case 'index':
-        return '阶段 1/2 · 同步磁盘索引'
-      case 'thumbnail':
-        return '阶段 2/2 · 补全缺失缩略图'
-      case 'done':
-        return '索引同步与缩略图补全已完成'
-      case 'error':
-        return '同步过程发生错误'
-      default:
-        return '准备中'
-    }
-  })
+  const phaseTitle = computed(() => phaseTitleText.value)
 
-  function appendLog(item: Omit<SyncLogItem, 'id' | 'time'>) {
-    logs.value.push({
-      id: nextLogId++,
-      time: nowTimeString(),
-      ...item,
-    })
-    if (logs.value.length > MAX_LOG_ITEMS) {
-      logs.value.splice(0, logs.value.length - MAX_LOG_ITEMS)
+  function clearPollTimer() {
+    if (pollTimer !== null) {
+      clearTimeout(pollTimer)
+      pollTimer = null
     }
   }
 
-  function addProcessingId(id?: number) {
-    if (!id) return
-    if (!processingFileIds.value.includes(id)) {
-      processingFileIds.value = [...processingFileIds.value, id]
-    }
+  function mapPhase(job: MediaJobSnapshot): 'idle' | 'index' | 'thumbnail' | 'done' | 'error' {
+    if (job.status === 'completed') return 'done'
+    if (job.status === 'failed' || job.status === 'cancelled') return 'error'
+    if (job.phase === 'thumbnail') return 'thumbnail'
+    return 'index'
   }
 
-  function removeProcessingId(id?: number) {
-    if (!id) return
-    if (processingFileIds.value.includes(id)) {
-      processingFileIds.value = processingFileIds.value.filter((item) => item !== id)
-    }
-  }
+  function applySnapshot(job: MediaJobSnapshot, notifyOnTerminal: boolean) {
+    jobId.value = job.id
+    panelVisible.value = true
+    const active = isActiveMediaJob(job.status)
+    syncing.value = active
+    phase.value = mapPhase(job)
+    phaseTitleText.value = job.phaseTitle || (active ? '后台同步进行中' : '同步完成')
+    current.value = job.current
+    total.value = job.total
+    currentFileLabel.value = job.currentItem || job.message || ''
+    errorMessage.value = job.error || ''
+    processingFileIds.value = active ? [...(job.processingIds ?? [])] : []
+    indexSummary.value = job.indexSummary ?? null
+    thumbnailSummary.value = job.thumbnailSummary ?? null
+    logs.value = (job.logs ?? []).map((item, idx) => ({
+      id: idx + 1,
+      time: item.time,
+      phase:
+        item.action === 'error' || item.action === 'failed' || item.action === 'cancelled'
+          ? 'error'
+          : item.action === 'done'
+            ? 'done'
+            : item.action === 'generated' || item.action === 'processing'
+              ? 'thumbnail'
+              : 'index',
+      action: item.action,
+      label: item.message,
+    }))
 
-  function handleStreamEvent(ev: SyncStreamEvent) {
-    phase.value = ev.phase
-    current.value = ev.current
-    total.value = ev.total
-
-    const targetLabel = ev.path || ev.name || ''
-    if (targetLabel) {
-      currentFileLabel.value = targetLabel
-    } else if (ev.message) {
-      currentFileLabel.value = ev.message
-    }
-
-    if (ev.phase === 'index') {
-      const actionMap: Record<string, string> = {
-        scanning: '扫描目录',
-        created: '新增索引',
-        updated: '更新索引',
-        deleted: '清理失效索引',
-        unchanged: '索引已一致',
+    if (!active) {
+      cancelling.value = false
+      clearPollTimer()
+      if (notifyOnTerminal) {
+        if (job.status === 'completed') {
+          const idx = job.indexSummary
+          const th = job.thumbnailSummary
+          message.success(
+            `同步完成${idx ? `：新增 ${idx.created}、更新 ${idx.updated}、清理 ${idx.deleted}` : ''}${th ? `，新生成缩略图 ${th.generated} 张` : ''}`,
+          )
+        } else if (job.status === 'cancelled') {
+          ;(message.warning ?? message.error)(job.message || '同步任务已取消')
+        } else {
+          message.error(job.error || job.message || '同步索引失败')
+        }
+        void onFinished()
       }
-      const actionLabel = actionMap[ev.action ?? ''] ?? '同步索引'
-      appendLog({
-        phase: 'index',
-        action: ev.action ?? 'index',
-        label: targetLabel || ev.message || '正在扫描上传目录...',
-        detail: ev.total > 0 ? `${actionLabel} (${ev.current}/${ev.total})` : actionLabel,
-      })
-      return
     }
+  }
 
-    if (ev.phase === 'thumbnail') {
-      if (ev.action === 'processing') {
-        addProcessingId(ev.fileId)
-        appendLog({
-          phase: 'thumbnail',
-          action: 'processing',
-          label: targetLabel,
-          detail: `生成缩略图 (${ev.current}/${ev.total})`,
-        })
-      } else {
-        removeProcessingId(ev.fileId)
-        const actionLabel =
-          ev.action === 'generated'
-            ? '缩略图已生成'
-            : ev.action === 'failed'
-              ? ev.message || '生成失败'
-              : '已有缩略图，跳过'
-        appendLog({
-          phase: 'thumbnail',
-          action: ev.action ?? 'skipped',
-          label: targetLabel,
-          detail: `${actionLabel} (${ev.current}/${ev.total})`,
-        })
+  function schedulePoll(id: string) {
+    clearPollTimer()
+    if (unmounted) return
+    pollTimer = setTimeout(async () => {
+      if (unmounted || jobId.value !== id) return
+      try {
+        const latest = await getUploadJob(id)
+        applySnapshot(latest, true)
+        if (isActiveMediaJob(latest.status)) {
+          schedulePoll(id)
+        }
+      } catch {
+        if (!unmounted && syncing.value && jobId.value === id) {
+          schedulePoll(id)
+        }
       }
-      return
-    }
+    }, POLL_INTERVAL_MS)
+  }
 
-    if (ev.phase === 'done') {
-      processingFileIds.value = []
-      indexSummary.value = ev.index ?? null
-      thumbnailSummary.value = ev.thumbnails ?? null
-      currentFileLabel.value = ev.message || '全部处理完成'
-      appendLog({
-        phase: 'done',
-        action: 'done',
-        label: '同步完成',
-        detail: ev.index
-          ? `扫描 ${ev.index.scanned} · 新增 ${ev.index.created} · 更新 ${ev.index.updated} · 清理 ${ev.index.deleted}${ev.thumbnails ? ` · 新生成缩略图 ${ev.thumbnails.generated}` : ''}`
-          : undefined,
-      })
-      return
-    }
-
-    if (ev.phase === 'error') {
-      processingFileIds.value = []
-      errorMessage.value = ev.message || '同步失败'
-      appendLog({
-        phase: 'error',
-        action: 'error',
-        label: '发生错误',
-        detail: errorMessage.value,
-      })
+  function resumeJob(job: MediaJobSnapshot) {
+    applySnapshot(job, false)
+    if (isActiveMediaJob(job.status)) {
+      schedulePoll(job.id)
     }
   }
 
@@ -190,57 +153,35 @@ export function useSyncStream(options: UseSyncStreamOptions) {
     syncing.value = true
     panelVisible.value = true
     collapsed.value = false
-    phase.value = 'index'
-    current.value = 0
-    total.value = 0
-    currentFileLabel.value = '正在连接流式同步服务...'
     errorMessage.value = ''
-    logs.value = []
-    processingFileIds.value = []
-    indexSummary.value = null
-    thumbnailSummary.value = null
-
-    abortController = new AbortController()
 
     try {
-      let doneEvent: SyncStreamEvent | null = null
-      let streamErrorMsg = ''
-      await streamSyncUploads((ev) => {
-        handleStreamEvent(ev)
-        if (ev.phase === 'done') {
-          doneEvent = ev
-        } else if (ev.phase === 'error') {
-          streamErrorMsg = ev.message || '同步索引失败'
-        }
-      }, abortController.signal)
-
-      if (doneEvent) {
-        const finalDone = doneEvent as SyncStreamEvent
-        const idx = finalDone.index
-        const th = finalDone.thumbnails
-        message.success(
-          `同步完成${idx ? `：新增 ${idx.created}、更新 ${idx.updated}、清理 ${idx.deleted}` : ''}${th ? `，新生成缩略图 ${th.generated} 张` : ''}`,
-        )
-      } else if (streamErrorMsg) {
-        message.error(streamErrorMsg)
+      const job = await startSyncJob()
+      applySnapshot(job, true)
+      if (isActiveMediaJob(job.status)) {
+        schedulePoll(job.id)
       }
-      await onFinished()
     } catch (error) {
-      if ((error as { name?: string })?.name !== 'AbortError') {
-        phase.value = 'error'
-        errorMessage.value = error instanceof Error ? error.message : '同步索引失败'
-        appendLog({
-          phase: 'error',
-          action: 'error',
-          label: '连接中断',
-          detail: errorMessage.value,
-        })
-        message.error(errorMessage.value)
-      }
-    } finally {
       syncing.value = false
-      processingFileIds.value = []
-      abortController = null
+      phase.value = 'error'
+      errorMessage.value = error instanceof Error ? error.message : '提交同步任务失败'
+      message.error(errorMessage.value)
+    }
+  }
+
+  async function cancelSync() {
+    const id = jobId.value
+    if (!id || !syncing.value || cancelling.value) return
+    cancelling.value = true
+    try {
+      const updated = await cancelUploadJob(id)
+      applySnapshot(updated, true)
+      if (isActiveMediaJob(updated.status)) {
+        schedulePoll(id)
+      }
+    } catch (error) {
+      cancelling.value = false
+      message.error(error instanceof Error ? error.message : '取消同步任务失败')
     }
   }
 
@@ -254,11 +195,13 @@ export function useSyncStream(options: UseSyncStreamOptions) {
   }
 
   onUnmounted(() => {
-    abortController?.abort()
+    unmounted = true
+    clearPollTimer()
   })
 
   return {
     syncing,
+    cancelling,
     panelVisible,
     collapsed,
     phase,
@@ -273,6 +216,8 @@ export function useSyncStream(options: UseSyncStreamOptions) {
     indexSummary,
     thumbnailSummary,
     startSync,
+    cancelSync,
+    resumeJob,
     closePanel,
     toggleCollapsed,
   }

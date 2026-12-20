@@ -18,12 +18,15 @@ import (
 	"mime/multipart"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/disintegration/imaging"
+	"github.com/redis/go-redis/v9"
 	goexif "github.com/rwcarlsen/goexif/exif"
 
 	appEvent "github.com/grtsinry43/grtblog-v2/server/internal/app/event"
@@ -40,8 +43,19 @@ type Service struct {
 	extInfoStore         media.ContentExtInfoStore
 	onReferencesReplaced func(ctx context.Context, res *media.ReferenceReplaceResult)
 	previewCache         *compressPreviewCache
+	processSem           chan struct{}
+	disablePacing        bool
+	redisClient          *redis.Client
+	redisPrefix          string
+	jobsOnce             sync.Once
+	jobs                 *MediaJobManager
 	processingMu         sync.RWMutex
 	processingIDs        map[int64]struct{}
+}
+
+func (s *Service) SetRedis(client *redis.Client, prefix string) {
+	s.redisClient = client
+	s.redisPrefix = prefix
 }
 
 func (s *Service) SetReferenceReplacer(replacer media.ReferenceReplacer) {
@@ -72,14 +86,84 @@ func NewService(repo media.Repository, uploadDir string, events appEvent.Bus, ga
 	if len(gates) > 0 {
 		gate = gates[0]
 	}
-	return &Service{
+	svc := &Service{
 		repo:          repo,
 		uploadDir:     trimmed,
 		events:        events,
 		gate:          gate,
 		previewCache:  newCompressPreviewCache(),
+		processSem:    make(chan struct{}, 1),
 		processingIDs: make(map[int64]struct{}),
 	}
+	return svc
+}
+
+const (
+	mediaMinItemCooldown = 500 * time.Millisecond
+	mediaMaxItemCooldown = 3 * time.Second
+)
+
+func (s *Service) acquireProcessSlot(ctx context.Context) (func(), error) {
+	if s.processSem == nil {
+		return func() {}, nil
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	select {
+	case s.processSem <- struct{}{}:
+		return func() { <-s.processSem }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func computeItemCooldown(elapsed time.Duration) time.Duration {
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	d := time.Duration(float64(elapsed) * 0.6)
+	if d < mediaMinItemCooldown {
+		return mediaMinItemCooldown
+	}
+	if d > mediaMaxItemCooldown {
+		return mediaMaxItemCooldown
+	}
+	return d
+}
+
+// paceAfterHeavyWork 在每张重图片处理后主动释放大缓冲并让出 CPU，避免小 VPS 持续满载或 OOM。
+func (s *Service) paceAfterHeavyWork(ctx context.Context, elapsed time.Duration, releaseMem bool) error {
+	if releaseMem && !s.disablePacing {
+		runtime.GC()
+		debug.FreeOSMemory()
+	}
+	if s.disablePacing {
+		if ctx != nil {
+			return ctx.Err()
+		}
+		return nil
+	}
+	wait := computeItemCooldown(elapsed)
+	if ctx == nil {
+		time.Sleep(wait)
+		return nil
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
+func (s *Service) jobManager() *MediaJobManager {
+	s.jobsOnce.Do(func() {
+		s.jobs = newMediaJobManager(s)
+	})
+	return s.jobs
 }
 
 func (s *Service) markProcessing(id int64) func() {
@@ -227,7 +311,7 @@ type ExtInfoBackfillSummary struct {
 }
 
 type ExtInfoBackfillEvent struct {
-	Phase   string                  `json:"phase"` // "scanning" | "processing" | "done" | "error"
+	Phase   string                  `json:"phase"`            // "scanning" | "processing" | "done" | "error"
 	Action  string                  `json:"action,omitempty"` // "updated" | "skipped" | "failed" | "done"
 	Kind    string                  `json:"kind,omitempty"`   // "article" | "moment" | "page"
 	ID      int64                   `json:"id,omitempty"`
@@ -642,10 +726,16 @@ func (s *Service) PreviewCompress(ctx context.Context, id int64, targetSizeKB in
 	}
 	originalSize := info.Size()
 
-	encoded, err := compressImageFile(diskPath, CompressOptions{
-		TargetSizeBytes: targetSizeKB * 1024,
-		ConvertToWebP:   convertToWebP,
+	releaseSlot, err := s.acquireProcessSlot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	encoded, err := compressImageFileCtx(ctx, diskPath, CompressOptions{
+		TargetSizeBytes:       targetSizeKB * 1024,
+		ConvertToWebP:         convertToWebP,
+		ComputeQualityMetrics: true,
 	})
+	releaseSlot()
 	if err != nil {
 		return nil, err
 	}
@@ -721,6 +811,14 @@ func (s *Service) Compress(ctx context.Context, id int64, targetSizeKB int64, co
 
 // CompressWithToken 压缩替换图片；若传入有效的 previewToken 且原文件未变更，直接复用试压字节避免二次编码。
 func (s *Service) CompressWithToken(ctx context.Context, id int64, targetSizeKB int64, convertToWebP bool, previewToken string) (*CompressResult, error) {
+	return s.compressWithOptions(ctx, id, targetSizeKB, convertToWebP, previewToken, true)
+}
+
+func (s *Service) compressForBatch(ctx context.Context, id int64, targetSizeKB int64, convertToWebP bool) (*CompressResult, error) {
+	return s.compressWithOptions(ctx, id, targetSizeKB, convertToWebP, "", false)
+}
+
+func (s *Service) compressWithOptions(ctx context.Context, id int64, targetSizeKB int64, convertToWebP bool, previewToken string, computeQuality bool) (*CompressResult, error) {
 	if strings.TrimSpace(previewToken) == "" && targetSizeKB <= 0 {
 		return nil, media.ErrInvalidTargetSize
 	}
@@ -762,10 +860,16 @@ func (s *Service) CompressWithToken(ctx context.Context, id int64, targetSizeKB 
 		if targetSizeKB <= 0 {
 			return nil, media.ErrInvalidTargetSize
 		}
-		encoded, err = compressImageFile(oldDiskPath, CompressOptions{
-			TargetSizeBytes: targetSizeKB * 1024,
-			ConvertToWebP:   convertToWebP,
+		releaseSlot, slotErr := s.acquireProcessSlot(ctx)
+		if slotErr != nil {
+			return nil, slotErr
+		}
+		encoded, err = compressImageFileCtx(ctx, oldDiskPath, CompressOptions{
+			TargetSizeBytes:       targetSizeKB * 1024,
+			ConvertToWebP:         convertToWebP,
+			ComputeQualityMetrics: computeQuality,
 		})
+		releaseSlot()
 		if err != nil {
 			return nil, err
 		}
@@ -1130,14 +1234,25 @@ func (s *Service) SyncAndOptimizeStream(ctx context.Context, emit func(SyncStrea
 		diskPath := s.diskPathFromStored(pic.Path)
 		var action string
 		var msg string
+		var genElapsed time.Duration
+		generated := false
 		if !fileExists(diskPath) {
 			thumbResult.Failed++
 			action = "failed"
 			msg = "磁盘原图缺失"
 		} else {
+			releaseSlot, slotErr := s.acquireProcessSlot(ctx)
+			if slotErr != nil {
+				donePic()
+				return slotErr
+			}
+			started := time.Now()
 			thumbURL, _ := s.processImage(diskPath, pic.Path, true, false)
+			genElapsed = time.Since(started)
+			releaseSlot()
 			if thumbURL != "" {
 				thumbResult.Generated++
+				generated = true
 				action = "generated"
 				msg = "缩略图已生成"
 			} else {
@@ -1159,6 +1274,12 @@ func (s *Service) SyncAndOptimizeStream(ctx context.Context, emit func(SyncStrea
 			Message: msg,
 		}); err != nil {
 			return err
+		}
+
+		if generated {
+			if err := s.paceAfterHeavyWork(ctx, genElapsed, thumbResult.Generated%3 == 0); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -1265,7 +1386,14 @@ func (s *Service) BackfillContentExtInfoStream(ctx context.Context, emit func(Ex
 			return ctx.Err()
 		}
 
+		releaseSlot, slotErr := s.acquireProcessSlot(ctx)
+		if slotErr != nil {
+			return slotErr
+		}
+		started := time.Now()
 		nextExtInfo, changed, enriched := s.EnrichContentExtInfo(rec.Content, rec.ExtraImage, rec.ExtInfo, false)
+		enrichElapsed := time.Since(started)
+		releaseSlot()
 		if !changed {
 			summary.SkippedContents++
 			if i == total-1 || (i+1)%10 == 0 {
@@ -1324,6 +1452,10 @@ func (s *Service) BackfillContentExtInfoStream(ctx context.Context, emit func(Ex
 			Total:   total,
 			Message: fmt.Sprintf("已补全 %d 张图片元信息", enriched),
 		}); err != nil {
+			return err
+		}
+
+		if err := s.paceAfterHeavyWork(ctx, enrichElapsed, summary.UpdatedContents%3 == 0); err != nil {
 			return err
 		}
 	}

@@ -8942,7 +8942,69 @@
                 }
             }
         },
-        "/uploads/ext-info/backfill/stream": {
+        "/uploads/jobs": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "获取当前活跃及近期资源管理后台任务列表",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadJobListRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/jobs/compress": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "提交批量图片后台低负载压缩任务",
+                "parameters": [
+                    {
+                        "description": "批量压缩参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadCompressBatchJobReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadJobRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/jobs/ext-info-backfill": {
             "post": {
                 "security": [
                     {
@@ -8950,17 +9012,107 @@
                     }
                 ],
                 "produces": [
-                    "text/event-stream"
+                    "application/json"
                 ],
                 "tags": [
                     "Upload"
                 ],
-                "summary": "流式补全历史文章/手记/页面的图片优化元信息（SSE）",
+                "summary": "提交后台补全历史内容图片优化信息任务",
                 "responses": {
                     "200": {
-                        "description": "SSE 事件流",
+                        "description": "OK",
                         "schema": {
-                            "type": "string"
+                            "$ref": "#/definitions/contract.UploadJobRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/jobs/sync": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "提交后台同步磁盘索引与补全缩略图任务",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadJobRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/jobs/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "轮询单个资源管理后台任务状态与明细",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "任务 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadJobRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/jobs/{id}/cancel": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "取消正在排队或运行中的资源管理后台任务",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "任务 ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadJobRespEnvelope"
                         }
                     }
                 }
@@ -9009,30 +9161,6 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/contract.UploadSyncRespEnvelope"
-                        }
-                    }
-                }
-            }
-        },
-        "/uploads/sync/stream": {
-            "post": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
-                "produces": [
-                    "text/event-stream"
-                ],
-                "tags": [
-                    "Upload"
-                ],
-                "summary": "流式同步磁盘索引并自动补全缺失缩略图（SSE）",
-                "responses": {
-                    "200": {
-                        "description": "SSE 事件流",
-                        "schema": {
-                            "type": "string"
                         }
                     }
                 }
@@ -15812,6 +15940,23 @@
                 }
             }
         },
+        "contract.UploadCompressBatchJobReq": {
+            "type": "object",
+            "properties": {
+                "convertToWebp": {
+                    "type": "boolean"
+                },
+                "ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "targetSizeKb": {
+                    "type": "integer"
+                }
+            }
+        },
         "contract.UploadCompressPreviewResp": {
             "type": "object",
             "properties": {
@@ -16111,6 +16256,45 @@
                 },
                 "width": {
                     "type": "integer"
+                }
+            }
+        },
+        "contract.UploadJobListRespEnvelope": {
+            "type": "object",
+            "properties": {
+                "bizErr": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "type": "array",
+                    "items": {}
+                },
+                "meta": {
+                    "$ref": "#/definitions/response.Meta"
+                },
+                "msg": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.UploadJobRespEnvelope": {
+            "type": "object",
+            "properties": {
+                "bizErr": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "integer"
+                },
+                "data": {},
+                "meta": {
+                    "$ref": "#/definitions/response.Meta"
+                },
+                "msg": {
+                    "type": "string"
                 }
             }
         },

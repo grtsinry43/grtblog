@@ -45,6 +45,8 @@ const props = defineProps<{
   totalSavedBytes: number
   totalReplacedReferences: number
   tasks: CompressTaskItem[]
+  batchPhaseTitle?: string
+  batchCancelling?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -54,6 +56,7 @@ const emit = defineEmits<{
   preview: []
   confirmSingle: []
   startBatch: []
+  cancelBatch: []
   close: []
 }>()
 
@@ -101,6 +104,8 @@ function statusTagType(status: CompressTaskItem['status']) {
       return 'error'
     case 'running':
       return 'info'
+    case 'cancelled':
+      return 'default'
     default:
       return 'default'
   }
@@ -116,6 +121,8 @@ function statusLabel(status: CompressTaskItem['status']) {
       return '失败'
     case 'running':
       return '压缩中'
+    case 'cancelled':
+      return '已取消'
     default:
       return '待处理'
   }
@@ -137,8 +144,8 @@ function toggleTaskPreview(taskId: number) {
     :show="visible"
     preset="card"
     :title="modalTitle"
-    :mask-closable="!busy"
-    :closable="!busy"
+    :mask-closable="isSingleMode ? !busy : true"
+    :closable="isSingleMode ? !busy : true"
     :style="modalStyle"
     @update:show="emit('update:visible', $event)"
   >
@@ -311,14 +318,22 @@ function toggleTaskPreview(taskId: number) {
         </div>
       </template>
 
-      <!-- 批量模式：顺序执行队列 + 画质指标 + 展开成图预览 -->
+      <!-- 批量模式：后台低负载串行队列 + 轮询进度 + 展开成图预览 -->
       <template v-else>
+        <NAlert
+          v-if="running"
+          type="info"
+          :bordered="false"
+        >
+          后台低负载慢速执行中（图间自动冷却并释放内存，避免占满小内存服务器）。你可以放心关闭弹窗、切换页面或稍后刷新继续查看进度。
+        </NAlert>
+
         <div
           v-if="showBatchProgress"
           class="progress-block"
         >
           <div class="progress-header">
-            <span>进度：{{ completedCount }} / {{ tasks.length }}</span>
+            <span>{{ batchPhaseTitle || '进度' }}：{{ completedCount }} / {{ tasks.length }}</span>
             <span class="progress-summary">
               累计节省 {{ formatFileSize(totalSavedBytes) }}
               <template v-if="totalReplacedReferences > 0">
@@ -359,12 +374,20 @@ function toggleTaskPreview(taskId: number) {
                   v-if="task.status === 'done'"
                   size="tiny"
                   :bordered="false"
-                  :type="describeQualityGrade(task.lossless, task.ssim, task.psnr).type"
+                  :type="
+                    task.lossless || task.ssim !== undefined || task.psnr !== undefined
+                      ? describeQualityGrade(task.lossless, task.ssim, task.psnr).type
+                      : 'success'
+                  "
                 >
                   {{
                     task.lossless
                       ? '无损'
-                      : `SSIM ${formatSsimPercent(task.ssim)}${task.quality ? ` · Q${task.quality}` : ''}`
+                      : task.ssim !== undefined
+                        ? `SSIM ${formatSsimPercent(task.ssim)}${task.quality ? ` · Q${task.quality}` : ''}`
+                        : task.quality
+                          ? `WebP Q${task.quality}`
+                          : '已压缩'
                   }}
                 </NTag>
                 <NTag
@@ -429,10 +452,16 @@ function toggleTaskPreview(taskId: number) {
     <template #footer>
       <div class="modal-footer">
         <NButton
-          :disabled="busy"
+          :disabled="isSingleMode ? busy : false"
           @click="emit('close')"
         >
-          {{ singleAppliedResult || hasFinished ? '关闭' : '取消' }}
+          {{
+            singleAppliedResult || hasFinished
+              ? '关闭'
+              : !isSingleMode && running
+                ? '后台继续'
+                : '取消'
+          }}
         </NButton>
 
         <template v-if="isSingleMode">
@@ -459,12 +488,20 @@ function toggleTaskPreview(taskId: number) {
 
         <template v-else>
           <NButton
-            v-if="!hasFinished"
+            v-if="running"
+            type="warning"
+            secondary
+            :loading="batchCancelling"
+            @click="emit('cancelBatch')"
+          >
+            取消任务
+          </NButton>
+          <NButton
+            v-else-if="!hasFinished"
             type="primary"
-            :loading="running"
             @click="emit('startBatch')"
           >
-            开始批量压缩并替换
+            提交后台批量压缩
           </NButton>
         </template>
       </div>
