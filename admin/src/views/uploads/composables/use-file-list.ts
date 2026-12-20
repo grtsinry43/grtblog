@@ -1,16 +1,20 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 
 import {
   deleteFile,
   downloadFile,
   listUploads,
   renameFile,
-  syncUploads,
   uploadFile,
 } from '@/services/uploads'
 import { listWebsiteInfo } from '@/services/website-info'
 
-import type { FileType, UploadFileResponse } from '@/services/uploads'
+import type {
+  FileType,
+  UploadFileResponse,
+  UploadSortBy,
+  UploadSortOrder,
+} from '@/services/uploads'
 import type { UploadCustomRequestOptions } from 'naive-ui'
 
 export type UploadFilterType = 'all' | FileType
@@ -33,35 +37,38 @@ export function useFileList(message: {
 }) {
   const files = ref<UploadFileResponse[]>([])
   const uploadTasks = ref<UploadTaskItem[]>([])
-  const loading = ref(false)
-  const uploading = ref(false)
-  const uploadPendingCount = ref(0)
-  const page = ref(1)
-  const pageSize = ref(10)
-  const total = ref(0)
-  const uploadType = ref<FileType>('picture')
-  const activeFilter = ref<UploadFilterType>('all')
-  const syncing = ref(false)
-  const publicUrl = ref('')
+  const selectedRowKeys = ref<number[]>([])
+  const loading = shallowRef(false)
+  const uploading = shallowRef(false)
+  const uploadPendingCount = shallowRef(0)
+  const page = shallowRef(1)
+  const pageSize = shallowRef(10)
+  const total = shallowRef(0)
+  const uploadType = shallowRef<FileType>('picture')
+  const activeFilter = shallowRef<UploadFilterType>('all')
+  const statusFilter = shallowRef('all')
+  const minSizeFilter = shallowRef(0)
+  const sortValue = shallowRef('created_at:desc')
+  const publicUrl = shallowRef('')
 
   // Rename
-  const renameModalVisible = ref(false)
+  const renameModalVisible = shallowRef(false)
   const renamingFile = ref<UploadFileResponse | null>(null)
-  const newFileName = ref('')
+  const newFileName = shallowRef('')
 
   // Delete
-  const deleteModalVisible = ref(false)
+  const deleteModalVisible = shallowRef(false)
   const deletingFile = ref<UploadFileResponse | null>(null)
 
   // Preview
-  const previewVisible = ref(false)
-  const previewImageUrl = ref('')
+  const previewVisible = shallowRef(false)
+  const previewImageUrl = shallowRef('')
 
-  const filteredFiles = computed(() => {
-    if (activeFilter.value === 'all') {
-      return files.value
-    }
-    return files.value.filter((item) => item.type === activeFilter.value)
+  const filteredFiles = computed(() => files.value)
+
+  const selectedFiles = computed(() => {
+    const selectedSet = new Set(selectedRowKeys.value)
+    return files.value.filter((item) => selectedSet.has(item.id))
   })
 
   const isEmpty = computed(() => filteredFiles.value.length === 0 && !loading.value)
@@ -92,12 +99,30 @@ export function useFileList(message: {
     }
   }
 
+  function parseSortOption(value: string): { sortBy: UploadSortBy; sortOrder: UploadSortOrder } {
+    const [rawBy, rawOrder] = value.split(':')
+    const sortBy: UploadSortBy = rawBy === 'size' ? 'size' : 'created_at'
+    const sortOrder: UploadSortOrder = rawOrder === 'asc' ? 'asc' : 'desc'
+    return { sortBy, sortOrder }
+  }
+
   async function fetchFiles(showError = true) {
     loading.value = true
     try {
-      const response = await listUploads({ page: page.value, pageSize: pageSize.value })
+      const { sortBy, sortOrder } = parseSortOption(sortValue.value)
+      const response = await listUploads({
+        page: page.value,
+        pageSize: pageSize.value,
+        type: activeFilter.value === 'all' ? undefined : activeFilter.value,
+        status: statusFilter.value === 'all' ? undefined : statusFilter.value,
+        minSize: minSizeFilter.value > 0 ? minSizeFilter.value : undefined,
+        sortBy,
+        sortOrder,
+      })
       files.value = response.items
       total.value = response.total
+      const visibleIds = new Set(response.items.map((item) => item.id))
+      selectedRowKeys.value = selectedRowKeys.value.filter((id) => visibleIds.has(id))
     } catch (error) {
       if (showError) {
         message.error('加载文件列表失败')
@@ -106,6 +131,38 @@ export function useFileList(message: {
     } finally {
       loading.value = false
     }
+  }
+
+  function handleFilterChange(nextFilter: UploadFilterType) {
+    activeFilter.value = nextFilter
+    page.value = 1
+    selectedRowKeys.value = []
+    fetchFiles()
+  }
+
+  function handleStatusFilterChange(nextStatus: string) {
+    statusFilter.value = nextStatus
+    page.value = 1
+    selectedRowKeys.value = []
+    fetchFiles()
+  }
+
+  function handleMinSizeChange(nextMinSize: number) {
+    minSizeFilter.value = nextMinSize
+    page.value = 1
+    selectedRowKeys.value = []
+    fetchFiles()
+  }
+
+  function handleSortChange(nextSort: string) {
+    sortValue.value = nextSort
+    page.value = 1
+    selectedRowKeys.value = []
+    fetchFiles()
+  }
+
+  function clearSelection() {
+    selectedRowKeys.value = []
   }
 
   async function handleUpload(options: UploadCustomRequestOptions) {
@@ -157,22 +214,6 @@ export function useFileList(message: {
     } finally {
       uploadPendingCount.value = Math.max(0, uploadPendingCount.value - 1)
       uploading.value = uploadPendingCount.value > 0
-    }
-  }
-
-  async function handleSync() {
-    syncing.value = true
-    try {
-      const result = await syncUploads()
-      message.success(
-        `同步完成：扫描 ${result.scanned}，索引 ${result.indexed}，新增 ${result.created}，更新 ${result.updated}，删除 ${result.deleted}，跳过重复 ${result.skippedDuplicates}`,
-      )
-      await fetchFiles()
-    } catch (error) {
-      message.error('同步文件索引失败')
-      console.error(error)
-    } finally {
-      syncing.value = false
     }
   }
 
@@ -262,6 +303,8 @@ export function useFileList(message: {
     files,
     uploadTasks,
     activeUploadTasks,
+    selectedRowKeys,
+    selectedFiles,
     loading,
     uploading,
     page,
@@ -269,7 +312,9 @@ export function useFileList(message: {
     total,
     uploadType,
     activeFilter,
-    syncing,
+    statusFilter,
+    minSizeFilter,
+    sortValue,
     renameModalVisible,
     renamingFile,
     newFileName,
@@ -280,7 +325,11 @@ export function useFileList(message: {
     filteredFiles,
     isEmpty,
     fetchFiles,
-    handleSync,
+    handleFilterChange,
+    handleStatusFilterChange,
+    handleMinSizeChange,
+    handleSortChange,
+    clearSelection,
     handleUpload,
     handleCopyUrl,
     openRenameModal,

@@ -201,15 +201,29 @@ func (r *memoryRepo) UpdateName(_ context.Context, id int64, name string) error 
 }
 
 func (r *memoryRepo) List(_ context.Context, offset int, limit int) ([]domainmedia.UploadFile, int64, error) {
-	if offset > len(r.files) {
-		return nil, int64(len(r.files)), nil
+	return r.ListWithFilter(context.Background(), domainmedia.ListFilter{}, offset, limit)
+}
+
+func (r *memoryRepo) ListWithFilter(_ context.Context, filter domainmedia.ListFilter, offset int, limit int) ([]domainmedia.UploadFile, int64, error) {
+	filtered := make([]domainmedia.UploadFile, 0, len(r.files))
+	for _, f := range r.files {
+		if filter.Type != "" && f.Type != filter.Type {
+			continue
+		}
+		if filter.MinSize > 0 && f.Size < filter.MinSize {
+			continue
+		}
+		filtered = append(filtered, f)
+	}
+	if offset > len(filtered) {
+		return nil, int64(len(filtered)), nil
 	}
 	end := offset + limit
-	if end > len(r.files) {
-		end = len(r.files)
+	if end > len(filtered) {
+		end = len(filtered)
 	}
-	items := append([]domainmedia.UploadFile(nil), r.files[offset:end]...)
-	return items, int64(len(r.files)), nil
+	items := append([]domainmedia.UploadFile(nil), filtered[offset:end]...)
+	return items, int64(len(filtered)), nil
 }
 
 func (r *memoryRepo) ListAll(_ context.Context) ([]domainmedia.UploadFile, error) {

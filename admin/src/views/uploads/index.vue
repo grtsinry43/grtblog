@@ -7,31 +7,51 @@ import {
   NModal,
   NPagination,
   NProgress,
+  NSelect,
   NTag,
   NTabs,
   NTabPane,
   useMessage,
 } from 'naive-ui'
+import { computed } from 'vue'
 
 import { ScrollContainer } from '@/components'
 import { formatFileSize } from '@/utils/format'
 
+import CompressModal from './components/CompressModal.vue'
 import FileTable from './components/FileTable.vue'
 import FileUploader from './components/FileUploader.vue'
+import OrphanScanModal from './components/OrphanScanModal.vue'
 import RenameModal from './components/RenameModal.vue'
+import SyncProgressPanel from './components/SyncProgressPanel.vue'
+import { useExtInfoBackfill } from './composables/use-ext-info-backfill'
 import { useFileList } from './composables/use-file-list'
+import { useImageCompress } from './composables/use-image-compress'
+import { useOrphanScan } from './composables/use-orphan-scan'
+import { useSyncStream } from './composables/use-sync-stream'
+import {
+  MIN_SIZE_FILTER_OPTIONS,
+  OPTIMIZATION_STATUS_OPTIONS,
+  SORT_OPTIONS,
+} from './model/compress'
+
+import type { UploadFilterType } from './composables/use-file-list'
 
 const message = useMessage()
 
 const {
   loading,
   uploading,
-  syncing,
   page,
   pageSize,
   total,
   uploadType,
   activeFilter,
+  statusFilter,
+  minSizeFilter,
+  sortValue,
+  selectedRowKeys,
+  selectedFiles,
   uploadTasks,
   renameModalVisible,
   newFileName,
@@ -41,8 +61,13 @@ const {
   previewImageUrl,
   filteredFiles,
   isEmpty,
+  fetchFiles,
+  handleFilterChange,
+  handleStatusFilterChange,
+  handleMinSizeChange,
+  handleSortChange,
+  clearSelection,
   handleUpload,
-  handleSync,
   handleCopyUrl,
   openRenameModal,
   handleRename,
@@ -53,6 +78,116 @@ const {
   handlePageSizeChange,
   openPreview,
 } = useFileList(message)
+
+const {
+  syncing,
+  panelVisible: syncPanelVisible,
+  collapsed: syncPanelCollapsed,
+  phase: syncPhase,
+  phaseTitle: syncPhaseTitle,
+  current: syncCurrent,
+  total: syncTotal,
+  progressPercent: syncProgressPercent,
+  currentFileLabel: syncCurrentFileLabel,
+  logs: syncLogs,
+  processingFileIds: syncProcessingFileIds,
+  indexSummary: syncIndexSummary,
+  thumbnailSummary: syncThumbnailSummary,
+  startSync,
+  closePanel: closeSyncPanel,
+  toggleCollapsed: toggleSyncPanelCollapsed,
+} = useSyncStream({
+  message,
+  onFinished: async () => {
+    await fetchFiles(false)
+  },
+})
+
+const {
+  modalVisible: compressModalVisible,
+  targetSizeKb: compressTargetSizeKb,
+  convertToWebp: compressConvertToWebp,
+  running: compressing,
+  activeCompressId,
+  tasks: compressTasks,
+  isSingleMode: compressIsSingleMode,
+  singleTarget: compressSingleTarget,
+  previewLoading: compressPreviewLoading,
+  previewData: compressPreviewData,
+  previewBlobUrl: compressPreviewBlobUrl,
+  previewError: compressPreviewError,
+  singleAppliedResult: compressSingleAppliedResult,
+  completedCount: compressCompletedCount,
+  progressPercent: compressProgressPercent,
+  totalSavedBytes: compressTotalSavedBytes,
+  totalReplacedReferences: compressTotalReplacedReferences,
+  hasFinished: compressHasFinished,
+  openCompressModal,
+  closeModal: closeCompressModal,
+  handleUpdateTargetSizeKb,
+  handleUpdateConvertToWebp,
+  runSinglePreview,
+  confirmSingleReplace,
+  startBatchCompress,
+} = useImageCompress({
+  message,
+  onCompleted: async () => {
+    clearSelection()
+    await fetchFiles(false)
+  },
+})
+
+const {
+  modalVisible: orphanModalVisible,
+  scanning: orphanScanning,
+  deleting: orphanDeleting,
+  result: orphanResult,
+  selectedIds: orphanSelectedIds,
+  selectedBytes: orphanSelectedBytes,
+  openAndScan: openOrphanScan,
+  runScan: rescanOrphans,
+  deleteIds: deleteOrphanIds,
+  closeModal: closeOrphanModal,
+} = useOrphanScan({
+  message,
+  onDeleted: async () => {
+    await fetchFiles(false)
+  },
+})
+
+const {
+  running: extInfoBackfilling,
+  panelVisible: extInfoPanelVisible,
+  collapsed: extInfoPanelCollapsed,
+  phase: extInfoPhase,
+  phaseTitle: extInfoPhaseTitle,
+  current: extInfoCurrent,
+  total: extInfoTotal,
+  progressPercent: extInfoProgressPercent,
+  currentFileLabel: extInfoCurrentFileLabel,
+  logs: extInfoLogs,
+  summaryTags: extInfoSummaryTags,
+  startBackfill: startExtInfoBackfill,
+  closePanel: closeExtInfoPanel,
+  toggleCollapsed: toggleExtInfoPanelCollapsed,
+} = useExtInfoBackfill({
+  message,
+  onFinished: async () => {
+    await fetchFiles(false)
+  },
+})
+
+const processingIds = computed(() => {
+  const ids = [...syncProcessingFileIds.value]
+  if (activeCompressId.value !== null && !ids.includes(activeCompressId.value)) {
+    ids.push(activeCompressId.value)
+  }
+  return ids
+})
+
+function onFilterTabUpdate(value: string) {
+  handleFilterChange(value as UploadFilterType)
+}
 </script>
 
 <template>
@@ -62,30 +197,78 @@ const {
         <div class="header-row">
           <div class="header-main">
             <div class="page-title">文件管理</div>
-            <NTabs
-              v-model:value="activeFilter"
-              size="small"
-              animated
-            >
-              <NTabPane
-                name="all"
-                tab="全部"
+            <div class="filter-bar">
+              <NTabs
+                :value="activeFilter"
+                size="small"
+                animated
+                class="filter-tabs"
+                @update:value="onFilterTabUpdate"
+              >
+                <NTabPane
+                  name="all"
+                  tab="全部"
+                />
+                <NTabPane
+                  name="picture"
+                  tab="图片"
+                />
+                <NTabPane
+                  name="file"
+                  tab="文件"
+                />
+              </NTabs>
+              <NSelect
+                :value="statusFilter"
+                :options="[...OPTIMIZATION_STATUS_OPTIONS]"
+                size="small"
+                class="status-select"
+                @update:value="handleStatusFilterChange"
               />
-              <NTabPane
-                name="picture"
-                tab="图片"
+              <NSelect
+                :value="minSizeFilter"
+                :options="[...MIN_SIZE_FILTER_OPTIONS]"
+                size="small"
+                class="filter-select"
+                @update:value="handleMinSizeChange"
               />
-              <NTabPane
-                name="file"
-                tab="文件"
+              <NSelect
+                :value="sortValue"
+                :options="[...SORT_OPTIONS]"
+                size="small"
+                class="sort-select"
+                @update:value="handleSortChange"
               />
-            </NTabs>
+            </div>
           </div>
           <div class="header-actions">
             <NButton
+              v-if="selectedFiles.length > 0"
+              type="primary"
+              secondary
+              :loading="compressing"
+              @click="openCompressModal(selectedFiles)"
+            >
+              批量压缩 ({{ selectedFiles.length }})
+            </NButton>
+            <NButton
+              secondary
+              :loading="orphanScanning"
+              @click="openOrphanScan"
+            >
+              扫描孤儿文件
+            </NButton>
+            <NButton
+              secondary
+              :loading="extInfoBackfilling"
+              @click="startExtInfoBackfill"
+            >
+              补全图片元信息
+            </NButton>
+            <NButton
               secondary
               :loading="syncing"
-              @click="handleSync"
+              @click="startSync"
             >
               同步索引
             </NButton>
@@ -99,14 +282,38 @@ const {
         </div>
       </NCard>
 
-      <NCard
-        v-if="isEmpty"
-        :bordered="false"
-      >
-        <div class="empty-container">
-          <NEmpty description="暂无文件" />
-        </div>
-      </NCard>
+      <SyncProgressPanel
+        :visible="syncPanelVisible"
+        :syncing="syncing"
+        :collapsed="syncPanelCollapsed"
+        :phase="syncPhase"
+        :phase-title="syncPhaseTitle"
+        :current="syncCurrent"
+        :total="syncTotal"
+        :progress-percent="syncProgressPercent"
+        :current-file-label="syncCurrentFileLabel"
+        :logs="syncLogs"
+        :index-summary="syncIndexSummary"
+        :thumbnail-summary="syncThumbnailSummary"
+        @toggle-collapse="toggleSyncPanelCollapsed"
+        @close="closeSyncPanel"
+      />
+
+      <SyncProgressPanel
+        :visible="extInfoPanelVisible"
+        :syncing="extInfoBackfilling"
+        :collapsed="extInfoPanelCollapsed"
+        :phase="extInfoPhase"
+        :phase-title="extInfoPhaseTitle"
+        :current="extInfoCurrent"
+        :total="extInfoTotal"
+        :progress-percent="extInfoProgressPercent"
+        :current-file-label="extInfoCurrentFileLabel"
+        :logs="extInfoLogs"
+        :summary-tags="extInfoSummaryTags"
+        @toggle-collapse="toggleExtInfoPanelCollapsed"
+        @close="closeExtInfoPanel"
+      />
 
       <NCard
         v-if="uploadTasks.length > 0"
@@ -167,6 +374,15 @@ const {
       </NCard>
 
       <NCard
+        v-if="isEmpty"
+        :bordered="false"
+      >
+        <div class="empty-container">
+          <NEmpty description="暂无符合条件的文件" />
+        </div>
+      </NCard>
+
+      <NCard
         v-else
         :bordered="false"
         content-style="padding: 0;"
@@ -175,7 +391,11 @@ const {
           <FileTable
             :files="filteredFiles"
             :loading="loading"
+            :checked-row-keys="selectedRowKeys"
+            :processing-ids="processingIds"
+            @update:checked-row-keys="selectedRowKeys = $event"
             @copy-url="handleCopyUrl"
+            @compress="openCompressModal([$event])"
             @rename="openRenameModal"
             @download="handleDownload"
             @delete="openDeleteModal"
@@ -196,6 +416,47 @@ const {
         </div>
       </NCard>
     </div>
+
+    <OrphanScanModal
+      :visible="orphanModalVisible"
+      :scanning="orphanScanning"
+      :deleting="orphanDeleting"
+      :result="orphanResult"
+      :selected-ids="orphanSelectedIds"
+      :selected-bytes="orphanSelectedBytes"
+      @update:visible="orphanModalVisible = $event"
+      @update:selected-ids="orphanSelectedIds = $event"
+      @rescan="rescanOrphans"
+      @delete-ids="deleteOrphanIds"
+      @close="closeOrphanModal"
+    />
+
+    <CompressModal
+      :visible="compressModalVisible"
+      :is-single-mode="compressIsSingleMode"
+      :single-target="compressSingleTarget"
+      :target-size-kb="compressTargetSizeKb"
+      :convert-to-webp="compressConvertToWebp"
+      :running="compressing"
+      :preview-loading="compressPreviewLoading"
+      :preview-data="compressPreviewData"
+      :preview-blob-url="compressPreviewBlobUrl"
+      :preview-error="compressPreviewError"
+      :single-applied-result="compressSingleAppliedResult"
+      :has-finished="compressHasFinished"
+      :completed-count="compressCompletedCount"
+      :progress-percent="compressProgressPercent"
+      :total-saved-bytes="compressTotalSavedBytes"
+      :total-replaced-references="compressTotalReplacedReferences"
+      :tasks="compressTasks"
+      @update:visible="compressModalVisible = $event"
+      @update:target-size-kb="handleUpdateTargetSizeKb"
+      @update:convert-to-webp="handleUpdateConvertToWebp"
+      @preview="runSinglePreview"
+      @confirm-single="confirmSingleReplace"
+      @start-batch="startBatchCompress"
+      @close="closeCompressModal"
+    />
 
     <RenameModal
       :visible="renameModalVisible"
@@ -257,9 +518,33 @@ const {
   font-weight: 600;
 }
 
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filter-tabs {
+  width: auto;
+}
+
+.status-select {
+  width: 132px;
+}
+
+.filter-select {
+  width: 112px;
+}
+
+.sort-select {
+  width: 132px;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

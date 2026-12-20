@@ -8607,6 +8607,39 @@
                 }
             }
         },
+        "/upload/compress-preview/{token}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "image/webp"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "获取试压预览图片二进制内容",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "预览 Token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
         "/upload/{id}": {
             "put": {
                 "security": [
@@ -8681,6 +8714,96 @@
                 }
             }
         },
+        "/upload/{id}/compress": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "压缩上传图片并替换原图",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "文件ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "压缩参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadCompressReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadCompressRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/upload/{id}/compress/preview": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "试压预览图片（不替换原图，返回画质对比指标与预览 token）",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "文件ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "压缩参数",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadCompressReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadCompressPreviewRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/upload/{id}/download": {
             "get": {
                 "security": [
@@ -8742,6 +8865,38 @@
                         "description": "每页数量",
                         "name": "pageSize",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "文件类型筛选: picture|file",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "资源状态筛选: all|ready|missing_thumbnail|missing_file",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "最小文件体积（字节）",
+                        "name": "minSize",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "排序字段: created_at|size",
+                        "name": "sortBy",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "desc",
+                        "description": "排序方向: desc|asc",
+                        "name": "sortOrder",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -8749,6 +8904,54 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/contract.UploadFileListRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/ext-info/backfill/stream": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "流式补全历史文章/手记/页面的图片优化元信息（SSE）",
+                "responses": {
+                    "200": {
+                        "description": "SSE 事件流",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/orphans/scan": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "扫描全站未被任何内容引用的孤儿上传文件",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadOrphanScanRespEnvelope"
                         }
                     }
                 }
@@ -8773,6 +8976,54 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/contract.UploadSyncRespEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/sync/stream": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "流式同步磁盘索引并自动补全缺失缩略图（SSE）",
+                "responses": {
+                    "200": {
+                        "description": "SSE 事件流",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/uploads/thumbnails/backfill": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "为缺少缩略图的历史图片补生成缩略图",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/contract.UploadBackfillThumbnailsRespEnvelope"
                         }
                     }
                 }
@@ -15491,6 +15742,218 @@
                 }
             }
         },
+        "contract.UploadBackfillThumbnailsResp": {
+            "type": "object",
+            "properties": {
+                "failed": {
+                    "type": "integer"
+                },
+                "generated": {
+                    "type": "integer"
+                },
+                "skipped": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "contract.UploadBackfillThumbnailsRespEnvelope": {
+            "type": "object",
+            "properties": {
+                "bizErr": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/contract.UploadBackfillThumbnailsResp"
+                },
+                "meta": {
+                    "$ref": "#/definitions/response.Meta"
+                },
+                "msg": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.UploadCompressPreviewResp": {
+            "type": "object",
+            "properties": {
+                "compressedHeight": {
+                    "type": "integer"
+                },
+                "compressedSize": {
+                    "type": "integer"
+                },
+                "compressedWidth": {
+                    "type": "integer"
+                },
+                "format": {
+                    "type": "string"
+                },
+                "lossless": {
+                    "type": "boolean"
+                },
+                "originalHeight": {
+                    "type": "integer"
+                },
+                "originalSize": {
+                    "type": "integer"
+                },
+                "originalUrl": {
+                    "type": "string"
+                },
+                "originalWidth": {
+                    "type": "integer"
+                },
+                "previewToken": {
+                    "type": "string"
+                },
+                "previewUrl": {
+                    "type": "string"
+                },
+                "psnr": {
+                    "type": "number"
+                },
+                "quality": {
+                    "type": "integer"
+                },
+                "reachedTarget": {
+                    "type": "boolean"
+                },
+                "savedBytes": {
+                    "type": "integer"
+                },
+                "skipReason": {
+                    "type": "string"
+                },
+                "skipped": {
+                    "type": "boolean"
+                },
+                "ssim": {
+                    "type": "number"
+                }
+            }
+        },
+        "contract.UploadCompressPreviewRespEnvelope": {
+            "type": "object",
+            "properties": {
+                "bizErr": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/contract.UploadCompressPreviewResp"
+                },
+                "meta": {
+                    "$ref": "#/definitions/response.Meta"
+                },
+                "msg": {
+                    "type": "string"
+                }
+            }
+        },
+        "contract.UploadCompressReq": {
+            "type": "object",
+            "properties": {
+                "convertToWebp": {
+                    "type": "boolean"
+                },
+                "previewToken": {
+                    "type": "string"
+                },
+                "targetSizeKb": {
+                    "type": "integer"
+                }
+            }
+        },
+        "contract.UploadCompressResp": {
+            "type": "object",
+            "properties": {
+                "compressedHeight": {
+                    "type": "integer"
+                },
+                "compressedSize": {
+                    "type": "integer"
+                },
+                "compressedWidth": {
+                    "type": "integer"
+                },
+                "file": {
+                    "$ref": "#/definitions/contract.UploadFileResp"
+                },
+                "lossless": {
+                    "type": "boolean"
+                },
+                "newPublicUrl": {
+                    "type": "string"
+                },
+                "oldPublicUrl": {
+                    "type": "string"
+                },
+                "originalHeight": {
+                    "type": "integer"
+                },
+                "originalSize": {
+                    "type": "integer"
+                },
+                "originalWidth": {
+                    "type": "integer"
+                },
+                "pathChanged": {
+                    "type": "boolean"
+                },
+                "psnr": {
+                    "type": "number"
+                },
+                "quality": {
+                    "type": "integer"
+                },
+                "reachedTarget": {
+                    "type": "boolean"
+                },
+                "replacedReferences": {
+                    "type": "integer"
+                },
+                "savedBytes": {
+                    "type": "integer"
+                },
+                "skipReason": {
+                    "type": "string"
+                },
+                "skipped": {
+                    "type": "boolean"
+                },
+                "ssim": {
+                    "type": "number"
+                }
+            }
+        },
+        "contract.UploadCompressRespEnvelope": {
+            "type": "object",
+            "properties": {
+                "bizErr": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/contract.UploadCompressResp"
+                },
+                "meta": {
+                    "$ref": "#/definitions/response.Meta"
+                },
+                "msg": {
+                    "type": "string"
+                }
+            }
+        },
         "contract.UploadFileListResp": {
             "type": "object",
             "properties": {
@@ -15534,10 +15997,19 @@
         "contract.UploadFileResp": {
             "type": "object",
             "properties": {
+                "compressible": {
+                    "type": "boolean"
+                },
                 "createdAt": {
                     "type": "string"
                 },
+                "diskExists": {
+                    "type": "boolean"
+                },
                 "duplicated": {
+                    "type": "boolean"
+                },
+                "hasThumbnail": {
                     "type": "boolean"
                 },
                 "id": {
@@ -15546,11 +16018,20 @@
                 "imageMeta": {
                     "$ref": "#/definitions/contract.UploadImageMeta"
                 },
+                "isWebp": {
+                    "type": "boolean"
+                },
                 "name": {
+                    "type": "string"
+                },
+                "optimizationStatus": {
                     "type": "string"
                 },
                 "path": {
                     "type": "string"
+                },
+                "processing": {
+                    "type": "boolean"
                 },
                 "publicUrl": {
                     "type": "string"
@@ -15597,6 +16078,46 @@
                 },
                 "width": {
                     "type": "integer"
+                }
+            }
+        },
+        "contract.UploadOrphanScanResp": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/contract.UploadFileResp"
+                    }
+                },
+                "orphanCount": {
+                    "type": "integer"
+                },
+                "totalBytes": {
+                    "type": "integer"
+                },
+                "totalUploads": {
+                    "type": "integer"
+                }
+            }
+        },
+        "contract.UploadOrphanScanRespEnvelope": {
+            "type": "object",
+            "properties": {
+                "bizErr": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/contract.UploadOrphanScanResp"
+                },
+                "meta": {
+                    "$ref": "#/definitions/response.Meta"
+                },
+                "msg": {
+                    "type": "string"
                 }
             }
         },

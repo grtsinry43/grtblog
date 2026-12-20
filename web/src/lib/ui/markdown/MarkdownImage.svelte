@@ -1,8 +1,14 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { imageLazy } from '#lib/shared/actions/image-lazy.ts';
-	import { imageExtInfoCtx, type ImageExtInfoItem } from '#lib/shared/markdown/image-ext-info.ts';
-	import { bindImageInteractions } from '#lib/shared/dom/image-interactions.ts';
+	import {
+		imageExtInfoCtx,
+		resolveImageExtInfo
+	} from '#lib/shared/markdown/image-ext-info.ts';
+	import {
+		bindImageInteractions,
+		observeNearViewport
+	} from '#lib/shared/dom/image-interactions.ts';
+	import { getPaintedImageRect } from '#lib/shared/dom/flip-rect.ts';
 	import ImagePreview from './ImagePreview.svelte';
 
 	const {
@@ -11,6 +17,7 @@
 		title = '',
 		loading = 'lazy',
 		decoding = 'async',
+		contained = false,
 		class: className = ''
 	} = $props<{
 		src?: string;
@@ -18,6 +25,7 @@
 		title?: string;
 		loading?: 'lazy' | 'eager';
 		decoding?: 'async' | 'sync' | 'auto';
+		contained?: boolean;
 		class?: string;
 	}>();
 
@@ -31,105 +39,254 @@
 		}
 		return true;
 	};
-	const safeSrc = $derived.by(() => (isAllowedImageSrc(src) ? src : ''));
+	const safeSrc = $derived.by(() => (isAllowedImageSrc(src) ? src.trim() : ''));
 
 	const extInfoStore = imageExtInfoCtx.selectModelData((data) => data);
 
+	let frameEl = $state<HTMLSpanElement | null>(null);
 	let imgEl = $state<HTMLImageElement | null>(null);
-	let imgSrc = $state('');
+	let shouldLoad = $state(false);
+	let originalLoaded = $state(false);
+	let transitionSettled = $state(false);
+	let thumbLoaded = $state(false);
+	let thumbFailed = $state(false);
 	let zoomSrc = $state('');
+	let zoomPlaceholderSrc = $state<string | undefined>(undefined);
 	let zoomAlt = $state('');
 	let zoomOriginRect = $state<DOMRect | null>(null);
 	let zoomOpen = $state(false);
 
-	let imageInfo = $derived(() => {
-		const info = $extInfoStore;
-		if (!imgSrc || !info) return null;
-		return info.map.get(imgSrc) ?? null;
+	const imageInfo = $derived.by(() => resolveImageExtInfo($extInfoStore, safeSrc));
+
+	const thumbSrc = $derived.by(() => {
+		const raw = imageInfo?.thumbnail?.trim() ?? '';
+		if (!raw || raw === safeSrc || !isAllowedImageSrc(raw)) return '';
+		return raw;
 	});
 
-	const applyPlaceholder = (info?: ImageExtInfoItem | null) => {
-		if (!imgEl || !info) return;
-		if (info.width && info.height) {
-			imgEl.style.setProperty('aspect-ratio', `${info.width} / ${info.height}`);
-		}
-		if (info.color) {
-			imgEl.style.setProperty('background-color', info.color);
-		}
-	};
+	const hasDimensions = $derived(Boolean(imageInfo?.width && imageInfo?.height));
+	const imageAspect = $derived(
+		imageInfo?.width && imageInfo?.height ? imageInfo.width / imageInfo.height : undefined
+	);
+	const activeLoad = $derived(Boolean(safeSrc) && (loading === 'eager' || shouldLoad));
+	// 原图过渡动画完成（transitionSettled）前保持模糊缩略图垫底，避免原图淡入期间闪回纯色
+	const showThumbBackdrop = $derived(
+		activeLoad && Boolean(thumbSrc) && !thumbFailed && !transitionSettled
+	);
 
-	const clearPlaceholder = () => {
-		if (!imgEl) return;
-		imgEl.style.removeProperty('background-color');
+	// SSR + 视口外阶段仅展示主色调占位框（保持 aspect-ratio，避免 CLS，且不触发图片网络请求）
+	const frameStyle = $derived.by(() => {
+		const styles: string[] = [];
+		if (contained) {
+			if (imageAspect) {
+				styles.push(`width: min(100cqw, calc(100cqh * ${imageAspect}))`);
+				styles.push(`height: min(100cqh, calc(100cqw / ${imageAspect}))`);
+			} else {
+				styles.push('width: 100%');
+				styles.push('height: 100%');
+			}
+		} else if (imageInfo?.width && imageInfo?.height) {
+			styles.push(`aspect-ratio: ${imageInfo.width} / ${imageInfo.height}`);
+		} else if (!originalLoaded) {
+			styles.push('min-height: 120px');
+		}
+		if (imageInfo?.blur) {
+			styles.push(`--md-img-blur: ${imageInfo.blur}`);
+		}
+		if (!transitionSettled && (!contained || imageAspect)) {
+			if (imageInfo?.color) {
+				styles.push(`background-color: ${imageInfo.color}`);
+			} else {
+				styles.push('background-color: rgba(128, 128, 128, 0.12)');
+			}
+		}
+		return styles.length ? styles.join('; ') : undefined;
+	});
+
+	const measureOriginRect = () => {
+		if (imgEl) {
+			return getPaintedImageRect(imgEl, imageAspect);
+		}
+		return frameEl?.getBoundingClientRect() ?? null;
 	};
 
 	const openZoom = () => {
-		if (!imgEl) return;
-		zoomSrc = imgEl.currentSrc || imgEl.src || '';
-		zoomAlt = imgEl.alt || alt || '';
-		if (!zoomSrc) return;
-		// Capture thumbnail rect for FLIP animation
-		zoomOriginRect = imgEl.getBoundingClientRect();
+		const rect = measureOriginRect();
+		if (!rect || !safeSrc) return;
+		zoomSrc = safeSrc;
+		// 原图已加载完时直接以原图做 FLIP 补间动画；仅在原图未下完时用缩略图垫底过渡
+		zoomPlaceholderSrc = !originalLoaded && thumbSrc && !thumbFailed ? thumbSrc : undefined;
+		zoomAlt = imgEl?.alt || alt || '';
+		zoomOriginRect = rect;
 		zoomOpen = true;
 	};
 
 	const closeZoom = () => {
 		zoomOpen = false;
 		zoomOriginRect = null;
+		zoomPlaceholderSrc = undefined;
 	};
 
-	let cleanup: (() => void) | null = null;
+	let cleanupInteractions: (() => void) | null = null;
+	let cleanupObserver: (() => void) | null = null;
+	let settleTimer: ReturnType<typeof setTimeout> | null = null;
+
+	const clearSettleTimer = () => {
+		if (settleTimer !== null) {
+			clearTimeout(settleTimer);
+			settleTimer = null;
+		}
+	};
+
+	const markOriginalLoaded = () => {
+		if (originalLoaded) return;
+		originalLoaded = true;
+		clearSettleTimer();
+		if (typeof window !== 'undefined') {
+			settleTimer = setTimeout(() => {
+				transitionSettled = true;
+				settleTimer = null;
+			}, 440);
+		} else {
+			transitionSettled = true;
+		}
+	};
 
 	$effect(() => {
-		if (!imgEl) return;
-		imgSrc = imgEl.currentSrc || imgEl.src || safeSrc;
-		cleanup?.();
-		cleanup = bindImageInteractions(imgEl, {
-			onClick: openZoom,
-			onLoad: () => {
-				imgSrc = imgEl?.currentSrc || imgEl?.src || safeSrc;
-				clearPlaceholder();
-			}
-		});
-	});
-
-	$effect(() => {
-		if (!imgEl) return;
-		if (imageInfo()) {
-			applyPlaceholder(imageInfo());
+		// src 切换时重置加载状态，默认仅展示主色占位，等待进入视口/临近视口 50% 再触发加载
+		const currentSrc = safeSrc;
+		const eager = loading === 'eager';
+		clearSettleTimer();
+		thumbLoaded = false;
+		thumbFailed = false;
+		shouldLoad = false;
+		if (eager && imgEl && currentSrc && imgEl.complete && imgEl.naturalWidth > 0) {
+			originalLoaded = true;
+			transitionSettled = true;
+		} else {
+			originalLoaded = false;
+			transitionSettled = false;
 		}
 	});
 
-	onDestroy(() => {
-		cleanup?.();
+	$effect(() => {
+		cleanupObserver?.();
+		cleanupObserver = null;
+		if (!frameEl || !safeSrc || activeLoad) return;
+		cleanupObserver = observeNearViewport(
+			frameEl,
+			() => {
+				shouldLoad = true;
+			},
+			contained ? '50% 100%' : '50% 0px'
+		);
+		return () => {
+			cleanupObserver?.();
+			cleanupObserver = null;
+		};
 	});
 
-	const glowColor = $derived(imageInfo()?.color ?? null);
+	$effect(() => {
+		cleanupInteractions?.();
+		cleanupInteractions = null;
+		if (!imgEl || !activeLoad) return;
+		if (imgEl.complete && imgEl.naturalWidth > 0) {
+			markOriginalLoaded();
+		}
+		cleanupInteractions = bindImageInteractions(imgEl, {
+			onClick: openZoom,
+			onLoad: markOriginalLoaded
+		});
+		return () => {
+			cleanupInteractions?.();
+			cleanupInteractions = null;
+		};
+	});
+
+	onDestroy(() => {
+		clearSettleTimer();
+		cleanupObserver?.();
+		cleanupInteractions?.();
+	});
+
+	const glowColor = $derived(imageInfo?.color ?? null);
 </script>
 
 {#if zoomOpen}
 	<ImagePreview
 		src={zoomSrc}
+		placeholderSrc={zoomPlaceholderSrc}
 		alt={zoomAlt}
 		originRect={zoomOriginRect}
+		getOriginRect={measureOriginRect}
 		{glowColor}
 		onClose={closeZoom}
 	/>
 {/if}
 
-<span class="md-figure my-6 block overflow-hidden">
+<span
+	class={contained
+		? 'md-figure m-0 flex h-full w-full items-center justify-center overflow-hidden'
+		: 'md-figure my-6 block overflow-hidden'}
+>
 	{#if safeSrc}
-		<img
-			bind:this={imgEl}
-			class={`md-img block w-full cursor-zoom-in rounded-sm transition-[filter,transform,opacity] duration-[400ms] ease-in-out ${className}`.trim()}
-			src={safeSrc}
-			{alt}
-			{loading}
-			{decoding}
-			title={title || undefined}
-			data-loaded="false"
-			use:imageLazy={{ src: safeSrc, blur: imageInfo()?.blur }}
-		/>
+		<span
+			bind:this={frameEl}
+			class={contained
+				? 'md-img-frame relative block overflow-hidden transition-colors duration-300'
+				: 'md-img-frame relative block w-full overflow-hidden rounded-sm transition-colors duration-300'}
+			style={frameStyle}
+			data-loading-state={originalLoaded ? 'loaded' : activeLoad ? 'loading' : 'idle'}
+			data-has-dimensions={hasDimensions ? 'true' : 'false'}
+		>
+			{#if showThumbBackdrop}
+				<img
+					class={contained
+						? 'md-img-thumb pointer-events-none absolute inset-0 block h-full w-full object-contain'
+						: 'md-img-thumb pointer-events-none absolute inset-0 block h-full w-full object-cover'}
+					src={thumbSrc}
+					alt=""
+					aria-hidden="true"
+					decoding="async"
+					data-thumb-loaded={thumbLoaded ? 'true' : 'false'}
+					onload={() => {
+						thumbLoaded = true;
+					}}
+					onerror={() => {
+						thumbFailed = true;
+					}}
+				/>
+			{/if}
+			{#if activeLoad}
+				<img
+					bind:this={imgEl}
+					class={contained
+						? `md-img relative z-[1] block h-full w-full cursor-zoom-in object-contain transition-[filter,transform,opacity] duration-[400ms] ease-in-out ${className}`.trim()
+						: `md-img relative z-[1] block w-full cursor-zoom-in rounded-sm transition-[filter,transform,opacity] duration-[400ms] ease-in-out ${className}`.trim()}
+					src={safeSrc}
+					{alt}
+					width={imageInfo?.width}
+					height={imageInfo?.height}
+					{decoding}
+					title={title || undefined}
+					data-loaded={originalLoaded ? 'true' : 'false'}
+					data-has-thumb={thumbSrc && !thumbFailed ? 'true' : 'false'}
+					onerror={markOriginalLoaded}
+				/>
+			{/if}
+			<noscript>
+				<img
+					class={contained
+						? `block h-full w-full object-contain ${className}`.trim()
+						: `block w-full rounded-sm ${className}`.trim()}
+					src={safeSrc}
+					{alt}
+					width={imageInfo?.width}
+					height={imageInfo?.height}
+					title={title || undefined}
+				/>
+			</noscript>
+		</span>
 	{:else}
 		<span
 			class="md-caption block rounded-sm border border-ink-200/80 bg-ink-100/60 px-3 py-2 text-xs text-ink-600 dark:border-ink-700/70 dark:bg-ink-800/40 dark:text-ink-300"
@@ -143,10 +300,26 @@
 </span>
 
 <style lang="postcss">
+	:global(.md-img-thumb) {
+		filter: blur(var(--md-img-blur, 18px));
+		transform: scale(1.04);
+		opacity: 0;
+		transition:
+			opacity 380ms ease-in-out,
+			filter 380ms ease-in-out,
+			transform 380ms ease-in-out;
+	}
+
+	:global(.md-img-thumb[data-thumb-loaded='true']) {
+		filter: blur(8px);
+		transform: scale(1.02);
+		opacity: 1;
+	}
+
 	:global(.md-img) {
 		filter: blur(var(--md-img-blur, 18px));
 		transform: scale(1.01);
-		opacity: 0.85;
+		opacity: 0;
 	}
 
 	:global(.md-img[data-loaded='true']) {

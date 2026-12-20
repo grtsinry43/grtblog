@@ -1,12 +1,18 @@
 package router
 
 import (
+	"context"
+	"fmt"
+	"log"
+	"strings"
+
 	"github.com/gofiber/fiber/v2"
 
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/adminnotification"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/auth"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/friendlink"
 	mediaapp "github.com/grtsinry43/grtblog-v2/server/internal/app/media"
+	domainmedia "github.com/grtsinry43/grtblog-v2/server/internal/domain/media"
 	"github.com/grtsinry43/grtblog-v2/server/internal/http/handler"
 	"github.com/grtsinry43/grtblog-v2/server/internal/http/middleware"
 	"github.com/grtsinry43/grtblog-v2/server/internal/infra/persistence"
@@ -42,11 +48,83 @@ func registerUserRoutes(v2 fiber.Router, deps Dependencies, websiteInfoHandler *
 
 	uploadRepo := persistence.NewUploadFileRepository(deps.DB)
 	uploadSvc := mediaapp.NewService(uploadRepo, deps.Config.Backup.UploadDir, deps.EventBus, deps.MediaGate)
+	uploadSvc.SetReferenceReplacer(uploadRepo)
+	uploadSvc.SetOrphanScanner(uploadRepo)
+	uploadSvc.SetContentExtInfoStore(uploadRepo)
+	if deps.ISR != nil {
+		isrSvc := deps.ISR
+		uploadSvc.SetReferencesReplacedHook(func(ctx context.Context, res *domainmedia.ReferenceReplaceResult) {
+			if res == nil || res.TotalUpdated == 0 {
+				return
+			}
+			var depKeys []string
+			var urls []string
+			if len(res.Articles) > 0 {
+				depKeys = append(depKeys, "home:recent-posts", "post:list:page:*")
+				urls = append(urls, "/", "/posts", "/posts/page/1")
+				for _, a := range res.Articles {
+					depKeys = append(depKeys, fmt.Sprintf("post:detail:%d", a.ID))
+					if s := strings.TrimSpace(a.ShortURL); s != "" {
+						urls = append(urls, "/posts/"+s)
+					}
+				}
+			}
+			if len(res.Moments) > 0 {
+				depKeys = append(depKeys, "home:recent-moments", "moment:list:page:*")
+				urls = append(urls, "/", "/moments")
+				for _, m := range res.Moments {
+					depKeys = append(depKeys, fmt.Sprintf("moment:detail:%d", m.ID))
+					if detailURL, ok := isrSvc.MomentDetailURL(ctx, m.ShortURL); ok {
+						urls = append(urls, detailURL)
+					}
+				}
+			}
+			if len(res.Pages) > 0 {
+				for _, p := range res.Pages {
+					depKeys = append(depKeys, fmt.Sprintf("page:detail:%d", p.ID))
+					if s := strings.TrimPrefix(strings.TrimSpace(p.ShortURL), "/"); s != "" {
+						urls = append(urls, "/"+s)
+					}
+				}
+			}
+			if len(res.Albums) > 0 {
+				depKeys = append(depKeys, "album:list:page:*")
+				urls = append(urls, "/albums")
+				for _, al := range res.Albums {
+					depKeys = append(depKeys, fmt.Sprintf("album:detail:%d", al.ID))
+					urls = append(urls, isrSvc.AlbumURLs(ctx, al.ShortURL)...)
+				}
+			}
+			if res.ThinkingCount > 0 {
+				depKeys = append(depKeys, "thinking:list:page:*")
+				urls = append(urls, "/", "/thinkings")
+			}
+			if res.FriendLinkCount > 0 {
+				depKeys = append(depKeys, "friend:list")
+				urls = append(urls, "/friends")
+			}
+			if res.SysConfigCount > 0 || res.UserCount > 0 {
+				depKeys = append(depKeys, "layout:website-info")
+			}
+			if len(depKeys) > 0 || len(urls) > 0 {
+				if err := isrSvc.Invalidate(ctx, depKeys, urls); err != nil {
+					log.Printf("[media] ISR invalidate after URL replace failed: %v", err)
+				}
+			}
+		})
+	}
 	uploadHandler := handler.NewUploadHandler(uploadSvc)
 	v2.Post("/upload", authMiddleware, adminMiddleware, uploadHandler.UploadFile)
 	v2.Get("/uploads", authMiddleware, adminMiddleware, uploadHandler.ListUploads)
 	v2.Post("/uploads/sync", authMiddleware, adminMiddleware, uploadHandler.SyncUploads)
+	v2.Post("/uploads/sync/stream", authMiddleware, adminMiddleware, uploadHandler.SyncUploadsStream)
+	v2.Post("/uploads/orphans/scan", authMiddleware, adminMiddleware, uploadHandler.ScanOrphans)
+	v2.Post("/uploads/ext-info/backfill/stream", authMiddleware, adminMiddleware, uploadHandler.BackfillContentExtInfoStream)
+	v2.Post("/uploads/thumbnails/backfill", authMiddleware, adminMiddleware, uploadHandler.BackfillThumbnails)
+	v2.Get("/upload/compress-preview/:token", authMiddleware, adminMiddleware, uploadHandler.GetCompressPreviewImage)
 	v2.Put("/upload/:id", authMiddleware, adminMiddleware, uploadHandler.RenameUpload)
+	v2.Post("/upload/:id/compress/preview", authMiddleware, adminMiddleware, uploadHandler.PreviewCompressUpload)
+	v2.Post("/upload/:id/compress", authMiddleware, adminMiddleware, uploadHandler.CompressUpload)
 	v2.Delete("/upload/:id", authMiddleware, adminMiddleware, uploadHandler.DeleteUpload)
 	v2.Get("/upload/:id/download", authMiddleware, adminMiddleware, uploadHandler.DownloadUpload)
 

@@ -8,6 +8,7 @@
 	import MomentDetailPaper from './moment-detail/MomentDetailPaper.svelte';
 	import MomentDetailTocSidebar from './moment-detail/MomentDetailTocSidebar.svelte';
 	import { extensionRefsCtx } from '#lib/shared/extensions/context.ts';
+	import { buildImageExtInfoState, imageExtInfoCtx } from '#lib/shared/markdown/image-ext-info.ts';
 	import { hasPresentation } from '#lib/shared/extensions/effect-runtime.ts';
 	import { detailHeroBgSrc } from '#lib/shared/stores/detailHeroBg.ts';
 	import type { ExtensionResolvedRef } from '$shared/extensions';
@@ -34,6 +35,7 @@
 		return map;
 	});
 
+	imageExtInfoCtx.mountModelData(() => buildImageExtInfoState(moment.extInfo ?? null));
 	extensionRefsCtx.mountModelData(() => ({
 		contentType: preview ? 'preview' : 'moment',
 		contentId: moment.id,

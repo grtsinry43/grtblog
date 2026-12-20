@@ -3,6 +3,7 @@ export interface ImageExtInfoItem {
   width?: number
   height?: number
   color?: string
+  thumbnail?: string
 }
 
 export type MomentWeather = 'sunny' | 'cloudy' | 'overcast' | 'rainy' | 'snowy' | 'windy' | 'foggy'

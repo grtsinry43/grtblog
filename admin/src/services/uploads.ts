@@ -1,6 +1,7 @@
 import { API_BASE_URL, ApiError, getAuthToken, request } from './http'
 
 export type FileType = 'picture' | 'file'
+export type UploadOptimizationStatus = 'ready' | 'missing_thumbnail' | 'missing_file'
 
 export interface UploadImageMeta {
   width?: number
@@ -19,6 +20,12 @@ export interface UploadFileResponse {
   size: number
   createdAt: string
   duplicated: boolean
+  diskExists?: boolean
+  hasThumbnail?: boolean
+  isWebp?: boolean
+  compressible?: boolean
+  processing?: boolean
+  optimizationStatus?: UploadOptimizationStatus
 }
 
 export interface UploadFileListResponse {
@@ -37,9 +44,17 @@ export interface UploadSyncResponse {
   skippedDuplicates: number
 }
 
+export type UploadSortBy = 'created_at' | 'size'
+export type UploadSortOrder = 'asc' | 'desc'
+
 export interface ListUploadsParams {
   page?: number
   pageSize?: number
+  type?: FileType
+  status?: string
+  minSize?: number
+  sortBy?: UploadSortBy
+  sortOrder?: UploadSortOrder
 }
 
 export interface RenameFilePayload {
@@ -156,6 +171,21 @@ export function listUploads(params: ListUploadsParams = {}): Promise<UploadFileL
   }
   if (params.pageSize !== undefined) {
     query.pageSize = String(params.pageSize)
+  }
+  if (params.type) {
+    query.type = params.type
+  }
+  if (params.status && params.status !== 'all') {
+    query.status = params.status
+  }
+  if (params.minSize !== undefined && params.minSize > 0) {
+    query.minSize = String(params.minSize)
+  }
+  if (params.sortBy) {
+    query.sortBy = params.sortBy
+  }
+  if (params.sortOrder) {
+    query.sortOrder = params.sortOrder
   }
 
   return request<UploadFileListResponse>('/uploads', {

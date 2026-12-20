@@ -1,23 +1,70 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { portal } from '#lib/shared/actions/portal.ts';
+	import {
+		FLIP_CLOSE_DURATION,
+		FLIP_CLOSE_EASING,
+		FLIP_OPEN_DURATION,
+		FLIP_OPEN_EASING,
+		computeFlipDelta,
+		formatFlipTransform,
+		formatViewTransform,
+		getUntransformedRect,
+		isRectInViewport,
+		prefersReducedMotion,
+		resolveShortestUnwindAngle
+	} from '#lib/shared/dom/flip-rect.ts';
 	import { ZoomIn, ZoomOut, RotateCw, Download, X, Minimize2 } from 'lucide-svelte';
 
 	const {
 		src = '',
+		placeholderSrc = undefined,
 		alt = '',
 		originRect = null,
+		getOriginRect = undefined,
 		glowColor = null,
 		onClose
 	} = $props<{
 		src?: string;
+		placeholderSrc?: string;
 		alt?: string;
 		originRect?: DOMRect | null;
+		getOriginRect?: () => DOMRect | null;
 		glowColor?: string | null;
 		onClose?: () => void;
 	}>();
 
 	let imgEl = $state<HTMLImageElement | null>(null);
+	let fullImageReady = $state(false);
+	const displaySrc = $derived(
+		placeholderSrc && !fullImageReady ? placeholderSrc : src
+	);
+	const isPlaceholderActive = $derived(Boolean(placeholderSrc) && !fullImageReady);
+
+	$effect(() => {
+		const target = src;
+		if (!placeholderSrc || !target) {
+			fullImageReady = true;
+			return;
+		}
+		fullImageReady = false;
+		if (typeof window === 'undefined') return;
+		let cancelled = false;
+		const preloader = new Image();
+		preloader.onload = () => {
+			if (!cancelled) fullImageReady = true;
+		};
+		preloader.onerror = () => {
+			if (!cancelled) fullImageReady = true;
+		};
+		preloader.src = target;
+		if (preloader.complete && preloader.naturalWidth > 0) {
+			fullImageReady = true;
+		}
+		return () => {
+			cancelled = true;
+		};
+	});
 	let scale = $state(1);
 	let rotation = $state(0);
 	let tx = $state(0);
@@ -31,10 +78,64 @@
 	const MAX_SCALE = 8;
 	const STEP = 1.25;
 
+	let activeAnimation: Animation | null = null;
+	let closeFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+	let entrancePlayed = false;
+
+	const finishClose = () => {
+		if (closeFallbackTimer !== null) {
+			clearTimeout(closeFallbackTimer);
+			closeFallbackTimer = null;
+		}
+		onClose?.();
+	};
+
 	const triggerClose = () => {
 		if (closing) return;
 		closing = true;
-		setTimeout(() => onClose?.(), 200);
+		activeAnimation?.cancel();
+		activeAnimation = null;
+
+		if (prefersReducedMotion() || !imgEl || typeof imgEl.animate !== 'function') {
+			finishClose();
+			return;
+		}
+
+		const targetRect = getOriginRect?.() ?? originRect;
+		const baseRect = getUntransformedRect(imgEl, { tx, ty, scale, rotation });
+		const fromTransform = formatViewTransform({ tx, ty, scale, rotation });
+		const delta = isRectInViewport(targetRect) ? computeFlipDelta(targetRect, baseRect) : null;
+
+		const duration = delta ? FLIP_CLOSE_DURATION : 220;
+		const keyframes: Keyframe[] = delta
+			? [
+					{ transform: fromTransform, opacity: '1', borderRadius: '3px' },
+					{
+						transform: formatFlipTransform(delta, resolveShortestUnwindAngle(rotation)),
+						opacity: '1',
+						borderRadius: '3px'
+					}
+				]
+			: [
+					{ transform: fromTransform, opacity: '1' },
+					{ transform: 'translate(0px, 0px) rotate(0deg) scale(0.92)', opacity: '0' }
+				];
+
+		let settled = false;
+		const done = () => {
+			if (settled) return;
+			settled = true;
+			finishClose();
+		};
+
+		const anim = imgEl.animate(keyframes, {
+			duration,
+			easing: FLIP_CLOSE_EASING,
+			fill: 'forwards'
+		});
+		activeAnimation = anim;
+		anim.finished.then(done, done);
+		closeFallbackTimer = setTimeout(done, duration + 80);
 	};
 
 	const zoomIn = () => {
@@ -228,34 +329,42 @@
 		}
 	};
 
-	// FLIP entrance animation
+	// FLIP entrance animation (runs once on mount, before first paint when image dimensions are ready)
 	$effect(() => {
-		if (!imgEl) return;
-		const raf = requestAnimationFrame(() => {
-			if (!imgEl) return;
-			let from: Keyframe;
-			if (originRect) {
-				const finalRect = imgEl.getBoundingClientRect();
-				const dx = originRect.left + originRect.width / 2 - (finalRect.left + finalRect.width / 2);
-				const dy = originRect.top + originRect.height / 2 - (finalRect.top + finalRect.height / 2);
-				const sx = originRect.width / finalRect.width;
-				const sy = originRect.height / finalRect.height;
-				from = {
-					transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`,
-					opacity: '0.85',
-					borderRadius: '3px'
-				};
-			} else {
-				from = { opacity: '0', transform: 'scale(0.92)', borderRadius: '3px' };
-			}
+		if (!imgEl || entrancePlayed) return;
+		entrancePlayed = true;
+		if (prefersReducedMotion() || typeof imgEl.animate !== 'function') return;
 
-			imgEl.animate(
-				[from, { transform: 'translate(0,0) scale(1)', opacity: '1', borderRadius: '3px' }],
+		const runEntrance = () => {
+			if (!imgEl || closing) return false;
+			const finalRect = imgEl.getBoundingClientRect();
+			if (finalRect.width <= 0 || finalRect.height <= 0) return false;
+			const delta = computeFlipDelta(originRect, finalRect);
+			const from: Keyframe = delta
+				? {
+						transform: formatFlipTransform(delta),
+						opacity: '0.92',
+						borderRadius: '3px'
+					}
+				: { opacity: '0', transform: 'scale(0.92)', borderRadius: '3px' };
+
+			activeAnimation = imgEl.animate(
+				[
+					from,
+					{ transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: '1', borderRadius: '3px' }
+				],
 				{
-					duration: 340,
-					easing: 'cubic-bezier(0.4, 0, 0.2, 1)'
+					duration: FLIP_OPEN_DURATION,
+					easing: FLIP_OPEN_EASING
 				}
 			);
+			return true;
+		};
+
+		if (runEntrance()) return;
+
+		const raf = requestAnimationFrame(() => {
+			runEntrance();
 		});
 		return () => cancelAnimationFrame(raf);
 	});
@@ -276,6 +385,12 @@
 		document.removeEventListener('mouseup', handleMouseUp);
 		document.documentElement.style.overflow = '';
 		clearTimeout(hintTimer);
+		if (closeFallbackTimer !== null) {
+			clearTimeout(closeFallbackTimer);
+			closeFallbackTimer = null;
+		}
+		activeAnimation?.cancel();
+		activeAnimation = null;
 	});
 
 	const zoomPercent = $derived(Math.round(scale * 100));
@@ -336,7 +451,8 @@
 		<img
 			bind:this={imgEl}
 			class="ip-img"
-			{src}
+			class:ip-img-placeholder={isPlaceholderActive}
+			src={displaySrc}
 			{alt}
 			style="transform: translate({tx}px, {ty}px) rotate({rotation}deg) scale({scale}); {glowStyle}"
 			draggable={false}
@@ -400,11 +516,7 @@
 	}
 
 	:global(.ip-closing .ip-backdrop) {
-		animation: ip-fade-out 200ms ease forwards;
-	}
-
-	:global(.ip-closing .ip-img) {
-		animation: ip-img-out 200ms ease forwards !important;
+		animation: ip-fade-out 280ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 	}
 
 	:global(.ip-closing .ip-toolbar),
@@ -493,11 +605,15 @@
 		border-radius: var(--radius-default);
 		object-fit: contain;
 		transition:
+			filter 260ms ease-out,
 			transform 180ms cubic-bezier(0.4, 0, 0.2, 1),
 			box-shadow 400ms ease;
 		user-select: none;
 		pointer-events: none;
 		will-change: transform;
+	}
+	:global(.ip-img-placeholder) {
+		filter: blur(4px);
 	}
 
 	/* Keyboard hint */
@@ -612,12 +728,6 @@
 		to {
 			opacity: 1;
 			transform: translateX(-50%) translateY(0);
-		}
-	}
-	@keyframes ip-img-out {
-		to {
-			opacity: 0;
-			transform: scale(0.94);
 		}
 	}
 </style>

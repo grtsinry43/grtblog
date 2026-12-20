@@ -4,6 +4,7 @@
 	import PageDetailHeader from './page-detail/PageDetailHeader.svelte';
 	import PageDetailMain from './page-detail/PageDetailMain.svelte';
 	import { extensionRefsCtx } from '#lib/shared/extensions/context.ts';
+	import { buildImageExtInfoState, imageExtInfoCtx } from '#lib/shared/markdown/image-ext-info.ts';
 	import { hasPresentation } from '#lib/shared/extensions/effect-runtime.ts';
 	import type { ExtensionResolvedRef } from '$shared/extensions';
 
@@ -27,6 +28,7 @@
 		return map;
 	});
 
+	imageExtInfoCtx.mountModelData(() => buildImageExtInfoState(page.extInfo ?? null));
 	extensionRefsCtx.mountModelData(() => ({
 		contentType: preview ? 'preview' : 'page',
 		contentId: page.id,

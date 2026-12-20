@@ -13,6 +13,7 @@ import (
 	"github.com/grtsinry43/grtblog-v2/server/internal/domain/content"
 	"github.com/grtsinry43/grtblog-v2/server/internal/domain/identity"
 
+	mediaapp "github.com/grtsinry43/grtblog-v2/server/internal/app/media"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/moment"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/sysconfig"
 	"github.com/grtsinry43/grtblog-v2/server/internal/http/contract"
@@ -27,6 +28,7 @@ type MomentHandler struct {
 	userRepo    identity.Repository
 	sysCfg      *sysconfig.Service
 	extResolver contentExtensionResolver
+	mediaSvc    *mediaapp.Service
 }
 
 func NewMomentHandler(svc *moment.Service, contentRepo content.Repository, commentRepo domaincomment.CommentRepository, userRepo identity.Repository, sysCfg *sysconfig.Service) *MomentHandler {
@@ -42,6 +44,11 @@ func NewMomentHandler(svc *moment.Service, contentRepo content.Repository, comme
 // SetExtensionResolver configures optional ::: ext block resolution on responses.
 func (h *MomentHandler) SetExtensionResolver(resolver contentExtensionResolver) {
 	h.extResolver = resolver
+}
+
+// SetMediaService configures optional local image ext_info enrichment on save.
+func (h *MomentHandler) SetMediaService(svc *mediaapp.Service) {
+	h.mediaSvc = svc
 }
 
 // CreateMoment godoc
@@ -70,6 +77,15 @@ func (h *MomentHandler) CreateMoment(c *fiber.Ctx) error {
 	extInfo, err := parseMomentExtInfo(req.ExtInfo)
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
+	}
+	if h.mediaSvc != nil {
+		extraImg := ""
+		if joined := joinImages(req.Image); joined != nil {
+			extraImg = *joined
+		}
+		if enriched, changed, _ := h.mediaSvc.EnrichContentExtInfo(req.Content, extraImg, extInfo, false); changed {
+			extInfo = enriched
+		}
 	}
 	presentation, err := validateContentPresentation(c.Context(), h.extResolver, req.Presentation, nil)
 	if err != nil {
@@ -156,6 +172,15 @@ func (h *MomentHandler) UpdateMoment(c *fiber.Ctx) error {
 	extInfo, err := parseMomentExtInfo(req.ExtInfo)
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
+	}
+	if h.mediaSvc != nil {
+		extraImg := ""
+		if joined := joinImages(req.Image); joined != nil {
+			extraImg = *joined
+		}
+		if enriched, changed, _ := h.mediaSvc.EnrichContentExtInfo(req.Content, extraImg, extInfo, false); changed {
+			extInfo = enriched
+		}
 	}
 	var presentation []byte
 	updatePresentation := false

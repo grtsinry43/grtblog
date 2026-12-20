@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
+	mediaapp "github.com/grtsinry43/grtblog-v2/server/internal/app/media"
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/page"
 	domaincomment "github.com/grtsinry43/grtblog-v2/server/internal/domain/comment"
 	"github.com/grtsinry43/grtblog-v2/server/internal/domain/content"
@@ -18,6 +19,7 @@ type PageHandler struct {
 	svc         *page.Service
 	commentRepo domaincomment.CommentRepository
 	extResolver contentExtensionResolver
+	mediaSvc    *mediaapp.Service
 }
 
 func NewPageHandler(svc *page.Service, commentRepo domaincomment.CommentRepository) *PageHandler {
@@ -30,6 +32,11 @@ func NewPageHandler(svc *page.Service, commentRepo domaincomment.CommentReposito
 // SetExtensionResolver configures optional ::: ext block resolution on responses.
 func (h *PageHandler) SetExtensionResolver(resolver contentExtensionResolver) {
 	h.extResolver = resolver
+}
+
+// SetMediaService configures optional local image ext_info enrichment on save.
+func (h *PageHandler) SetMediaService(svc *mediaapp.Service) {
+	h.mediaSvc = svc
 }
 
 // CreatePage godoc
@@ -58,6 +65,11 @@ func (h *PageHandler) CreatePage(c *fiber.Ctx) error {
 	extInfo, err := parseExtInfo(req.ExtInfo)
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
+	}
+	if h.mediaSvc != nil {
+		if enriched, changed, _ := h.mediaSvc.EnrichContentExtInfo(req.Content, "", extInfo, false); changed {
+			extInfo = enriched
+		}
 	}
 	presentation, err := validateContentPresentation(c.Context(), h.extResolver, req.Presentation, nil)
 	if err != nil {
@@ -134,6 +146,11 @@ func (h *PageHandler) UpdatePage(c *fiber.Ctx) error {
 	extInfo, err := parseExtInfo(req.ExtInfo)
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
+	}
+	if h.mediaSvc != nil {
+		if enriched, changed, _ := h.mediaSvc.EnrichContentExtInfo(req.Content, "", extInfo, false); changed {
+			extInfo = enriched
+		}
 	}
 	var presentation []byte
 	updatePresentation := false

@@ -1,4 +1,5 @@
 import type { ContentPresentation, ExtensionResolvedRef } from '$shared/extensions';
+import type { ContentExtInfo } from '#lib/shared/markdown/image-ext-info.ts';
 import type { TOCNode } from '#lib/shared/types/toc.ts';
 
 export type { TOCNode };
@@ -29,6 +30,7 @@ export type PageDetail = {
 	contentHash: string;
 	commentAreaId?: number | null;
 	shortUrl: string;
+	extInfo?: ContentExtInfo | null;
 	presentation?: ContentPresentation | null;
 	extensions?: ExtensionResolvedRef[];
 	isEnabled: boolean;

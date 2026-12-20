@@ -16,6 +16,7 @@ import (
 	"github.com/grtsinry43/grtblog-v2/server/internal/domain/identity"
 
 	"github.com/grtsinry43/grtblog-v2/server/internal/app/article"
+	mediaapp "github.com/grtsinry43/grtblog-v2/server/internal/app/media"
 	"github.com/grtsinry43/grtblog-v2/server/internal/http/contract"
 	"github.com/grtsinry43/grtblog-v2/server/internal/http/middleware"
 	"github.com/grtsinry43/grtblog-v2/server/internal/http/response"
@@ -31,6 +32,7 @@ type ArticleHandler struct {
 	postCacheRepo domainfed.FederatedPostCacheRepository
 	instanceRepo  domainfed.FederationInstanceRepository
 	extResolver   contentExtensionResolver
+	mediaSvc      *mediaapp.Service
 }
 
 func NewArticleHandler(svc *article.Service, contentRepo content.Repository, commentRepo domaincomment.CommentRepository, userRepo identity.Repository, apCfgSvc *sysconfig.Service, opts ...ArticleHandlerOption) *ArticleHandler {
@@ -64,6 +66,11 @@ func (h *ArticleHandler) SetExtensionResolver(resolver contentExtensionResolver)
 	h.extResolver = resolver
 }
 
+// SetMediaService configures optional local image ext_info enrichment on save.
+func (h *ArticleHandler) SetMediaService(svc *mediaapp.Service) {
+	h.mediaSvc = svc
+}
+
 // CreateArticle godoc
 // @Summary 创建文章
 // @Tags Article
@@ -90,6 +97,15 @@ func (h *ArticleHandler) CreateArticle(c *fiber.Ctx) error {
 	extInfo, err := parseExtInfo(req.ExtInfo)
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
+	}
+	if h.mediaSvc != nil {
+		cover := ""
+		if req.Cover != nil {
+			cover = *req.Cover
+		}
+		if enriched, changed, _ := h.mediaSvc.EnrichContentExtInfo(req.Content, cover, extInfo, false); changed {
+			extInfo = enriched
+		}
 	}
 	presentation, err := validateContentPresentation(c.Context(), h.extResolver, req.Presentation, nil)
 	if err != nil {
@@ -164,6 +180,15 @@ func (h *ArticleHandler) UpdateArticle(c *fiber.Ctx) error {
 	extInfo, err := parseExtInfo(req.ExtInfo)
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ParamsError, "extInfo格式错误", err)
+	}
+	if h.mediaSvc != nil {
+		cover := ""
+		if req.Cover != nil {
+			cover = *req.Cover
+		}
+		if enriched, changed, _ := h.mediaSvc.EnrichContentExtInfo(req.Content, cover, extInfo, false); changed {
+			extInfo = enriched
+		}
 	}
 	var presentation []byte
 	updatePresentation := false

@@ -1,10 +1,15 @@
 package handler
 
 import (
+	"bufio"
+	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 
@@ -72,6 +77,11 @@ func (h *UploadHandler) UploadFile(c *fiber.Ctx) error {
 // @Produce json
 // @Param page query int false "页码" default(1)
 // @Param pageSize query int false "每页数量" default(10)
+// @Param type query string false "文件类型筛选: picture|file"
+// @Param status query string false "资源状态筛选: all|ready|missing_thumbnail|missing_file"
+// @Param minSize query int false "最小文件体积（字节）"
+// @Param sortBy query string false "排序字段: created_at|size" default(created_at)
+// @Param sortOrder query string false "排序方向: desc|asc" default(desc)
 // @Success 200 {object} contract.UploadFileListRespEnvelope
 // @Security BearerAuth
 // @Router /uploads [get]
@@ -85,15 +95,29 @@ func (h *UploadHandler) ListUploads(c *fiber.Ctx) error {
 		pageSize = val
 	}
 
-	result, err := h.svc.List(c.Context(), page, pageSize)
+	var minSize int64
+	if rawMin := strings.TrimSpace(c.Query("minSize")); rawMin != "" {
+		if parsed, err := strconv.ParseInt(rawMin, 10, 64); err == nil && parsed > 0 {
+			minSize = parsed
+		}
+	}
+
+	filter := media.ListFilter{
+		Type:      strings.TrimSpace(c.Query("type")),
+		Status:    strings.TrimSpace(c.Query("status")),
+		MinSize:   minSize,
+		SortBy:    strings.TrimSpace(c.Query("sortBy")),
+		SortOrder: strings.TrimSpace(c.Query("sortOrder")),
+	}
+
+	result, err := h.svc.ListWithFilter(c.Context(), filter, page, pageSize)
 	if err != nil {
 		return response.NewBizErrorWithCause(response.ServerError, "获取文件列表失败", err)
 	}
 
 	items := make([]contract.UploadFileResp, len(result.Items))
 	for i, file := range result.Items {
-		thumbURL := h.svc.ThumbnailURLFor("/uploads" + file.Path)
-		items[i] = contract.ToUploadFileResp(file, false, thumbURL, nil)
+		items[i] = h.toUploadFileRespWithStatus(file, false, nil)
 	}
 
 	resp := contract.UploadFileListResp{
@@ -103,6 +127,18 @@ func (h *UploadHandler) ListUploads(c *fiber.Ctx) error {
 		Size:  result.Size,
 	}
 	return response.Success(c, resp)
+}
+
+func (h *UploadHandler) toUploadFileRespWithStatus(file media.UploadFile, duplicated bool, imgMeta *contract.UploadImageMeta) contract.UploadFileResp {
+	st := h.svc.InspectFileStatus(file)
+	item := contract.ToUploadFileResp(file, duplicated, st.ThumbnailURL, imgMeta)
+	item.DiskExists = st.DiskExists
+	item.HasThumbnail = st.HasThumbnail
+	item.IsWebP = st.IsWebP
+	item.Compressible = st.Compressible
+	item.Processing = st.Processing
+	item.OptimizationStatus = st.OptimizationStatus
+	return item
 }
 
 // SyncUploads godoc
@@ -224,4 +260,304 @@ func (h *UploadHandler) DownloadUpload(c *fiber.Ctx) error {
 	}
 
 	return c.Download(diskPath, file.Name)
+}
+
+// CompressUpload godoc
+// @Summary 压缩上传图片并替换原图
+// @Tags Upload
+// @Accept json
+// @Produce json
+// @Param id path int true "文件ID"
+// @Param request body contract.UploadCompressReq true "压缩参数"
+// @Success 200 {object} contract.UploadCompressRespEnvelope
+// @Security BearerAuth
+// @Router /upload/{id}/compress [post]
+func (h *UploadHandler) CompressUpload(c *fiber.Ctx) error {
+	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
+	if err != nil {
+		return response.NewBizErrorWithMsg(response.ParamsError, "无效的文件ID")
+	}
+
+	var req contract.UploadCompressReq
+	if err := c.BodyParser(&req); err != nil {
+		return response.NewBizErrorWithCause(response.ParamsError, "请求体解析失败", err)
+	}
+	if req.TargetSizeKB <= 0 && strings.TrimSpace(req.PreviewToken) == "" {
+		return response.NewBizErrorWithMsg(response.ParamsError, "目标大小（KB）必须大于 0")
+	}
+	convertToWebP := true
+	if req.ConvertToWebP != nil {
+		convertToWebP = *req.ConvertToWebP
+	}
+
+	result, err := h.svc.CompressWithToken(c.Context(), id, req.TargetSizeKB, convertToWebP, req.PreviewToken)
+	if err != nil {
+		switch {
+		case errors.Is(err, media.ErrUploadFileNotFound):
+			return response.NewBizErrorWithMsg(response.NotFound, "文件不存在")
+		case errors.Is(err, media.ErrNotImage),
+			errors.Is(err, media.ErrUnsupportedImageFormat),
+			errors.Is(err, media.ErrInvalidTargetSize):
+			return response.NewBizErrorWithMsg(response.ParamsError, err.Error())
+		case os.IsNotExist(err):
+			return response.NewBizErrorWithMsg(response.NotFound, "磁盘原文件不存在")
+		default:
+			return response.NewBizErrorWithCause(response.ServerError, "图片压缩失败", err)
+		}
+	}
+
+	resp := contract.UploadCompressResp{
+		File:               h.toUploadFileRespWithStatus(result.File, false, nil),
+		OriginalSize:       result.OriginalSize,
+		CompressedSize:     result.CompressedSize,
+		SavedBytes:         result.SavedBytes,
+		OriginalWidth:      result.OriginalWidth,
+		OriginalHeight:     result.OriginalHeight,
+		CompressedWidth:    result.CompressedWidth,
+		CompressedHeight:   result.CompressedHeight,
+		Quality:            result.Quality,
+		Lossless:           result.Lossless,
+		ReachedTarget:      result.ReachedTarget,
+		PSNR:               result.PSNR,
+		SSIM:               result.SSIM,
+		Skipped:            result.Skipped,
+		SkipReason:         result.SkipReason,
+		PathChanged:        result.PathChanged,
+		OldPublicURL:       result.OldPublicURL,
+		NewPublicURL:       result.NewPublicURL,
+		ReplacedReferences: result.ReplacedReferences,
+	}
+	msg := "图片压缩完成"
+	if result.Skipped {
+		msg = result.SkipReason
+	}
+	return response.SuccessWithMessage(c, resp, msg)
+}
+
+// PreviewCompressUpload godoc
+// @Summary 试压预览图片（不替换原图，返回画质对比指标与预览 token）
+// @Tags Upload
+// @Accept json
+// @Produce json
+// @Param id path int true "文件ID"
+// @Param request body contract.UploadCompressReq true "压缩参数"
+// @Success 200 {object} contract.UploadCompressPreviewRespEnvelope
+// @Security BearerAuth
+// @Router /upload/{id}/compress/preview [post]
+func (h *UploadHandler) PreviewCompressUpload(c *fiber.Ctx) error {
+	id, err := strconv.ParseInt(c.Params("id"), 10, 64)
+	if err != nil {
+		return response.NewBizErrorWithMsg(response.ParamsError, "无效的文件ID")
+	}
+
+	var req contract.UploadCompressReq
+	if err := c.BodyParser(&req); err != nil {
+		return response.NewBizErrorWithCause(response.ParamsError, "请求体解析失败", err)
+	}
+	if req.TargetSizeKB <= 0 {
+		return response.NewBizErrorWithMsg(response.ParamsError, "目标大小（KB）必须大于 0")
+	}
+	convertToWebP := true
+	if req.ConvertToWebP != nil {
+		convertToWebP = *req.ConvertToWebP
+	}
+
+	result, err := h.svc.PreviewCompress(c.Context(), id, req.TargetSizeKB, convertToWebP)
+	if err != nil {
+		switch {
+		case errors.Is(err, media.ErrUploadFileNotFound):
+			return response.NewBizErrorWithMsg(response.NotFound, "文件不存在")
+		case errors.Is(err, media.ErrNotImage),
+			errors.Is(err, media.ErrUnsupportedImageFormat),
+			errors.Is(err, media.ErrInvalidTargetSize):
+			return response.NewBizErrorWithMsg(response.ParamsError, err.Error())
+		case os.IsNotExist(err):
+			return response.NewBizErrorWithMsg(response.NotFound, "磁盘原文件不存在")
+		default:
+			return response.NewBizErrorWithCause(response.ServerError, "生成压缩预览失败", err)
+		}
+	}
+
+	previewURL := ""
+	if result.PreviewToken != "" {
+		previewURL = "/upload/compress-preview/" + result.PreviewToken
+	}
+	resp := contract.UploadCompressPreviewResp{
+		PreviewToken:     result.PreviewToken,
+		PreviewURL:       previewURL,
+		OriginalURL:      "/uploads" + result.File.Path,
+		OriginalSize:     result.OriginalSize,
+		CompressedSize:   result.CompressedSize,
+		SavedBytes:       result.SavedBytes,
+		OriginalWidth:    result.OriginalWidth,
+		OriginalHeight:   result.OriginalHeight,
+		CompressedWidth:  result.CompressedWidth,
+		CompressedHeight: result.CompressedHeight,
+		Quality:          result.Quality,
+		Lossless:         result.Lossless,
+		ReachedTarget:    result.ReachedTarget,
+		PSNR:             result.PSNR,
+		SSIM:             result.SSIM,
+		Format:           result.Format,
+		Skipped:          result.Skipped,
+		SkipReason:       result.SkipReason,
+	}
+	msg := "试压预览已生成"
+	if result.Skipped {
+		msg = result.SkipReason
+	}
+	return response.SuccessWithMessage(c, resp, msg)
+}
+
+// GetCompressPreviewImage godoc
+// @Summary 获取试压预览图片二进制内容
+// @Tags Upload
+// @Produce image/webp
+// @Param token path string true "预览 Token"
+// @Success 200 {file} any
+// @Security BearerAuth
+// @Router /upload/compress-preview/{token} [get]
+func (h *UploadHandler) GetCompressPreviewImage(c *fiber.Ctx) error {
+	token := strings.TrimSpace(c.Params("token"))
+	data, contentType, err := h.svc.GetCompressPreview(token)
+	if err != nil {
+		return response.NewBizErrorWithMsg(response.NotFound, "预览图已过期或不存在，请重新试压")
+	}
+	c.Set("Content-Type", contentType)
+	c.Set("Cache-Control", "no-store")
+	return c.Send(data)
+}
+
+// SyncUploadsStream godoc
+// @Summary 流式同步磁盘索引并自动补全缺失缩略图（SSE）
+// @Tags Upload
+// @Produce text/event-stream
+// @Success 200 {string} string "SSE 事件流"
+// @Security BearerAuth
+// @Router /uploads/sync/stream [post]
+func (h *UploadHandler) SyncUploadsStream(c *fiber.Ctx) error {
+	c.Set("Content-Type", "text/event-stream")
+	c.Set("Cache-Control", "no-cache")
+	c.Set("Connection", "keep-alive")
+	c.Set("X-Accel-Buffering", "no")
+
+	// SetBodyStreamWriter 在独立 goroutine 运行，需创建独立 context。
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+
+	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+		defer cancel()
+		err := h.svc.SyncAndOptimizeStream(ctx, func(ev mediaapp.SyncStreamEvent) error {
+			data, marshalErr := json.Marshal(ev)
+			if marshalErr != nil {
+				return marshalErr
+			}
+			if _, writeErr := fmt.Fprintf(w, "data: %s\n\n", data); writeErr != nil {
+				return writeErr
+			}
+			return w.Flush()
+		})
+		if err != nil {
+			errData, _ := json.Marshal(mediaapp.SyncStreamEvent{
+				Phase:   "error",
+				Action:  "error",
+				Message: err.Error(),
+			})
+			_, _ = fmt.Fprintf(w, "data: %s\n\n", errData)
+			_ = w.Flush()
+		}
+		_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
+		_ = w.Flush()
+	})
+	return nil
+}
+
+// BackfillThumbnails godoc
+// @Summary 为缺少缩略图的历史图片补生成缩略图
+// @Tags Upload
+// @Produce json
+// @Success 200 {object} contract.UploadBackfillThumbnailsRespEnvelope
+// @Security BearerAuth
+// @Router /uploads/thumbnails/backfill [post]
+func (h *UploadHandler) BackfillThumbnails(c *fiber.Ctx) error {
+	result, err := h.svc.BackfillThumbnails(c.Context())
+	if err != nil {
+		return response.NewBizErrorWithCause(response.ServerError, "补全缩略图失败", err)
+	}
+
+	resp := contract.UploadBackfillThumbnailsResp{
+		Total:     result.Total,
+		Generated: result.Generated,
+		Skipped:   result.Skipped,
+		Failed:    result.Failed,
+	}
+	return response.SuccessWithMessage(c, resp, "缩略图补全完成")
+}
+
+// ScanOrphans godoc
+// @Summary 扫描全站未被任何内容引用的孤儿上传文件
+// @Tags Upload
+// @Produce json
+// @Success 200 {object} contract.UploadOrphanScanRespEnvelope
+// @Security BearerAuth
+// @Router /uploads/orphans/scan [post]
+func (h *UploadHandler) ScanOrphans(c *fiber.Ctx) error {
+	result, err := h.svc.ScanOrphans(c.Context())
+	if err != nil {
+		return response.NewBizErrorWithCause(response.ServerError, "扫描孤儿文件失败", err)
+	}
+
+	items := make([]contract.UploadFileResp, len(result.Items))
+	for i, file := range result.Items {
+		items[i] = h.toUploadFileRespWithStatus(file, false, nil)
+	}
+
+	resp := contract.UploadOrphanScanResp{
+		TotalUploads: result.TotalUploads,
+		OrphanCount:  result.OrphanCount,
+		TotalBytes:   result.TotalBytes,
+		Items:        items,
+	}
+	return response.SuccessWithMessage(c, resp, "孤儿文件扫描完成")
+}
+
+// BackfillContentExtInfoStream godoc
+// @Summary 流式补全历史文章/手记/页面的图片优化元信息（SSE）
+// @Tags Upload
+// @Produce text/event-stream
+// @Success 200 {string} string "SSE 事件流"
+// @Security BearerAuth
+// @Router /uploads/ext-info/backfill/stream [post]
+func (h *UploadHandler) BackfillContentExtInfoStream(c *fiber.Ctx) error {
+	c.Set("Content-Type", "text/event-stream")
+	c.Set("Cache-Control", "no-cache")
+	c.Set("Connection", "keep-alive")
+	c.Set("X-Accel-Buffering", "no")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+
+	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+		defer cancel()
+		err := h.svc.BackfillContentExtInfoStream(ctx, func(ev mediaapp.ExtInfoBackfillEvent) error {
+			data, marshalErr := json.Marshal(ev)
+			if marshalErr != nil {
+				return marshalErr
+			}
+			if _, writeErr := fmt.Fprintf(w, "data: %s\n\n", data); writeErr != nil {
+				return writeErr
+			}
+			return w.Flush()
+		})
+		if err != nil {
+			errData, _ := json.Marshal(mediaapp.ExtInfoBackfillEvent{
+				Phase:   "error",
+				Action:  "error",
+				Message: err.Error(),
+			})
+			_, _ = fmt.Fprintf(w, "data: %s\n\n", errData)
+			_ = w.Flush()
+		}
+		_, _ = fmt.Fprintf(w, "data: [DONE]\n\n")
+		_ = w.Flush()
+	})
+	return nil
 }

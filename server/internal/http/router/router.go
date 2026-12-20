@@ -82,7 +82,12 @@ func Register(app *fiber.App, deps Dependencies) {
 
 	app.Get("/health/liveness", healthHandler.Liveness)
 	app.Get("/health/readiness", healthHandler.Readiness)
-	app.Static("/uploads", filepath.Join("storage", "uploads"))
+	uploadDir := strings.TrimSpace(deps.Config.Backup.UploadDir)
+	if uploadDir == "" {
+		uploadDir = filepath.Join("storage", "uploads")
+	}
+	app.Use("/uploads", uploadsWebPFallbackMiddleware(uploadDir))
+	app.Static("/uploads", uploadDir)
 
 	api := app.Group("/api")
 	v2 := api.Group("/v2")
@@ -273,6 +278,52 @@ func federationHTTPClient(deps Dependencies) *http.Client {
 		return deps.FederationHTTPClient
 	}
 	return fedinfra.NewSafeHTTPClient(10 * time.Second)
+}
+
+// uploadsWebPFallbackMiddleware 在请求旧后缀图片且原文件已转为 .webp 时，返回 301 重定向到同名 .webp，避免外链或残留缓存 404。
+func uploadsWebPFallbackMiddleware(uploadDir string) fiber.Handler {
+	cleanRoot := filepath.Clean(uploadDir)
+	return func(c *fiber.Ctx) error {
+		method := c.Method()
+		if method != fiber.MethodGet && method != fiber.MethodHead {
+			return c.Next()
+		}
+
+		rawPath := c.Path()
+		if !strings.HasPrefix(rawPath, "/uploads/") {
+			return c.Next()
+		}
+		sub := strings.TrimPrefix(rawPath, "/uploads")
+		cleanSub := path.Clean("/" + sub)
+		rel := strings.TrimPrefix(cleanSub, "/")
+		if rel == "" || strings.HasPrefix(rel, "..") {
+			return c.Next()
+		}
+
+		ext := strings.ToLower(path.Ext(rel))
+		switch ext {
+		case ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff":
+		default:
+			return c.Next()
+		}
+
+		origDisk := filepath.Join(cleanRoot, filepath.FromSlash(rel))
+		if info, err := os.Stat(origDisk); err == nil && !info.IsDir() {
+			return c.Next()
+		}
+
+		webpRel := strings.TrimSuffix(rel, path.Ext(rel)) + ".webp"
+		webpDisk := filepath.Join(cleanRoot, filepath.FromSlash(webpRel))
+		if info, err := os.Stat(webpDisk); err == nil && !info.IsDir() {
+			target := "/uploads/" + webpRel
+			if qs := string(c.Request().URI().QueryString()); qs != "" {
+				target += "?" + qs
+			}
+			return c.Redirect(target, fiber.StatusMovedPermanently)
+		}
+
+		return c.Next()
+	}
 }
 
 // registerAdminSPA serves the admin Vue SPA with client-side routing support.
