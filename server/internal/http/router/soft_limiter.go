@@ -35,6 +35,7 @@ type turnstileChallengePayload struct {
 }
 
 type rateCounterStore interface {
+	Get(ctx context.Context, key string) (int64, error)
 	Increment(ctx context.Context, key string, exp time.Duration) (int64, error)
 	Delete(ctx context.Context, keys ...string) error
 }
@@ -46,6 +47,17 @@ type redisRateCounterStore struct {
 
 func (s *redisRateCounterStore) fullKey(key string) string {
 	return s.prefix + "soft_rl:" + key
+}
+
+func (s *redisRateCounterStore) Get(ctx context.Context, key string) (int64, error) {
+	val, err := s.client.Get(ctx, s.fullKey(key)).Int64()
+	if err == redis.Nil {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return val, nil
 }
 
 func (s *redisRateCounterStore) Increment(ctx context.Context, key string, exp time.Duration) (int64, error) {
@@ -85,6 +97,18 @@ func newMemoryRateCounterStore() *memoryRateCounterStore {
 	return &memoryRateCounterStore{
 		entries: make(map[string]memoryCounterEntry),
 	}
+}
+
+func (s *memoryRateCounterStore) Get(_ context.Context, key string) (int64, error) {
+	now := time.Now()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	entry, ok := s.entries[key]
+	if !ok || (!entry.expiresAt.IsZero() && now.After(entry.expiresAt)) {
+		return 0, nil
+	}
+	return entry.count, nil
 }
 
 func (s *memoryRateCounterStore) Increment(_ context.Context, key string, exp time.Duration) (int64, error) {

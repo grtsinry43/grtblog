@@ -82,12 +82,6 @@ func Register(app *fiber.App, deps Dependencies) {
 
 	app.Get("/health/liveness", healthHandler.Liveness)
 	app.Get("/health/readiness", healthHandler.Readiness)
-	uploadDir := strings.TrimSpace(deps.Config.Backup.UploadDir)
-	if uploadDir == "" {
-		uploadDir = filepath.Join("storage", "uploads")
-	}
-	app.Use("/uploads", uploadsWebPFallbackMiddleware(uploadDir))
-	app.Static("/uploads", uploadDir)
 
 	api := app.Group("/api")
 	v2 := api.Group("/v2")
@@ -102,6 +96,16 @@ func Register(app *fiber.App, deps Dependencies) {
 		sysCfgSvc = sysconfig.NewService(sysCfgRepo, deps.Config.Turnstile, eventBus)
 	}
 	deps.SysConfig = sysCfgSvc
+
+	uploadDir := strings.TrimSpace(deps.Config.Backup.UploadDir)
+	if uploadDir == "" {
+		uploadDir = filepath.Join("storage", "uploads")
+	}
+	uploadsGuard := newUploadRateLimitGuard(deps)
+	app.Use("/uploads", uploadsGuard.Middleware())
+	app.Use("/uploads", uploadsWebPFallbackMiddleware(uploadDir))
+	app.Static("/uploads", uploadDir)
+	v2.Post("/uploads/challenge/verify", uploadsGuard.VerifyHandler)
 	wsManager := ws.NewManager(ws.Config{
 		CacheSize:       3,
 		RoomTTL:         30 * time.Second,

@@ -9,6 +9,11 @@
 		observeNearViewport
 	} from '#lib/shared/dom/image-interactions.ts';
 	import { getPaintedImageRect } from '#lib/shared/dom/flip-rect.ts';
+	import {
+		MAX_UPLOAD_CHALLENGE_RETRIES,
+		buildUploadRetryUrl,
+		handleUploadImageError
+	} from '#lib/shared/media/upload-challenge.ts';
 	import ImagePreview from './ImagePreview.svelte';
 
 	const {
@@ -50,6 +55,10 @@
 	let transitionSettled = $state(false);
 	let thumbLoaded = $state(false);
 	let thumbFailed = $state(false);
+	let originalRetry = $state(0);
+	let thumbRetry = $state(0);
+	let handlingOriginalChallenge = false;
+	let handlingThumbChallenge = false;
 	let zoomSrc = $state('');
 	let zoomPlaceholderSrc = $state<string | undefined>(undefined);
 	let zoomAlt = $state('');
@@ -63,6 +72,12 @@
 		if (!raw || raw === safeSrc || !isAllowedImageSrc(raw)) return '';
 		return raw;
 	});
+	const effectiveOriginalSrc = $derived(
+		originalRetry > 0 ? buildUploadRetryUrl(safeSrc, originalRetry) : safeSrc
+	);
+	const effectiveThumbSrc = $derived(
+		thumbSrc ? (thumbRetry > 0 ? buildUploadRetryUrl(thumbSrc, thumbRetry) : thumbSrc) : ''
+	);
 
 	const hasDimensions = $derived(Boolean(imageInfo?.width && imageInfo?.height));
 	const imageAspect = $derived(
@@ -152,6 +167,46 @@
 		}
 	};
 
+	const handleThumbError = async () => {
+		const targetSrc = effectiveThumbSrc;
+		const baseSrc = safeSrc;
+		if (!targetSrc || thumbRetry >= MAX_UPLOAD_CHALLENGE_RETRIES || handlingThumbChallenge) {
+			thumbFailed = true;
+			return;
+		}
+		handlingThumbChallenge = true;
+		try {
+			const recovered = await handleUploadImageError(targetSrc);
+			if (recovered && safeSrc === baseSrc) {
+				thumbRetry += 1;
+				return;
+			}
+			thumbFailed = true;
+		} finally {
+			handlingThumbChallenge = false;
+		}
+	};
+
+	const handleOriginalError = async () => {
+		const targetSrc = effectiveOriginalSrc;
+		const baseSrc = safeSrc;
+		if (!targetSrc || originalRetry >= MAX_UPLOAD_CHALLENGE_RETRIES || handlingOriginalChallenge) {
+			markOriginalLoaded();
+			return;
+		}
+		handlingOriginalChallenge = true;
+		try {
+			const recovered = await handleUploadImageError(targetSrc);
+			if (recovered && safeSrc === baseSrc) {
+				originalRetry += 1;
+				return;
+			}
+			markOriginalLoaded();
+		} finally {
+			handlingOriginalChallenge = false;
+		}
+	};
+
 	$effect(() => {
 		// src 切换时重置加载状态，默认仅展示主色占位，等待进入视口/临近视口 50% 再触发加载
 		const currentSrc = safeSrc;
@@ -159,6 +214,10 @@
 		clearSettleTimer();
 		thumbLoaded = false;
 		thumbFailed = false;
+		originalRetry = 0;
+		thumbRetry = 0;
+		handlingOriginalChallenge = false;
+		handlingThumbChallenge = false;
 		shouldLoad = false;
 		if (eager && imgEl && currentSrc && imgEl.complete && imgEl.naturalWidth > 0) {
 			originalLoaded = true;
@@ -244,16 +303,17 @@
 					class={contained
 						? 'md-img-thumb pointer-events-none absolute inset-0 block h-full w-full object-contain'
 						: 'md-img-thumb pointer-events-none absolute inset-0 block h-full w-full object-cover'}
-					src={thumbSrc}
+					src={effectiveThumbSrc}
 					alt=""
 					aria-hidden="true"
 					decoding="async"
+					data-upload-guard="managed"
 					data-thumb-loaded={thumbLoaded ? 'true' : 'false'}
 					onload={() => {
 						thumbLoaded = true;
 					}}
 					onerror={() => {
-						thumbFailed = true;
+						void handleThumbError();
 					}}
 				/>
 			{/if}
@@ -263,15 +323,18 @@
 					class={contained
 						? `md-img relative z-[1] block h-full w-full cursor-zoom-in object-contain transition-[filter,transform,opacity] duration-[400ms] ease-in-out ${className}`.trim()
 						: `md-img relative z-[1] block w-full cursor-zoom-in rounded-sm transition-[filter,transform,opacity] duration-[400ms] ease-in-out ${className}`.trim()}
-					src={safeSrc}
+					src={effectiveOriginalSrc}
 					{alt}
 					width={imageInfo?.width}
 					height={imageInfo?.height}
 					{decoding}
 					title={title || undefined}
+					data-upload-guard="managed"
 					data-loaded={originalLoaded ? 'true' : 'false'}
 					data-has-thumb={thumbSrc && !thumbFailed ? 'true' : 'false'}
-					onerror={markOriginalLoaded}
+					onerror={() => {
+						void handleOriginalError();
+					}}
 				/>
 			{/if}
 			<noscript>

@@ -14,7 +14,7 @@ import {
   NTag,
   useMessage,
 } from 'naive-ui'
-import { computed, h, onMounted, reactive, ref } from 'vue'
+import { computed, h, onMounted, reactive, ref, shallowRef } from 'vue'
 
 import TemplateEditor from '@/components/template-editor/TemplateEditor.vue'
 import {
@@ -37,11 +37,21 @@ const oauthLoading = ref(false)
 const oauthSaving = ref(false)
 const providers = ref<AdminOAuthProvider[]>([])
 
-const configDirty = ref(false)
+const turnstileDirty = shallowRef(false)
+const uploadGuardDirty = shallowRef(false)
 
-function handleConfigDirty(dirty: boolean) {
-  configDirty.value = dirty
-  emit('dirty-change', dirty)
+function emitDirtyState() {
+  emit('dirty-change', turnstileDirty.value || uploadGuardDirty.value)
+}
+
+function handleTurnstileDirty(dirty: boolean) {
+  turnstileDirty.value = dirty
+  emitDirtyState()
+}
+
+function handleUploadGuardDirty(dirty: boolean) {
+  uploadGuardDirty.value = dirty
+  emitDirtyState()
 }
 
 const formVisible = ref(false)
@@ -320,7 +330,17 @@ onMounted(fetchProviders)
       title="Turnstile 人机验证"
       description="Cloudflare Turnstile 验证配置"
       :filter-groups="['security/turnstile']"
-      :on-dirty-change="handleConfigDirty"
+      :on-dirty-change="handleTurnstileDirty"
+    />
+
+    <!-- Static upload image rate limit & CF challenge -->
+    <ConfigPanel
+      :list-fn="listSysConfigs"
+      :update-fn="updateSysConfigs"
+      title="静态图片防刷限流"
+      description="对 /uploads/ 静态图片按单图维度限流，超限时返回内嵌 Cloudflare Turnstile 的质询页（依赖上方 Turnstile 启用）"
+      :filter-groups="['security/uploadGuard']"
+      :on-dirty-change="handleUploadGuardDirty"
     />
 
     <!-- OAuth Providers -->

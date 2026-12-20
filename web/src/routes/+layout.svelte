@@ -21,6 +21,7 @@
 	import { uiState } from '#lib/shared/stores/ui.svelte.ts';
 	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
 	import { turnstileChallengeStore } from '#lib/shared/stores/turnstileChallengeStore.svelte.ts';
+	import { bindGlobalUploadImageGuard } from '#lib/shared/media/upload-challenge.ts';
 	import { presenceStore } from '#lib/features/presence/store.svelte.ts';
 	import { ownerStatusStore } from '#lib/features/owner-status/store.svelte.ts';
 	import { detailHeroBgSrc } from '#lib/shared/stores/detailHeroBg.ts';
@@ -286,6 +287,7 @@
 		};
 		window.addEventListener('error', handleWindowError);
 		window.addEventListener('unhandledrejection', handleUnhandledRejection);
+		const unbindUploadImageGuard = bindGlobalUploadImageGuard();
 
 		initTheme(theme);
 		consoleLogInfo();
@@ -312,6 +314,7 @@
 		return () => {
 			window.removeEventListener('error', handleWindowError);
 			window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+			unbindUploadImageGuard();
 			presenceStore.stop();
 			ownerStatusStore.stop();
 			siteHealthStore.stop();

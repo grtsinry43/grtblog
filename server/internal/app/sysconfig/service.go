@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	appEvent "github.com/grtsinry43/grtblog-v2/server/internal/app/event"
@@ -20,7 +21,23 @@ type Service struct {
 	repo             domainconfig.SysConfigRepository
 	defaultTurnstile config.TurnstileConfig
 	events           appEvent.Bus
+
+	uploadGuardMu        sync.RWMutex
+	uploadGuardCached    UploadRateLimitSettings
+	uploadGuardExpiresAt time.Time
 }
+
+// UploadRateLimitSettings 描述 /uploads/ 静态图片防刷限流配置。
+type UploadRateLimitSettings struct {
+	Enabled            bool
+	Window             time.Duration
+	MaxPerImagePerIP   int
+	MaxPerImagePerIPUA int
+	MaxTotalPerIP      int
+	ExcludeThumbnails  bool
+}
+
+const uploadRateLimitCacheTTL = 5 * time.Second
 
 func NewService(repo domainconfig.SysConfigRepository, defaults config.TurnstileConfig, events appEvent.Bus) *Service {
 	if events == nil {
@@ -105,6 +122,79 @@ func (s *Service) Turnstile(ctx context.Context) (turnstile.Settings, error) {
 		return settings, turnstile.ErrMissingSecret
 	}
 	return settings, nil
+}
+
+// UploadRateLimit 返回 /uploads/ 静态图片防刷限流配置（带 5s 短内存缓存，配置更新时立即失效）。
+func (s *Service) UploadRateLimit(ctx context.Context) UploadRateLimitSettings {
+	now := time.Now()
+	s.uploadGuardMu.RLock()
+	if now.Before(s.uploadGuardExpiresAt) {
+		cached := s.uploadGuardCached
+		s.uploadGuardMu.RUnlock()
+		return cached
+	}
+	s.uploadGuardMu.RUnlock()
+
+	settings := UploadRateLimitSettings{
+		Enabled:            false,
+		Window:             60 * time.Second,
+		MaxPerImagePerIP:   20,
+		MaxPerImagePerIPUA: 15,
+		MaxTotalPerIP:      200,
+		ExcludeThumbnails:  true,
+	}
+
+	readVal := func(key string) string {
+		cfg, err := s.repo.GetByKey(ctx, key)
+		if err != nil {
+			return ""
+		}
+		return strings.TrimSpace(cfg.Value)
+	}
+
+	if v := readVal("upload.rateLimit.enabled"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			settings.Enabled = b
+		}
+	}
+	if v := readVal("upload.rateLimit.windowSeconds"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 10 && n <= 3600 {
+			settings.Window = time.Duration(n) * time.Second
+		}
+	}
+	if v := readVal("upload.rateLimit.maxPerImagePerIP"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 1 && n <= 1000 {
+			settings.MaxPerImagePerIP = n
+		}
+	}
+	if v := readVal("upload.rateLimit.maxPerImagePerIPUA"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 1 && n <= 1000 {
+			settings.MaxPerImagePerIPUA = n
+		}
+	}
+	if v := readVal("upload.rateLimit.maxTotalPerIP"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 10000 {
+			settings.MaxTotalPerIP = n
+		}
+	}
+	if v := readVal("upload.rateLimit.excludeThumbnails"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			settings.ExcludeThumbnails = b
+		}
+	}
+
+	s.uploadGuardMu.Lock()
+	s.uploadGuardCached = settings
+	s.uploadGuardExpiresAt = now.Add(uploadRateLimitCacheTTL)
+	s.uploadGuardMu.Unlock()
+
+	return settings
+}
+
+func (s *Service) invalidateUploadGuardCache() {
+	s.uploadGuardMu.Lock()
+	s.uploadGuardExpiresAt = time.Time{}
+	s.uploadGuardMu.Unlock()
 }
 
 type HotArticleThresholds struct {
@@ -820,6 +910,7 @@ func (s *Service) UpdateConfigs(ctx context.Context, items []UpdateItem) ([]doma
 		return nil, err
 	}
 	if len(toUpsert) > 0 {
+		s.invalidateUploadGuardCache()
 		updatedKeys := make([]string, 0, len(toUpsert))
 		for _, item := range toUpsert {
 			updatedKeys = append(updatedKeys, item.Key)

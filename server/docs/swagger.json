@@ -8909,6 +8909,39 @@
                 }
             }
         },
+        "/uploads/challenge/verify": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Upload"
+                ],
+                "summary": "校验静态图片限流 Turnstile 质询并清零计数",
+                "parameters": [
+                    {
+                        "description": "Turnstile 校验请求",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/router.uploadChallengeVerifyReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.uploadChallengeVerifyResp"
+                        }
+                    }
+                }
+            }
+        },
         "/uploads/ext-info/backfill/stream": {
             "post": {
                 "security": [
@@ -17262,6 +17295,37 @@
                 },
                 "timestamp": {
                     "type": "string"
+                }
+            }
+        },
+        "router.uploadChallengeVerifyReq": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string"
+                },
+                "paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "token": {
+                    "type": "string"
+                }
+            }
+        },
+        "router.uploadChallengeVerifyResp": {
+            "type": "object",
+            "properties": {
+                "resetPaths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "verified": {
+                    "type": "boolean"
                 }
             }
         },
