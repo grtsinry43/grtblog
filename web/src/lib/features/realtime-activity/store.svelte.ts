@@ -40,10 +40,6 @@ class RealtimeActivityStore {
 		toast(copy.title, {
 			description: copy.description,
 			duration: 9000,
-			classes: {
-				actionButton:
-					'inline-flex min-w-[3.5rem] shrink-0 items-center justify-center whitespace-nowrap'
-			},
 			action: {
 				label: '去围观',
 				onClick: () => {

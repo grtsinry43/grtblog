@@ -15,7 +15,7 @@
 	interface Props {
 		moment: MomentDetail;
 		dateStr: string;
-		dateNo: string;
+		weekdayStr: string;
 		columnLabel: string;
 		columnSlug?: string;
 		onActiveAnchorChange: (anchor: string | null) => void;
@@ -25,7 +25,7 @@
 	let {
 		moment,
 		dateStr,
-		dateNo,
+		weekdayStr,
 		columnLabel,
 		columnSlug,
 		onActiveAnchorChange,
@@ -46,18 +46,46 @@
 	"
 	style:view-transition-name={`moment-${moment.id}`}
 >
+	<!-- Subtle washi-paper bookmark ribbon anchored flush to the paper's top edge -->
+	<div class="hidden md:block absolute top-0 right-10 z-20">
+		{#if columnSlug}
+			<a
+				href={resolvePath(buildColumnPath(columnSlug))}
+				class="moment-ribbon flex w-8 min-h-20 flex-col items-center justify-start border-x border-ink-200/70 bg-ink-100/85 px-1 pt-3.5 pb-5 text-cinnabar-700/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-cinnabar-50/90 hover:text-cinnabar-700 dark:border-ink-750/70 dark:bg-ink-800/75 dark:text-cinnabar-400/85 dark:hover:bg-ink-800 dark:hover:text-cinnabar-300"
+			>
+				<span
+					class="[writing-mode:vertical-rl] whitespace-nowrap font-serif text-[11px] font-medium tracking-[0.26em]"
+				>
+					{columnLabel}
+				</span>
+			</a>
+		{:else}
+			<div
+				class="moment-ribbon flex w-8 min-h-20 flex-col items-center justify-start border-x border-ink-200/70 bg-ink-100/85 px-1 pt-3.5 pb-5 text-cinnabar-700/80 shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] dark:border-ink-750/70 dark:bg-ink-800/75 dark:text-cinnabar-400/85"
+			>
+				<span
+					class="[writing-mode:vertical-rl] whitespace-nowrap font-serif text-[11px] font-medium tracking-[0.26em]"
+				>
+					{columnLabel}
+				</span>
+			</div>
+		{/if}
+	</div>
+
 	<div class="relative z-10">
 		<header class="mb-12 flex flex-col gap-6">
-			<div class="flex items-start justify-between gap-3 border-b border-ink-800/10 pb-4">
+			<div
+				class="flex items-center justify-between gap-3 border-b border-ink-200/70 pb-3.5 dark:border-ink-800/70"
+			>
 				<div
-					class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-ink-800/40 dark:text-ink-200/40"
+					class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-500 dark:text-ink-400"
 				>
-					<span>NO. {dateNo}</span>
-					<span>—</span>
-					<span class="font-serif text-cinnabar-500">手记</span>
-					<span>—</span>
-					<span>{dateStr}</span>
-					{#if showUpdated}<span class="text-ink-400/70"
+					<span class="font-mono tracking-[0.14em]">{dateStr}</span>
+					{#if weekdayStr}
+						<span aria-hidden="true" class="text-ink-300 dark:text-ink-600">·</span>
+						<span class="font-serif tracking-wide">{weekdayStr}</span>
+					{/if}
+					{#if showUpdated}<span class="font-serif text-ink-400/80 dark:text-ink-500"
 							>（更新于 {formatDateCN(moment.contentUpdatedAt)}）</span
 						>{/if}
 					<span class="md:hidden">
@@ -153,3 +181,9 @@
 		/>
 	</div>
 </div>
+
+<style>
+	.moment-ribbon {
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 7px), 0 100%);
+	}
+</style>

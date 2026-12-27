@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import { postDetailCtx } from '#lib/features/post/context.ts';
 	import { sameMetrics } from './selector-equals';
 	import { formatDateCN, isDifferentDay } from '#lib/shared/utils/date.ts';
 	import { calculateReadingTime, formatReadingTime } from '#lib/shared/utils/reading-time.ts';
-	import { ArrowLeft, Calendar, Clock } from 'lucide-svelte';
+	import { Calendar, Clock } from 'lucide-svelte';
 	import Icon from '@iconify/svelte';
-	import Button from '#lib/ui/primitives/button/Button.svelte';
 	import Badge from '#lib/ui/primitives/badge/Badge.svelte';
+	import DetailBreadcrumb, { type BreadcrumbItem } from '#lib/ui/detail/DetailBreadcrumb.svelte';
 	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
 	import TagList from '#lib/features/tag/components/TagList.svelte';
 	import { buildCategoryPath } from '#lib/shared/utils/content-path.ts';
@@ -31,50 +30,27 @@
 	const categoryShortUrlStore = postDetailCtx.selectModelData(
 		(data) => data?.categoryShortUrl ?? ''
 	);
-	const categoryLabelStore = $derived.by(() => {
-		const categoryName = ($categoryNameStore || '').trim();
-		return categoryName || '未分类';
-	});
+	const categoryLabel = $derived(($categoryNameStore || '').trim());
 	const readingTime = $derived(calculateReadingTime($contentStore));
-
-	function goBack() {
-		history.back();
-	}
+	const breadcrumbItems = $derived.by<BreadcrumbItem[]>(() => {
+		const items: BreadcrumbItem[] = [
+			{ label: '首页', href: '/' },
+			{ label: '文章', href: '/posts' }
+		];
+		if (categoryLabel) {
+			items.push({
+				label: categoryLabel,
+				href: $categoryShortUrlStore ? buildCategoryPath($categoryShortUrlStore) : undefined
+			});
+		}
+		return items;
+	});
 </script>
 
-{#snippet backContent()}
-	<ArrowLeft size={14} class="group-hover:-translate-x-1 transition-transform" />
-	<span>返回</span>
-{/snippet}
-
-<header class="max-w-4xl space-y-6">
-	<div class="flex items-center gap-4">
-		<Button
-			variant="ghost"
-			class="!h-auto !p-0 font-mono text-micro font-semibold tracking-[0.2em] text-ink-400 uppercase hover:!bg-transparent hover:text-ink-900 group"
-			onclick={goBack}
-			content={backContent}
-		/>
-		<div class="h-px w-6 bg-ink-200/50 dark:bg-ink-800/50"></div>
-	</div>
+<header class="max-w-4xl space-y-5">
+	<DetailBreadcrumb items={breadcrumbItems} />
 
 	<div class="space-y-4">
-		<div class="flex items-center gap-3">
-			<Badge variant="soft">文章</Badge>
-			{#if $categoryShortUrlStore}
-				<a
-					href={resolvePath(buildCategoryPath($categoryShortUrlStore))}
-					class="font-mono text-micro tracking-[0.3em] text-ink-400 uppercase hover:text-jade-600 dark:hover:text-jade-400 transition-colors"
-				>
-					{categoryLabelStore}
-				</a>
-			{:else}
-				<span class="font-mono text-micro tracking-[0.3em] text-ink-400 uppercase"
-					>{categoryLabelStore}</span
-				>
-			{/if}
-		</div>
-
 		<h1
 			class="font-serif text-2xl leading-[1.2] font-medium tracking-tight text-ink-950 md:text-3xl lg:text-4xl dark:text-ink-50"
 		>

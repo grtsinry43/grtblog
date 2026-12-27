@@ -6,6 +6,7 @@ import type {
 	GlobalNotificationRealtimeUpsertPayload
 } from '#lib/features/global-notification/types.ts';
 import GlobalNotificationToastBody from '#lib/features/global-notification/components/GlobalNotificationToastBody.svelte';
+import GlobalNotificationToastIcon from '#lib/features/global-notification/components/GlobalNotificationToastIcon.svelte';
 import { realtimeWSCore } from '#lib/shared/ws/realtime-core.ts';
 import { toast } from 'svelte-sonner';
 
@@ -229,6 +230,7 @@ class GlobalNotificationStore {
 		this.clearToast();
 		this.activeToastKey = toastKey;
 		this.activeToastId = toast('全站通知', {
+			icon: GlobalNotificationToastIcon,
 			description: GlobalNotificationToastBody,
 			componentProps: {
 				content: item.content,
@@ -241,10 +243,10 @@ class GlobalNotificationStore {
 			},
 			duration: Infinity,
 			closeButton: true,
-			class: 'min-w-[18rem] max-w-[30rem]',
+			class:
+				'border-l-2 border-l-jade-500 dark:border-l-jade-400 [&_[data-icon]]:text-jade-600 dark:[&_[data-icon]]:text-jade-400',
 			classes: {
-				toast: 'items-start',
-				description: 'pr-3 whitespace-pre-wrap'
+				description: 'whitespace-pre-wrap'
 			},
 			onDismiss: (dismissedToast) => {
 				const dismissedID = this.toastIDKey(dismissedToast.id);

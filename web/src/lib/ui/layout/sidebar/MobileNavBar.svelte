@@ -142,37 +142,27 @@
 
 <svelte:window bind:scrollY />
 
-<div
-	class="fixed z-50 flex justify-center transition-all ease-[cubic-bezier(0.23,1,0.32,1)] md:hidden"
-	class:duration-0={!isMobileMenuOpen && !isMenuAnimating}
-	class:duration-500={isMobileMenuOpen || isMenuAnimating}
-	class:top-0={isMobileMenuOpen}
-	class:inset-x-0={isMobileMenuOpen}
-	style:top={isMobileMenuOpen ? undefined : `${16 * (1 - navProgress)}px`}
-	style:left={isMobileMenuOpen ? undefined : `${16 * (1 - navProgress)}px`}
-	style:right={isMobileMenuOpen ? undefined : `${16 * (1 - navProgress)}px`}
->
+<div class="fixed inset-x-0 top-0 z-50 md:hidden">
 	<div
 		class="relative mx-auto w-full overflow-hidden transition-all ease-[cubic-bezier(0.23,1,0.32,1)]"
 		class:duration-0={!isMobileMenuOpen && !isMenuAnimating}
-		class:duration-500={isMobileMenuOpen || isMenuAnimating}
-		class:shadow-glass-lg={isMobileMenuOpen}
-		class:rounded-none={isMobileMenuOpen}
+		class:duration-300={isMobileMenuOpen || isMenuAnimating}
 		class:h-screen={isMobileMenuOpen}
-		style:border-radius={isMobileMenuOpen ? undefined : `${24 * (1 - navProgress)}px`}
 	>
-		<!-- Background Layer -->
+		<!-- Background Layer: fully transparent at scroll top so hero tint breathes through, fading into frosted warm paper + hairline on scroll -->
 		<div
-			class="shadow-glass absolute inset-0 bg-white/90 backdrop-blur-xl transition-all ease-[cubic-bezier(0.23,1,0.32,1)] dark:bg-ink-900/90"
+			class="absolute inset-0 border-b border-ink-200/70 transition-[height,opacity,background-color] ease-[cubic-bezier(0.23,1,0.32,1)] dark:border-ink-800/70 {isMobileMenuOpen
+				? 'border-b-0 bg-ink-50/92 backdrop-blur-xl dark:bg-ink-900/92'
+				: 'bg-ink-50/78 shadow-[0_1px_12px_rgba(28,25,23,0.04)] backdrop-blur-md backdrop-saturate-150 dark:bg-ink-900/76 dark:shadow-[0_1px_12px_rgba(0,0,0,0.24)]'}"
 			class:duration-0={!isMobileMenuOpen && !isMenuAnimating}
-			class:duration-500={isMobileMenuOpen || isMenuAnimating}
-			style:opacity={1}
+			class:duration-300={isMobileMenuOpen || isMenuAnimating}
+			style:opacity={isMobileMenuOpen ? 1 : navProgress}
 			style:height={isMobileMenuOpen ? '100vh' : '3.25rem'}
 			style:min-height={isMobileMenuOpen ? '100vh' : '3.25rem'}
 		></div>
 
 		<!-- 1. Collapsed Header -->
-		<div class="relative z-10 flex h-[3.25rem] items-center justify-between px-3">
+		<div class="relative z-10 flex h-[3.25rem] items-center justify-between px-4">
 			<!-- Left: Avatar & Title -->
 			<div class="flex items-center gap-3 overflow-hidden">
 				<button
@@ -552,13 +542,7 @@
 		scrollbar-width: none;
 	}
 
-	.shadow-glass {
-		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
-	}
 	.shadow-glass-lg {
 		box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
-	}
-	:global(.dark) .shadow-glass {
-		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 	}
 </style>

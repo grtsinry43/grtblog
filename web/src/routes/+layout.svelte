@@ -421,7 +421,7 @@
 	<main
 		class="page-wrapper mx-auto {page.url.pathname.startsWith('/timeline')
 			? 'max-w-none px-0 py-0'
-			: 'max-w-300 px-4 sm:px-6 lg:px-8 py-10 md:py-16'}"
+			: 'max-w-300 px-4 sm:px-6 lg:px-8 pt-18 pb-10 md:py-16'}"
 	>
 		<div class="content-container min-h-[60vh]">
 			{@render children()}

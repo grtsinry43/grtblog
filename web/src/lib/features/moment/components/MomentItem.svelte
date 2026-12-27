@@ -77,68 +77,75 @@
 	"
 	>
 		<!--
-			Cover: one fixed-ratio frame, so one photo and ten photos read the same.
-			Two layers of the same URL — a sharp image that dissolves early and a
-			blurred copy that dissolves late — give the sharp → blur → paper falloff
-			with a single filter instead of four backdrop-filter layers.
+			Ambient wash: subtle, heavily blurred echo of the cover hue bleeding softly
+			into the top paper surface, while the inset print itself stays 100% crisp.
 		-->
 		{#if hasImages}
 			<div
-				class="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-ink-50 dark:bg-ink-950/40"
+				aria-hidden="true"
+				class="moment-ambient-mask pointer-events-none absolute inset-x-0 top-0 h-[56%] overflow-hidden"
 			>
 				<img
 					src={coverSrc}
 					alt=""
-					aria-hidden="true"
-					class="moment-cover-blur absolute inset-0 h-full w-full object-cover"
+					class="h-full w-full scale-125 object-cover opacity-[0.14] blur-3xl saturate-150 dark:opacity-[0.18]"
 					loading={priority ? 'eager' : 'lazy'}
 					decoding="async"
 					draggable={false}
 				/>
-				<img
-					src={coverSrc}
-					alt={moment.title}
-					class="moment-cover relative h-full w-full object-cover group-hover:scale-[1.03]"
-					loading={priority ? 'eager' : 'lazy'}
-					fetchpriority={priority ? 'high' : 'auto'}
-					decoding="async"
-					draggable={false}
-					use:imageLazy
-				/>
-				{#if images.length > 1}
-					<span
-						class="absolute right-3 bottom-3 rounded-full border border-white/10 bg-ink-950/55 px-2 py-0.5 font-mono text-micro tracking-[0.12em] text-ink-50/90"
-					>
-						{images.length} 张
-					</span>
-				{/if}
+			</div>
+
+			<!-- Inset photo print: clean frame with paper margins and zero overlays -->
+			<div class="relative z-[2] shrink-0 px-3.5 pt-3.5">
+				<div
+					class="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-ink-100/80 shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-ink-900/[0.06] dark:bg-ink-900/70 dark:ring-white/[0.08]"
+				>
+					<img
+						src={coverSrc}
+						alt={moment.title}
+						class="moment-cover h-full w-full object-cover group-hover:scale-[1.03]"
+						loading={priority ? 'eager' : 'lazy'}
+						fetchpriority={priority ? 'high' : 'auto'}
+						decoding="async"
+						draggable={false}
+						use:imageLazy
+					/>
+				</div>
+			</div>
+		{:else}
+			<!-- Vertical Column Label — signature bookmark ribbon for text-only cards -->
+			<div
+				class="absolute top-0 right-6 z-10 flex min-h-16 w-8 items-center justify-center border-x border-jade-500/10 bg-jade-500/5 px-1 py-2 dark:border-jade-500/10 dark:bg-jade-500/10"
+			>
+				<span
+					class="[writing-mode:vertical-rl] whitespace-nowrap font-serif text-[11px] font-bold tracking-[0.2em] text-jade-700 opacity-85 dark:text-jade-400"
+				>
+					{columnLabel}
+				</span>
 			</div>
 		{/if}
 
-		<!-- Vertical Column Label — translucent, hangs from the top edge over the cover -->
 		<div
-			class="absolute top-0 right-6 z-10 flex min-h-16 w-8 items-center justify-center border-x border-jade-500/10 bg-jade-500/5 px-1 pt-2 dark:border-jade-500/10 dark:bg-jade-500/10"
+			class="relative z-[2] flex flex-1 min-h-0 flex-col {hasImages ? 'px-5 pt-3.5 pb-5' : 'p-6'}"
 		>
-			<span
-				class="[writing-mode:vertical-rl] whitespace-nowrap font-serif text-[10px] font-bold uppercase tracking-[0.2em] text-jade-700 opacity-80 dark:text-jade-400"
-			>
-				{columnLabel}
-			</span>
-		</div>
-
-		<div class="relative z-[2] flex flex-col flex-1 min-h-0 p-6">
 			<!-- Top Meta -->
-			<div class="flex items-start justify-between mb-4 shrink-0">
+			<div class="flex items-start justify-between gap-3 {hasImages ? 'mb-2.5' : 'mb-4'} shrink-0">
 				<div class="flex flex-col gap-1">
-					<div class="flex items-center gap-2">
-						<span class="font-mono text-[10px] text-ink-400 dark:text-ink-500 tracking-wider">
+					<div class="flex items-center gap-1.5">
+						<span class="font-mono text-[11px] text-ink-400 dark:text-ink-500 tracking-wider">
 							{formattedDate}{#if showUpdated}<span class="text-ink-300 dark:text-ink-600 ml-1"
 									>（更新于 {formattedUpdatedDate}）</span
 								>{/if}
 						</span>
+						{#if images.length > 1}
+							<span class="font-mono text-[11px] text-ink-300 dark:text-ink-600">·</span>
+							<span class="font-mono text-[11px] text-ink-400 dark:text-ink-500 tracking-wider">
+								{images.length} 图
+							</span>
+						{/if}
 						{#if moment.isTop}
 							<span
-								class="inline-flex shrink-0 items-center gap-0.5 align-middle px-1 py-px text-[10px] font-mono font-normal tracking-wider text-jade-600 dark:text-jade-400"
+								class="inline-flex shrink-0 items-center gap-0.5 align-middle px-1 py-px text-[11px] font-mono font-normal tracking-wider text-jade-600 dark:text-jade-400"
 							>
 								<Pin size={9} strokeWidth={2} class="rotate-45" />
 							</span>
@@ -146,21 +153,29 @@
 					</div>
 					<div class="h-px w-8 bg-jade-500/30"></div>
 				</div>
+
+				{#if hasImages}
+					<span
+						class="shrink-0 font-serif text-[11px] tracking-[0.14em] text-jade-700/80 dark:text-jade-400/85"
+					>
+						{columnLabel}
+					</span>
+				{/if}
 			</div>
 
 			<!-- Title & Content Preview -->
-			<div class="flex-1 min-h-0 overflow-hidden flex flex-col gap-4 mt-2">
+			<div class="flex flex-1 min-h-0 flex-col gap-2.5 overflow-hidden">
 				<h3
-					class="font-serif font-bold text-lg text-ink-900 dark:text-ink-100 leading-relaxed group-hover:text-jade-600 dark:group-hover:text-jade-400 transition-colors duration-300 line-clamp-2"
+					class="shrink-0 font-serif font-bold text-[17px] leading-[1.45] text-ink-900 dark:text-ink-100 group-hover:text-jade-600 dark:group-hover:text-jade-400 transition-colors duration-300 line-clamp-2"
 				>
 					{moment.title}
 				</h3>
 
 				{#if moment.summary}
 					<p
-						class="text-[13px] text-ink-600 dark:text-ink-400 font-serif leading-loose {hasImages
+						class="shrink-0 font-serif text-[13px] leading-[1.7] text-ink-600 dark:text-ink-400 {hasImages
 							? 'line-clamp-2'
-							: 'line-clamp-4'} opacity-80"
+							: 'line-clamp-4'} opacity-85"
 					>
 						{moment.summary}
 					</p>
@@ -169,9 +184,9 @@
 
 			<!-- Bottom Actions/Decor -->
 			<div
-				class="mt-auto pt-4 shrink-0 border-t border-ink-100 dark:border-ink-800/50 flex items-center justify-between"
+				class="mt-auto pt-3 shrink-0 border-t border-ink-100 dark:border-ink-800/50 flex items-center justify-between"
 			>
-				<div class="flex items-center gap-3 text-[10px] font-mono text-ink-400">
+				<div class="flex items-center gap-3 text-[11px] font-mono text-ink-400">
 					<span class="flex items-center gap-1">
 						浏览 {moment.views}
 					</span>
@@ -197,35 +212,31 @@
 </div>
 
 <style>
-	/*
-	 * Sharp layer: dissolves early, so the blurred copy underneath takes over
-	 * towards the bottom edge.
-	 */
+	/* Soft vertical fade for the ambient background tint so it dissolves into card paper. */
+	.moment-ambient-mask {
+		-webkit-mask-image: linear-gradient(
+			to bottom,
+			#000 0%,
+			rgba(0, 0, 0, 0.45) 55%,
+			transparent 100%
+		);
+		mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
+	}
+
 	.moment-cover {
-		-webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 88%);
-		mask-image: linear-gradient(to bottom, #000 45%, transparent 88%);
 		transition:
 			opacity 0.5s ease,
 			filter 0.7s cubic-bezier(0.4, 0, 0.2, 1),
-			transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+			transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
 	/*
 	 * Server-rendered covers stay visible; once hydration marks an image as still
-	 * loading it waits blurred and transparent, then settles as a whole. With one
-	 * image per card there is no half-blurred strip any more.
+	 * loading it waits blurred and transparent, then settles as a whole.
 	 */
 	.moment-cover:global([data-loaded='false']) {
 		opacity: 0;
 		filter: blur(12px);
 		transform: scale(1.05);
-	}
-
-	/* Blurred layer: scaled up so the blur never exposes an edge, dissolves last. */
-	.moment-cover-blur {
-		filter: blur(24px) saturate(1.2);
-		transform: scale(1.1);
-		-webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
-		mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
 	}
 </style>

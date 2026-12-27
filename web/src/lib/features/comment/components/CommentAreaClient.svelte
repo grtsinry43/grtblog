@@ -207,41 +207,43 @@
 	</div>
 
 	{#if showFediverseSection}
-		<div class="mb-14 -mt-6">
+		<div class="mb-12 -mt-6">
 			<details class="group">
 				<summary
-					class="flex items-center gap-2 text-xs text-ink-800/50 dark:text-ink-200/50 hover:text-jade-600 dark:hover:text-jade-400 transition-colors font-serif tracking-wider cursor-pointer list-none outline-none"
+					class="inline-flex items-center gap-2 text-xs text-ink-500 dark:text-ink-400 hover:text-jade-600 dark:hover:text-jade-400 transition-colors font-serif tracking-wider cursor-pointer list-none outline-none"
 				>
-					<Globe size={12} />
+					<Globe size={13} strokeWidth={1.75} />
 					<span>在联邦宇宙 (Fediverse) 上互动</span>
 					<ChevronDown
-						size={12}
-						class="text-ink-400 group-open:rotate-180 transition-transform duration-300"
+						size={13}
+						class="text-ink-400 dark:text-ink-500 group-open:rotate-180 transition-transform duration-300"
 					/>
 				</summary>
 				<div
-					class="mt-4 p-5 bg-ink-50 dark:bg-ink-800/40 border border-ink-200 dark:border-ink-200/50 rounded-default animate-in slide-in-from-top-2 duration-300"
+					class="mt-3 rounded-default border border-ink-200/70 bg-ink-50/60 p-4 dark:border-ink-800/70 dark:bg-ink-900/40 animate-in slide-in-from-top-2 duration-300"
 				>
-					<div class="space-y-3">
+					<div class="space-y-3.5">
 						<div>
 							<label
 								for="fediverse-object-url"
-								class="block text-[10px] uppercase text-ink-800/40 dark:text-ink-200/40 mb-2 font-sans tracking-widest"
-								>ActivityPub 对象地址</label
+								class="mb-1.5 block font-serif text-[11px] tracking-wide text-ink-600 dark:text-ink-400"
 							>
+								ActivityPub 对象地址
+							</label>
 							<div
-								class="flex items-center gap-2 bg-white dark:bg-ink-900 border border-ink-200 dark:border-ink-200/30 p-2 rounded-default w-full"
+								class="flex h-9 w-full items-center gap-2 rounded-default border border-ink-200/80 bg-ink-0/80 pl-3 pr-1.5 transition-colors hover:border-ink-300 dark:border-ink-800 dark:bg-ink-950/60 dark:hover:border-ink-700"
 							>
 								<input
 									id="fediverse-object-url"
 									readonly
 									value={normalizedObjectUrl}
-									class="flex-1 bg-transparent text-xs font-mono text-ink-800 dark:text-ink-200 truncate text-left select-all outline-none border-none p-0"
+									class="min-w-0 flex-1 truncate border-none bg-transparent p-0 text-left font-mono text-[12px] text-ink-700 select-all outline-none dark:text-ink-300"
 								/>
 								<button
-									class="p-2 rounded-default transition-all duration-300 text-ink-400 hover:text-ink-900 dark:hover:text-ink-100 outline-none"
+									type="button"
+									class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-default text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-800 outline-none dark:text-ink-500 dark:hover:bg-ink-800 dark:hover:text-ink-100"
 									title={copied ? '已复制' : '复制'}
-									aria-label="复制 AP 对象地址"
+									aria-label="复制 ActivityPub 对象地址"
 									onclick={copyObjectUrl}
 								>
 									{#if copied}
@@ -251,30 +253,37 @@
 									{/if}
 								</button>
 							</div>
-							<div class="text-[10px] text-ink-400 dark:text-ink-500 mt-1">
+							<p class="mt-1.5 text-[11px] leading-relaxed text-ink-400 dark:text-ink-500">
 								复制此地址，在你的实例中搜索即可找到这篇内容。
-							</div>
+							</p>
 						</div>
 
-						<div>
+						<div class="border-t border-ink-200/50 pt-3.5 dark:border-ink-800/60">
 							<label
 								for="fediverse-instance-domain"
-								class="block text-[10px] uppercase text-ink-800/40 dark:text-ink-200/40 mb-2 font-sans tracking-widest"
-								>或输入你的实例域名，直接跳转互动</label
+								class="mb-1.5 block font-serif text-[11px] tracking-wide text-ink-600 dark:text-ink-400"
 							>
-							<div class="flex items-center gap-2">
+								或输入你的实例域名，直接跳转互动
+							</label>
+							<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
 								<input
 									id="fediverse-instance-domain"
 									type="text"
 									bind:value={instanceDomain}
+									onkeydown={(e) => {
+										if (e.key === 'Enter' && instanceDomain.trim()) {
+											e.preventDefault();
+											openOnInstance();
+										}
+									}}
 									placeholder="例如 mastodon.social"
-									class="flex-1 bg-white dark:bg-ink-900 border border-ink-200 dark:border-ink-200/30 p-2 rounded-default text-xs font-mono text-ink-800 dark:text-ink-200 outline-none placeholder:text-ink-300 dark:placeholder:text-ink-600"
+									class="h-9 min-w-0 flex-1 rounded-default border border-ink-200/80 bg-ink-0/80 px-3 font-mono text-[12px] text-ink-900 placeholder:text-ink-400 transition-colors outline-none hover:border-ink-300 focus:border-jade-500/60 focus:bg-ink-0 dark:border-ink-800 dark:bg-ink-950/60 dark:text-ink-100 dark:placeholder:text-ink-600 dark:hover:border-ink-700 dark:focus:border-jade-500/50 dark:focus:bg-ink-950"
 								/>
 								<button
 									type="button"
 									onclick={openOnInstance}
 									disabled={!instanceDomain.trim()}
-									class="px-3 py-2 bg-ink-900 dark:bg-ink-100 text-ink-50 dark:text-ink-900 text-xs rounded-default hover:bg-jade-600 dark:hover:bg-jade-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+									class="inline-flex h-9 shrink-0 items-center justify-center rounded-default bg-ink-900 px-4 font-serif text-xs tracking-wider text-ink-50 whitespace-nowrap transition-colors hover:bg-jade-600 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-ink-200 dark:text-ink-900 dark:hover:bg-jade-600 dark:hover:text-white"
 								>
 									在我的实例上互动
 								</button>

@@ -3,7 +3,7 @@
 	import { Calendar, Clock } from 'lucide-svelte';
 	import { formatDateCN, isDifferentDay } from '#lib/shared/utils/date.ts';
 	import { calculateReadingTime, formatReadingTime } from '#lib/shared/utils/reading-time.ts';
-	import Badge from '#lib/ui/primitives/badge/Badge.svelte';
+	import DetailBreadcrumb, { type BreadcrumbItem } from '#lib/ui/detail/DetailBreadcrumb.svelte';
 	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
 	import { RollingNumber } from '#lib/ui/animation/index.ts';
 
@@ -14,15 +14,20 @@
 	let { page }: Props = $props();
 	const readingTime = $derived(calculateReadingTime(page.content));
 	const showUpdated = $derived(isDifferentDay(page.createdAt, page.contentUpdatedAt));
+	const breadcrumbItems = $derived.by<BreadcrumbItem[]>(() => {
+		const items: BreadcrumbItem[] = [{ label: '首页', href: '/' }];
+		const slug = (page.shortUrl || '').trim();
+		if (slug) {
+			items.push({ label: slug, mono: true });
+		}
+		return items;
+	});
 </script>
 
-<header class="max-w-4xl space-y-6">
-	<div class="space-y-4">
-		<div class="flex items-center gap-3">
-			<Badge variant="soft">页面</Badge>
-			<span class="font-mono text-[10px] tracking-[0.3em] text-ink-400 uppercase">站点内容</span>
-		</div>
+<header class="max-w-4xl space-y-5">
+	<DetailBreadcrumb items={breadcrumbItems} />
 
+	<div class="space-y-4">
 		<h1
 			class="font-serif text-2xl leading-[1.2] font-medium tracking-tight text-ink-950 md:text-3xl lg:text-4xl dark:text-ink-50"
 		>
@@ -30,7 +35,7 @@
 		</h1>
 
 		<div
-			class="flex flex-wrap items-center gap-5 font-mono text-[10px] tracking-widest text-ink-400 uppercase"
+			class="flex flex-wrap items-center gap-5 font-mono text-micro tracking-widest text-ink-400 uppercase"
 		>
 			<span class="flex items-center gap-1.5">
 				<Calendar size={12} />

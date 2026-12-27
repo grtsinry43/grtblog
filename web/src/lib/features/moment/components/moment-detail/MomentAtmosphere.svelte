@@ -10,15 +10,18 @@
 
 {#if items.length}
 	<div
-		class="flex shrink-0 flex-wrap items-center justify-end gap-2 text-ink-800/45 dark:text-ink-200/45"
+		class="flex shrink-0 flex-wrap items-center justify-end gap-2 font-serif text-[11px] tracking-wide text-ink-500 dark:text-ink-400"
 		aria-label="手记发布时的天气与心情"
 	>
-		{#each items as item (item.kind)}
+		{#each items as item, index (item.kind)}
+			{#if index > 0}
+				<span aria-hidden="true" class="text-ink-300 dark:text-ink-600">·</span>
+			{/if}
 			<span
-				class="inline-flex items-center gap-1 rounded-full border border-ink-800/10 px-2 py-1 text-[10px] font-serif dark:border-ink-200/10"
+				class="inline-flex items-center gap-1"
 				title={`${item.kind === 'weather' ? '天气' : '心情'}：${item.label}`}
 			>
-				<DynamicLucideIcon name={item.icon} size={14} strokeWidth={1.5} />
+				<DynamicLucideIcon name={item.icon} size={13} strokeWidth={1.6} />
 				<span>{item.label}</span>
 			</span>
 		{/each}

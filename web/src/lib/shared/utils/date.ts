@@ -24,6 +24,16 @@ export const formatDateCompact = (value?: string): string => {
 	return `${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const WEEKDAYS_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
+
+/** Format as "周一".."周日" (Chinese short weekday). */
+export const formatWeekdayCN = (value?: string): string => {
+	if (!value) return '';
+	const d = new Date(value);
+	if (Number.isNaN(d.getTime())) return '';
+	return WEEKDAYS_CN[d.getDay()] ?? '';
+};
+
 /** Get Chinese season name from a date string. */
 export const getSeason = (value?: string): string => {
 	if (!value) return '';

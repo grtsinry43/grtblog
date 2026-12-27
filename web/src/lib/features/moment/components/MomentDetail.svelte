@@ -1,10 +1,8 @@
 <script lang="ts">
-	import { resolvePath } from '#lib/shared/utils/resolve-path.ts';
 	import type { MomentDetail } from '#lib/features/moment/types.ts';
 	import { ArrowLeft } from 'lucide-svelte';
 	import StickyHeader from '#lib/ui/common/StickyHeader.svelte';
-	import { formatDateCompact, formatDateDotted } from '#lib/shared/utils/date.ts';
-	import { buildColumnPath } from '#lib/shared/utils/content-path.ts';
+	import { formatDateDotted, formatWeekdayCN } from '#lib/shared/utils/date.ts';
 	import MomentDetailPaper from './moment-detail/MomentDetailPaper.svelte';
 	import MomentDetailTocSidebar from './moment-detail/MomentDetailTocSidebar.svelte';
 	import { extensionRefsCtx } from '#lib/shared/extensions/context.ts';
@@ -49,7 +47,7 @@
 	}));
 
 	const dateStr = $derived(formatDateDotted(moment.createdAt));
-	const dateNo = $derived(formatDateCompact(moment.createdAt));
+	const weekdayStr = $derived(formatWeekdayCN(moment.createdAt));
 	const columnLabel = $derived.by(() => {
 		const name = (moment.columnName || '').trim();
 		return name || '未分类手记';
@@ -96,36 +94,6 @@
 				<PageEffectHost presentation={moment.presentation} {articleEl} {scopeId} />
 			{/await}
 		{/if}
-		<!--
-			Column seal: translucent cinnabar with a hairline border — no shadow,
-			no bead, no bar — so it reads as stamped onto the paper instead of
-			clipped onto it. Height follows the label, so a long column name stays
-			in one column. Mobile hides it; the paper header carries a chip instead.
-		-->
-		<div
-			class="hidden md:flex absolute -top-4 right-6 md:right-12 z-20 flex-col items-center animate-settle"
-			style="animation-delay: 0.3s"
-		>
-			<div
-				class="w-10 md:w-12 min-h-16 px-1 py-3 rounded-sm border border-cinnabar-500/20 bg-cinnabar-500/5 dark:border-cinnabar-500/25 dark:bg-cinnabar-500/10 flex flex-col items-center justify-center"
-			>
-				{#if columnSlug}
-					<a
-						href={resolvePath(buildColumnPath(columnSlug))}
-						class="[writing-mode:vertical-rl] whitespace-nowrap text-[11px] font-serif font-bold text-cinnabar-500 tracking-[0.3em] opacity-80 hover:opacity-100 transition-opacity"
-					>
-						{columnLabel}
-					</a>
-				{:else}
-					<span
-						class="[writing-mode:vertical-rl] whitespace-nowrap text-[11px] font-serif font-bold text-cinnabar-500 tracking-[0.3em] opacity-80"
-					>
-						{columnLabel}
-					</span>
-				{/if}
-			</div>
-		</div>
-
 		<div
 			class="mb-6 px-4 md:px-0 opacity-60 hover:opacity-100 transition-opacity flex justify-between items-end"
 		>
@@ -141,7 +109,7 @@
 		<MomentDetailPaper
 			{moment}
 			{dateStr}
-			{dateNo}
+			{weekdayStr}
 			{columnLabel}
 			{columnSlug}
 			onContentRootChange={handleContentRootChange}
