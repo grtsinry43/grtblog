@@ -1,15 +1,73 @@
 <script lang="ts">
 	let { src }: { src: string } = $props();
 
-	const handleLoad = (e: Event) => {
-		const img = e.target as HTMLImageElement;
-		img.classList.add('hero-bg-loaded');
-	};
+	let canvasEl = $state<HTMLCanvasElement | null>(null);
+	let loaded = $state(false);
+	let loadToken = 0;
+
+	$effect(() => {
+		const currentSrc = src;
+		const canvas = canvasEl;
+		loadToken += 1;
+		const token = loadToken;
+		loaded = false;
+
+		if (!currentSrc || !canvas) return;
+
+		const img = new Image();
+		img.decoding = 'async';
+		img.onload = () => {
+			if (token !== loadToken || !canvasEl) return;
+			const natW = img.naturalWidth;
+			const natH = img.naturalHeight;
+			if (!natW || !natH) return;
+
+			const rect = canvasEl.getBoundingClientRect();
+			const targetRatio = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : 16 / 9;
+			const MAX_EDGE = 320;
+			const drawW = targetRatio >= 1 ? MAX_EDGE : Math.max(1, Math.round(MAX_EDGE * targetRatio));
+			const drawH = targetRatio >= 1 ? Math.max(1, Math.round(MAX_EDGE / targetRatio)) : MAX_EDGE;
+
+			canvasEl.width = drawW;
+			canvasEl.height = drawH;
+			const ctx = canvasEl.getContext('2d');
+			if (!ctx) return;
+
+			// Center-crop equivalent to CSS object-fit: cover
+			const imgRatio = natW / natH;
+			let sx = 0;
+			let sy = 0;
+			let sw = natW;
+			let sh = natH;
+			if (imgRatio > targetRatio) {
+				sw = natH * targetRatio;
+				sx = (natW - sw) / 2;
+			} else {
+				sh = natW / targetRatio;
+				sy = (natH - sh) / 2;
+			}
+			ctx.clearRect(0, 0, drawW, drawH);
+			ctx.drawImage(img, sx, sy, sw, sh, 0, 0, drawW, drawH);
+			loaded = true;
+		};
+		img.src = currentSrc;
+
+		return () => {
+			loadToken += 1;
+			img.onload = null;
+			img.onerror = null;
+		};
+	});
 </script>
 
 {#if src}
 	<div class="detail-hero-bg" aria-hidden="true">
-		<img {src} alt="" class="hero-bg-img" loading="eager" onload={handleLoad} />
+		<canvas
+			bind:this={canvasEl}
+			class="hero-bg-img"
+			class:hero-bg-loaded={loaded}
+			aria-hidden="true"
+		></canvas>
 		<!-- Progressive blur band at bottom for smooth dissolution -->
 		<div class="hero-blur-band">
 			<div class="hero-blur-layer hero-blur-1"></div>

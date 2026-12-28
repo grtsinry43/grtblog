@@ -29,16 +29,15 @@
 	});
 
 	let expanded = $state(false);
-	let measured = $state(false);
+	let hasInteracted = $state(false);
 	let innerEl: HTMLDivElement | null = $state(null);
-	let collapsedHeight = $state(0);
-	let expandedHeight = $state(0);
+	const isCollapsible = $derived(lineCount > 10);
 	const displayHeight = tweened(0, { duration: 220, easing: cubicOut });
 
-	const updateHeights = () => {
-		if (typeof window === 'undefined' || !innerEl) return;
+	const measureHeights = () => {
+		if (typeof window === 'undefined' || !innerEl) return null;
 		const pre = innerEl.querySelector('pre');
-		if (!pre) return;
+		if (!pre) return null;
 		const style = getComputedStyle(pre);
 		const lineHeightRaw = parseFloat(style.lineHeight);
 		const lineHeight = Number.isFinite(lineHeightRaw) ? lineHeightRaw : 20;
@@ -47,21 +46,30 @@
 		const paddingY = paddingTop + paddingBottom;
 		const fullHeight = innerEl.scrollHeight;
 		const clampedHeight = Math.min(fullHeight, lineHeight * 10 + paddingY);
-		collapsedHeight = lineCount > 10 ? clampedHeight : fullHeight;
-		expandedHeight = fullHeight;
-		measured = true;
-		displayHeight.set(expanded ? expandedHeight : collapsedHeight);
+		return {
+			collapsed: lineCount > 10 ? clampedHeight : fullHeight,
+			expanded: fullHeight
+		};
 	};
 
 	$effect(() => {
-		if (!inline) {
-			updateHeights();
-		}
+		void text;
+		expanded = false;
+		hasInteracted = false;
 	});
 
 	const toggleExpand = () => {
+		const heights = measureHeights();
+		if (!heights) {
+			expanded = !expanded;
+			return;
+		}
+		if (!hasInteracted) {
+			displayHeight.set(expanded ? heights.expanded : heights.collapsed, { duration: 0 });
+			hasInteracted = true;
+		}
 		expanded = !expanded;
-		displayHeight.set(expanded ? expandedHeight : collapsedHeight);
+		displayHeight.set(expanded ? heights.expanded : heights.collapsed, { duration: 220 });
 	};
 
 	let copied = $state(false);
@@ -137,15 +145,15 @@
 		</div>
 		<div class="md-codeblock__body">
 			<div
-				class={`code-wrap ${measured ? 'is-measured' : ''}`}
-				style:height={measured ? `${$displayHeight}px` : undefined}
+				class={`code-wrap ${isCollapsible && !hasInteracted ? 'is-collapsed-ssr' : ''} ${isCollapsible && hasInteracted ? 'is-measured' : ''}`.trim()}
+				style:height={isCollapsible && hasInteracted ? `${$displayHeight}px` : undefined}
 			>
 				<div class="code-inner" bind:this={innerEl}>
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 					{@html codeHtml}
 				</div>
 			</div>
-			{#if lineCount > 10}
+			{#if isCollapsible}
 				<div class="flex justify-center border-t border-ink-900/10 dark:border-white/10">
 					<button
 						class="px-4 py-2 text-xs font-semibold tracking-[0.18em] uppercase text-ink-500 transition-colors hover:text-ink-900 dark:text-ink-400 dark:hover:text-ink-100"
@@ -163,7 +171,7 @@
 	@reference "$routes/layout.css";
 
 	:global(.md-codeblock__body pre) {
-		@apply m-0 overflow-x-auto bg-transparent px-4 py-3 text-[13px];
+		@apply m-0 overflow-x-auto bg-transparent px-4 py-3 text-[13px] leading-[20px];
 		scrollbar-width: thin;
 		scrollbar-color: rgba(0, 0, 0, 0.12) transparent;
 	}
@@ -196,6 +204,11 @@
 
 	:global(.dark .md-codeblock__body pre)::-webkit-scrollbar-thumb:hover {
 		background: rgba(255, 255, 255, 0.25);
+	}
+
+	:global(.md-codeblock__body .code-wrap.is-collapsed-ssr) {
+		max-height: 224px;
+		@apply overflow-hidden;
 	}
 
 	:global(.md-codeblock__body .code-wrap.is-measured) {

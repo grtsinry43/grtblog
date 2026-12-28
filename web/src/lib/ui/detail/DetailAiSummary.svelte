@@ -10,6 +10,7 @@
 	let { summary }: Props = $props();
 
 	let isExpanded = $state(false);
+	let hasToggled = $state(false);
 	let contentHeight = $state(0);
 	const COLLAPSED_HEIGHT = 72;
 	const summaryHeight = spring(COLLAPSED_HEIGHT, { stiffness: 0.15, damping: 0.6 });
@@ -17,11 +18,21 @@
 	const collapsible = $derived(contentHeight > COLLAPSED_HEIGHT + 4);
 	const collapsed = $derived(collapsible && !isExpanded);
 
-	$effect(() => {
-		if (contentHeight === 0) return;
-		const target = collapsible ? (isExpanded ? contentHeight : COLLAPSED_HEIGHT) : contentHeight;
+	const toggleExpand = () => {
+		if (!collapsible) return;
 		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		summaryHeight.set(target, { hard: reduced || !collapsible });
+		if (!hasToggled) {
+			summaryHeight.set(COLLAPSED_HEIGHT, { hard: true });
+			hasToggled = true;
+		}
+		isExpanded = !isExpanded;
+		summaryHeight.set(isExpanded ? contentHeight : COLLAPSED_HEIGHT, { hard: reduced });
+	};
+
+	$effect(() => {
+		if (!hasToggled || contentHeight === 0) return;
+		const target = collapsible ? (isExpanded ? contentHeight : COLLAPSED_HEIGHT) : contentHeight;
+		summaryHeight.set(target, { hard: true });
 	});
 </script>
 
@@ -43,7 +54,7 @@
 		{#if collapsible}
 			<button
 				class="flex cursor-pointer items-center gap-1 select-none rounded-default px-1.5 py-1 -my-1 -mr-1.5 text-[11px] font-medium text-jade-700/80 transition-colors hover:text-jade-700 dark:text-jade-400/80 dark:hover:text-jade-400"
-				onclick={() => (isExpanded = !isExpanded)}
+				onclick={toggleExpand}
 				aria-expanded={isExpanded}
 				aria-controls="ai-summary-content"
 			>
@@ -57,8 +68,8 @@
 	</div>
 	<div
 		id="ai-summary-content"
-		class={`relative overflow-hidden will-change-[height] ${collapsed ? '[mask-image:linear-gradient(to_bottom,black_45%,transparent)]' : ''}`}
-		style:height="{$summaryHeight}px"
+		class={`relative overflow-hidden will-change-[height] ${!hasToggled ? 'max-h-[72px]' : ''} ${collapsed ? '[mask-image:linear-gradient(to_bottom,black_45%,transparent)]' : ''}`}
+		style:height={hasToggled ? `${$summaryHeight}px` : undefined}
 	>
 		<div
 			bind:clientHeight={contentHeight}

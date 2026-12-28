@@ -125,66 +125,55 @@
 	</a>
 {:else}
 	<a
-		class={`md-link relative inline-flex max-w-full flex-wrap items-center gap-x-[0.35em] gap-y-[0.15em] break-words [overflow-wrap:anywhere] no-underline ${className}`.trim()}
+		class={`md-link break-words [overflow-wrap:anywhere] no-underline ${className}`.trim()}
 		data-site={site || undefined}
 		href={href && !/^(https?:|mailto:|tel:|#|\/\/)/i.test(href) ? resolveHref(href) : href}
 		{title}
 		{rel}
 		{target}
 	>
-		<span class="relative z-[1] min-w-0 break-words [overflow-wrap:anywhere]"
-			>{@render children?.()}</span
-		>
-		{#if site}
-			<span
-				class="md-link__icon relative z-[1] inline-block h-[0.9em] w-[0.9em] shrink-0 rounded bg-cover bg-center bg-no-repeat opacity-75"
+		{@render children?.()}{#if site}<span
+				class="md-link__icon ml-[0.3em] inline-block h-[0.9em] w-[0.9em] align-[-0.12em] rounded bg-cover bg-center bg-no-repeat opacity-75"
 				aria-hidden="true"
 				style={iconStyle}
-			></span>
-		{/if}
+			></span>{/if}
 	</a>
 {/if}
 
 <style>
 	.md-link {
+		display: inline;
 		color: var(--color-ink-900);
+		background-image: linear-gradient(
+			color-mix(in srgb, var(--color-jade-300) 45%, transparent),
+			color-mix(in srgb, var(--color-jade-300) 45%, transparent)
+		);
+		background-repeat: no-repeat;
+		background-position: 0 100%;
+		background-size: 100% 30%;
+		border-radius: 2px;
+		box-decoration-break: clone;
+		-webkit-box-decoration-break: clone;
 		transition:
 			color 200ms cubic-bezier(0, 0.8, 0.13, 1),
-			transform 150ms ease;
+			background-size 200ms cubic-bezier(0, 0.8, 0.13, 1);
 		cursor: pointer;
 	}
 
 	:global(.dark) .md-link {
 		color: var(--color-ink-100);
-	}
-
-	.md-link::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		top: 70%;
-		z-index: 0;
-		background: color-mix(in srgb, var(--color-jade-300) 45%, transparent);
-		border-radius: 2px;
-		transition: top 200ms cubic-bezier(0, 0.8, 0.13, 1);
-	}
-
-	:global(.dark) .md-link::after {
-		background: color-mix(in srgb, var(--color-jade-700) 40%, transparent);
+		background-image: linear-gradient(
+			color-mix(in srgb, var(--color-jade-700) 40%, transparent),
+			color-mix(in srgb, var(--color-jade-700) 40%, transparent)
+		);
 	}
 
 	.md-link:hover {
 		color: var(--color-jade-900);
-		transform: translateY(-0.5px);
+		background-size: 100% 100%;
 	}
 
 	:global(.dark) .md-link:hover {
 		color: var(--color-jade-100);
-	}
-
-	.md-link:hover::after {
-		top: 0%;
 	}
 </style>

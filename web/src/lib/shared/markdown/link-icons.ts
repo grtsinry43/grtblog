@@ -9,6 +9,17 @@ type IconifyIconLike = {
 	height?: number;
 };
 
+type IconifyModuleLike = IconifyIconLike | { default?: IconifyIconLike };
+
+const unwrapIconData = (raw: IconifyModuleLike | null | undefined): IconifyIconLike | null => {
+	if (!raw || typeof raw !== 'object') return null;
+	if ('body' in raw && typeof raw.body === 'string') return raw;
+	if ('default' in raw && raw.default && typeof raw.default.body === 'string') {
+		return raw.default;
+	}
+	return null;
+};
+
 export type SiteKey = 'github' | 'bilibili' | 'leetcode' | 'internal';
 
 const siteKeys = new Set<SiteKey>(['github', 'bilibili', 'leetcode', 'internal']);
@@ -38,7 +49,7 @@ const getIconUrl = (site: SiteKey) => {
 	if (site === 'internal') return '';
 	const cached = iconCache.get(site);
 	if (cached) return cached;
-	const icon =
+	const raw =
 		site === 'github'
 			? github
 			: site === 'bilibili'
@@ -46,6 +57,7 @@ const getIconUrl = (site: SiteKey) => {
 				: site === 'leetcode'
 					? leetcode
 					: null;
+	const icon = unwrapIconData(raw as IconifyModuleLike | null);
 	if (!icon) return '';
 	const url = toDataUrl(icon);
 	iconCache.set(site, url);

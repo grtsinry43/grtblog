@@ -3,8 +3,7 @@
 	import { sameMetrics } from './selector-equals';
 	import { formatDateCN, isDifferentDay } from '#lib/shared/utils/date.ts';
 	import { calculateReadingTime, formatReadingTime } from '#lib/shared/utils/reading-time.ts';
-	import { Calendar, Clock } from 'lucide-svelte';
-	import Icon from '@iconify/svelte';
+	import { Calendar, Clock, Flame } from 'lucide-svelte';
 	import Badge from '#lib/ui/primitives/badge/Badge.svelte';
 	import DetailBreadcrumb, { type BreadcrumbItem } from '#lib/ui/detail/DetailBreadcrumb.svelte';
 	import ContentLikeButton from '#lib/features/analytics/components/ContentLikeButton.svelte';
@@ -63,7 +62,7 @@
 			>
 				{#if $isHotStore}
 					{#snippet hotIcon()}
-						<Icon icon="ph:fire-fill" class="size-4 text-cinnabar-500" />
+						<Flame class="size-3 fill-current text-cinnabar-500" />
 					{/snippet}
 					<Badge
 						variant="soft"
