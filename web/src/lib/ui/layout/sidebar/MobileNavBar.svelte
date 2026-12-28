@@ -181,6 +181,7 @@
 								alt="Author"
 								width="32"
 								height="32"
+								decoding="async"
 								class="h-full w-full object-cover"
 							/>
 						{:else}

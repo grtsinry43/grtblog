@@ -24,6 +24,9 @@
 				<img
 					src={siteAvatar}
 					alt="Author"
+					width="40"
+					height="40"
+					decoding="async"
 					class="h-10 w-10 rounded-default object-cover shadow-sm ring-1 ring-ink-200 dark:ring-ink-700"
 				/>
 			{:else}

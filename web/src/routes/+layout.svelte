@@ -20,6 +20,7 @@
 	import TurnstileChallengeWindow from '#lib/ui/common/TurnstileChallengeWindow.svelte';
 	import { uiState } from '#lib/shared/stores/ui.svelte.ts';
 	import { windowStore } from '#lib/shared/stores/windowStore.svelte.ts';
+	import { authModalStore } from '#lib/shared/stores/authModalStore.ts';
 	import { turnstileChallengeStore } from '#lib/shared/stores/turnstileChallengeStore.svelte.ts';
 	import { bindGlobalUploadImageGuard } from '#lib/shared/media/upload-challenge.ts';
 	import { presenceStore } from '#lib/features/presence/store.svelte.ts';
@@ -30,12 +31,12 @@
 	import SiteHealthBanner from '#lib/features/site-health/components/SiteHealthBanner.svelte';
 	import { resolvePresenceView } from '#lib/features/presence/resolve-view.ts';
 	import PresencePagesWindow from '#lib/features/presence/components/PresencePagesWindow.svelte';
-	import ThinkingCommentsWindow from '#lib/features/thinking/components/ThinkingCommentsWindow.svelte';
 	import { getToken } from '#lib/shared/token/index.ts';
 	import { getProfile } from '#lib/features/auth/api.ts';
 	import { userStore } from '#lib/shared/stores/userStore.ts';
 	import { get } from 'svelte/store';
 	import SiteEffectBootstrap from '#lib/shared/extensions/SiteEffectBootstrap.svelte';
+	import { scheduleIdle } from '#lib/shared/extensions/effect-runtime.ts';
 
 	function logClientRuntimeError(
 		kind: 'error' | 'unhandledrejection',
@@ -86,13 +87,10 @@
 		});
 	});
 
-	import '@fontsource/google-sans/400.css';
-	import '@fontsource/google-sans/500.css';
-	import '@fontsource/google-sans/700.css';
-	import '@fontsource/noto-serif-sc/400.css';
-	import '@fontsource/noto-serif-sc/500.css';
-	import '@fontsource/noto-serif-sc/600.css';
-	import '@fontsource/noto-serif-sc/700.css';
+	import '@fontsource/google-sans/latin-400.css';
+	import '@fontsource/google-sans/latin-500.css';
+	import '@fontsource/google-sans/latin-700.css';
+	import notoSerifCssUrl from '@fontsource-variable/noto-serif-sc/wght.css?url';
 	import '@fontsource-variable/victor-mono/index.css';
 	import { websiteInfoCtx } from '#lib/features/website-info/context.js';
 	import { resolveSeoMeta } from '#lib/shared/seo/metadata.ts';
@@ -191,7 +189,8 @@
 		const url = resolveHomeThemeConfig($websiteInfoStore).hero?.avatarUrl;
 		if (!url) return null;
 		try {
-			return new URL(url).origin;
+			const origin = new URL(url, page.url.origin).origin;
+			return origin !== page.url.origin ? origin : null;
 		} catch {
 			return null;
 		}
@@ -210,44 +209,7 @@
 	};
 	const siteFavicon = $derived.by(() => normalizeIconUrl($websiteInfoStore?.favicon) || favicon);
 	const siteFaviconType = $derived.by(() => inferIconMimeType(siteFavicon));
-
-	// Clip favicon to circle via Canvas
-	let circularFaviconUrl = $state('');
-	$effect(() => {
-		const src = siteFavicon;
-		if (!browser || !src) return;
-
-		let cancelled = false;
-		const size = 128;
-		const img = new Image();
-		img.crossOrigin = 'anonymous';
-		img.onload = () => {
-			if (cancelled) return;
-			try {
-				const canvas = document.createElement('canvas');
-				canvas.width = size;
-				canvas.height = size;
-				const ctx = canvas.getContext('2d');
-				if (!ctx) return;
-				ctx.beginPath();
-				ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-				ctx.closePath();
-				ctx.clip();
-				ctx.drawImage(img, 0, 0, size, size);
-				circularFaviconUrl = canvas.toDataURL('image/png');
-			} catch {
-				// Canvas tainted by CORS, keep original
-			}
-		};
-		img.src = src;
-		return () => {
-			cancelled = true;
-		};
-	});
-	const resolvedFavicon = $derived(circularFaviconUrl || siteFavicon);
-	const resolvedFaviconType = $derived(
-		circularFaviconUrl ? 'image/png' : siteFaviconType || undefined
-	);
+	let serifStylesheetReady = $state(false);
 	const thinkingWindowData = $derived((windowStore.data ?? {}) as ThinkingWindowData);
 
 	const seoMeta = $derived.by(() =>
@@ -290,10 +252,35 @@
 		const unbindUploadImageGuard = bindGlobalUploadImageGuard();
 
 		initTheme(theme);
+		serifStylesheetReady = true;
 		consoleLogInfo();
 		presenceStore.start();
 		ownerStatusStore.start();
 		siteHealthStore.start();
+
+		// Defer non-critical background notification & activity feeds until the browser is idle,
+		// without pulling @tanstack/svelte-query into the initial bundle.
+		let idleCancelled = false;
+		const stopBackgroundFeeds: Array<() => void> = [];
+		const cancelIdleFeeds = scheduleIdle(() => {
+			if (idleCancelled) return;
+			void Promise.all([
+				import('#lib/features/global-notification/store.svelte.ts'),
+				import('#lib/features/realtime-activity/store.svelte.ts')
+			])
+				.then(([{ globalNotificationStore }, { realtimeActivityStore }]) => {
+					if (idleCancelled) return;
+					globalNotificationStore.start();
+					realtimeActivityStore.start();
+					stopBackgroundFeeds.push(
+						() => globalNotificationStore.stop(),
+						() => realtimeActivityStore.stop()
+					);
+				})
+				.catch(() => {
+					/* background feeds are non-critical */
+				});
+		}, 1500);
 
 		// Auth bootstrap: imperatively check token and fetch profile.
 		// This replaces the old AuthBootstrap component, avoiding the race
@@ -312,6 +299,9 @@
 		}
 
 		return () => {
+			idleCancelled = true;
+			cancelIdleFeeds();
+			for (const stop of stopBackgroundFeeds) stop();
 			window.removeEventListener('error', handleWindowError);
 			window.removeEventListener('unhandledrejection', handleUnhandledRejection);
 			unbindUploadImageGuard();
@@ -346,6 +336,12 @@
 	});
 
 	$effect(() => {
+		if (!windowStore.isOpen && $authModalStore.open) {
+			authModalStore._reset();
+		}
+	});
+
+	$effect(() => {
 		if (!browser) return;
 
 		const report = resolvePresenceView(page.url.pathname, page.data);
@@ -356,13 +352,24 @@
 </script>
 
 <svelte:head>
+	<link rel="preload" as="style" href={notoSerifCssUrl} />
+	<link
+		rel="stylesheet"
+		data-font-serif
+		href={notoSerifCssUrl}
+		media={serifStylesheetReady ? 'all' : 'print'}
+		onload={() => (serifStylesheetReady = true)}
+	/>
+	<noscript>
+		<link rel="stylesheet" href={notoSerifCssUrl} />
+	</noscript>
 	{#if avatarOrigin}
 		<link rel="preconnect" href={avatarOrigin} crossorigin="anonymous" />
 		<link rel="dns-prefetch" href={avatarOrigin} />
 	{/if}
-	<link rel="icon" href={resolvedFavicon} type={resolvedFaviconType} />
-	<link rel="shortcut icon" href={resolvedFavicon} />
-	<link rel="apple-touch-icon" href={resolvedFavicon} />
+	<link rel="icon" href={siteFavicon} type={siteFaviconType || undefined} />
+	<link rel="shortcut icon" href={siteFavicon} />
+	<link rel="apple-touch-icon" href={siteFavicon} />
 	<title>{seoMeta.title}</title>
 	<link rel="canonical" href={seoMeta.canonicalUrl} />
 	<link rel="describedby" href={seoMeta.llmsUrl} type="text/markdown" />
@@ -393,7 +400,7 @@
 	<meta name="twitter:description" content={seoMeta.ogDescription} />
 	<meta name="twitter:image" content={seoMeta.ogImage} />
 	<script>
-		// Inline script to prevent theme flash (fallback before Svelte hydrates)
+		// Inline script to prevent theme flash and activate async serif font stylesheet before hydration
 		(function () {
 			try {
 				const theme = localStorage.getItem('theme') || 'system';
@@ -401,6 +408,22 @@
 					theme === 'dark' ||
 					(theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 				document.documentElement.classList.toggle('dark', isDark);
+			} catch (e) {}
+			try {
+				const serifLink = document.querySelector('link[data-font-serif]');
+				if (serifLink) {
+					if (serifLink.sheet) {
+						serifLink.media = 'all';
+					} else {
+						serifLink.addEventListener(
+							'load',
+							function () {
+								serifLink.media = 'all';
+							},
+							{ once: true }
+						);
+					}
+				}
 			} catch (e) {}
 		})();
 	</script>
@@ -448,14 +471,12 @@
 
 <SearchModal />
 <FloatingWindow>
-	<!-- Login branch: always mounted (hidden when inactive) to preserve QueryRoot/AuthClient state -->
-	<div hidden={windowStore.kind !== 'login'}>
+	{#if windowStore.kind === 'login'}
 		<QueryRoot
 			loader={() => import('#lib/features/auth/components/AuthClient.svelte')}
 			fallback={authFallback}
 		/>
-	</div>
-	{#if windowStore.kind === 'tag-contents'}
+	{:else if windowStore.kind === 'tag-contents'}
 		<QueryRoot
 			loader={() => import('#lib/features/tag/components/TagContentsWindow.svelte')}
 			loaderProps={{ tagId: windowStore.data?.id, tagName: windowStore.data?.name }}
@@ -467,12 +488,14 @@
 	{:else if windowStore.kind === 'presence-pages'}
 		<PresencePagesWindow />
 	{:else if windowStore.kind === 'thinking-comments'}
-		<ThinkingCommentsWindow
-			areaId={thinkingWindowData.areaId ?? null}
-			commentsCount={thinkingWindowData.commentsCount ?? 0}
-			thinkingId={thinkingWindowData.thinkingId ?? 0}
-			activityPubObjectId={thinkingWindowData.activityPubObjectId ?? null}
-		/>
+		{#await import('#lib/features/thinking/components/ThinkingCommentsWindow.svelte') then { default: ThinkingCommentsWindow }}
+			<ThinkingCommentsWindow
+				areaId={thinkingWindowData.areaId ?? null}
+				commentsCount={thinkingWindowData.commentsCount ?? 0}
+				thinkingId={thinkingWindowData.thinkingId ?? 0}
+				activityPubObjectId={thinkingWindowData.activityPubObjectId ?? null}
+			/>
+		{/await}
 	{:else if windowStore.kind === 'user-center'}
 		<QueryRoot
 			loader={() => import('#lib/features/user-center/components/UserCenterWindow.svelte')}
@@ -481,7 +504,7 @@
 		<QueryRoot loader={() => import('#lib/ui/share/SharePosterWindow.svelte')} />
 	{:else if windowStore.kind === 'turnstile-challenge'}
 		<TurnstileChallengeWindow />
-	{:else if windowStore.kind !== 'login'}
+	{:else}
 		<div class="flex flex-col gap-3"></div>
 	{/if}
 </FloatingWindow>
@@ -490,14 +513,6 @@
 
 <Toaster />
 <SiteEffectBootstrap />
-{#snippet globalNotificationFallback()}
-	<div></div>
-{/snippet}
-<QueryRoot
-	loader={() =>
-		import('#lib/features/global-notification/components/GlobalNotificationClient.svelte')}
-	fallback={globalNotificationFallback}
-/>
 {#snippet authFallback()}
 	<div></div>
 {/snippet}

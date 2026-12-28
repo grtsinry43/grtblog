@@ -141,8 +141,8 @@ export function useProfile(message: {
   const onBeforeUpload = async (options: { file: { file: File | null } }) => {
     const file = options.file.file
     if (!file) return false
-    if (file.size > 2 * 1024 * 1024) {
-      message.error('图片大小不能超过 2MB')
+    if (file.size > 15 * 1024 * 1024) {
+      message.error('原图大小不能超过 15MB')
       return false
     }
     const reader = new FileReader()

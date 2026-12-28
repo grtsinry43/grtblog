@@ -61,11 +61,11 @@ export async function generateSharePoster(content: SharePosterContent): Promise<
 
 	const titleSize = content.title.length > 34 ? 58 : content.title.length > 20 ? 66 : 76;
 	context.fillStyle = '#1f2925';
-	context.font = `700 ${titleSize}px "Noto Serif SC", "Songti SC", serif`;
+	context.font = `700 ${titleSize}px "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", serif`;
 	const titleBottom = drawWrappedText(context, content.title, 104, 340, 820, titleSize * 1.42, 5);
 
 	context.fillStyle = '#708078';
-	context.font = '400 30px "Noto Serif SC", "Songti SC", serif';
+	context.font = '400 30px "Noto Serif SC Variable", "Noto Serif SC", "Songti SC", serif';
 	const description = normalizeText(content.description);
 	const descriptionTop = Math.max(titleBottom + 68, 670);
 	if (description) {
@@ -176,12 +176,12 @@ function drawFooter(
 	drawFullUrl(context, content.url, 104, 1258, 650);
 
 	context.fillStyle = '#8a958f';
-	context.font = '400 18px "Noto Serif SC", serif';
+	context.font = '400 18px "Noto Serif SC Variable", "Noto Serif SC", serif';
 	context.fillText('循着链接，读完这一页', 104, 1388);
 
 	context.drawImage(qrCode, 826, 1230, 144, 144);
 	context.fillStyle = '#7f8b85';
-	context.font = '400 16px "Noto Serif SC", serif';
+	context.font = '400 16px "Noto Serif SC Variable", "Noto Serif SC", serif';
 	context.textAlign = 'center';
 	context.fillText('扫码阅读', 898, 1400);
 	context.textAlign = 'start';
@@ -272,12 +272,33 @@ function posterFilename(title: string): string {
 	return normalized || 'share-poster';
 }
 
+async function ensureSerifStylesheetReady(): Promise<void> {
+	const link = document.querySelector<HTMLLinkElement>('link[data-font-serif]');
+	if (!link) return;
+	if (link.media === 'print') {
+		link.media = 'all';
+	}
+	if (link.sheet) return;
+
+	await new Promise<void>((resolve) => {
+		const timer = setTimeout(resolve, 3000);
+		const done = () => {
+			clearTimeout(timer);
+			resolve();
+		};
+		link.addEventListener('load', done, { once: true });
+		link.addEventListener('error', done, { once: true });
+	});
+}
+
 async function loadPosterFonts(): Promise<void> {
 	if (!document.fonts) return;
 
+	await ensureSerifStylesheetReady();
+
 	const loadedFonts = await Promise.all([
-		document.fonts.load('700 76px "Noto Serif SC"', '分享卡片'),
-		document.fonts.load('400 30px "Noto Serif SC"', '根据本页内容生成'),
+		document.fonts.load('700 76px "Noto Serif SC Variable"', '分享卡片'),
+		document.fonts.load('400 30px "Noto Serif SC Variable"', '根据本页内容生成'),
 		document.fonts.load('400 24px "Google Sans"', 'GRtBlog'),
 		document.fonts.load('500 22px "Victor Mono Variable"', 'example.com/article')
 	]);

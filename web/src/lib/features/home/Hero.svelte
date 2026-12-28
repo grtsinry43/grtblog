@@ -62,30 +62,33 @@
 <div
 	class="hero-container min-h-[calc(100svh-5rem)] md:min-h-[calc(100svh-8rem)] flex flex-col justify-center w-full"
 >
-	<!-- [Desktop Version] -->
-	<div class="hidden md:flex flex-col gap-20">
-		<div class="hero-info flex justify-center gap-36">
+	<div class="flex flex-col items-center pt-8 md:items-stretch md:pt-0 md:gap-20">
+		<div class="hero-info flex flex-col items-center md:flex-row md:justify-center md:gap-36">
 			{#if avatarUrl}
-				<FadeIn y={24} duration={1000}>
-					<div class="hero-author-avatar relative z-10 w-fit">
+				<FadeIn y={20} duration={1000}>
+					<div class="hero-author-avatar relative z-10 mb-10 w-fit md:mb-0">
+						<div
+							class="absolute inset-0 -z-10 translate-x-2 translate-y-2 rounded-default border border-ink-200 md:hidden dark:border-ink-800"
+						></div>
 						<img
 							src={avatarUrl}
 							alt="Author"
 							width="184"
 							height="184"
 							fetchpriority="high"
-							class="h-46 w-46 rounded-default object-cover shadow-sm ring-1 ring-ink-200 dark:ring-ink-700"
+							decoding="async"
+							class="h-[110px] w-[110px] rounded-default object-cover shadow-sm ring-1 ring-ink-100 md:h-46 md:w-46 md:ring-ink-200 dark:ring-ink-800 md:dark:ring-ink-700"
 						/>
 					</div>
 				</FadeIn>
 			{/if}
-			<FadeIn y={20} duration={1000} delay={200}>
-				<div class="hero-welcome group">
-					<div class="hero-title-desktop font-mono leading-relaxed">
+			<FadeIn y={16} duration={1000} delay={200}>
+				<div class="hero-welcome group px-6 text-center md:px-0 md:text-left">
+					<div class="hero-title font-mono leading-relaxed tracking-tight md:tracking-normal">
 						{#each titleTemplate as node, idx (`${node.type}-${node.text ?? ''}-${idx}`)}
 							{#if node.type === 'br'}
 								<br />
-								<div class="mt-2 md:mt-4"></div>
+								<div class="hidden md:mt-4 md:block"></div>
 							{:else if node.type === 'code'}
 								<code class={resolveNodeClass(node)}>{node.text ?? ''}</code>
 							{:else if node.type === 'span'}
@@ -95,14 +98,17 @@
 							{/if}
 						{/each}
 					</div>
-					<p class="hero-subtitle mt-12 font-mono text-ink-500">
+					<p
+						class="hero-subtitle mt-4 font-mono text-[11px] leading-relaxed text-ink-500 md:mt-12 md:text-base"
+					>
 						{description}
 					</p>
 				</div>
 			</FadeIn>
 		</div>
 
-		<div class="flex flex-col gap-12 ml-4">
+		<!-- [Desktop Motto & Socials] -->
+		<div class="ml-4 hidden flex-col gap-12 md:flex">
 			<FadeIn y={16} duration={900} delay={400}>
 				<div
 					class="hero-motto font-serif text-2xl leading-relaxed text-ink-800 dark:text-ink-200"
@@ -125,55 +131,14 @@
 				</div>
 			</FadeIn>
 		</div>
-	</div>
 
-	<!-- [Mobile Version] -->
-	<div class="flex md:hidden flex-col items-center pt-8">
-		{#if avatarUrl}
-			<FadeIn y={15} duration={1000}>
-				<div class="relative mb-10">
-					<div
-						class="absolute inset-0 translate-x-2 translate-y-2 border border-ink-200 dark:border-ink-800 rounded-default -z-10"
-					></div>
-					<img
-						src={avatarUrl}
-						alt="Author"
-						width="110"
-						height="110"
-						fetchpriority="high"
-						class="h-[110px] w-[110px] rounded-default object-cover ring-1 ring-ink-100 dark:ring-ink-800 shadow-sm"
-					/>
-				</div>
-			</FadeIn>
-		{/if}
-
-		<FadeIn y={10} duration={1000} delay={200}>
-			<div class="text-center px-6 group">
-				<div class="hero-title-mobile font-mono tracking-tight leading-relaxed">
-					{#each titleTemplate as node, idx (`mobile-${node.type}-${node.text ?? ''}-${idx}`)}
-						{#if node.type === 'br'}
-							<br />
-						{:else if node.type === 'code'}
-							<code class={resolveNodeClass(node)}>{node.text ?? ''}</code>
-						{:else if node.type === 'span'}
-							<span class={resolveNodeClass(node)}>{node.text ?? ''}</span>
-						{:else}
-							<h1 class={resolveNodeClass(node)}>{node.text ?? ''}</h1>
-						{/if}
-					{/each}
-				</div>
-				<p class="text-[11px] font-mono text-ink-500 leading-relaxed mt-4">
-					{description}
-				</p>
-			</div>
-		</FadeIn>
-
-		<FadeIn y={8} duration={800} delay={400} class="mt-12">
+		<!-- [Mobile Socials] -->
+		<FadeIn y={8} duration={800} delay={400} class="mt-12 md:hidden">
 			<div class="flex items-center gap-5">
 				{#each socials as social, socialIdx (`mobile-${social.icon}-${social.href}-${socialIdx}`)}
 					<SocialItem icon={social.icon} name="" href={social.href} />
 					{#if socialIdx < socials.length - 1}
-						<span class="w-px h-3 bg-ink-200 dark:bg-ink-800"></span>
+						<span class="h-3 w-px bg-ink-200 dark:bg-ink-800"></span>
 					{/if}
 				{/each}
 			</div>
@@ -218,18 +183,19 @@
 		}
 	}
 
-	:global(.hero-title-desktop h1) {
+	:global(.hero-title h1) {
 		display: inline;
 	}
 
-	:global(.hero-title-mobile h1) {
-		display: inline;
-		font-size: 1.25rem;
-		font-weight: 700;
-	}
+	@media (max-width: 767px) {
+		:global(.hero-title h1) {
+			font-size: 1.25rem;
+			font-weight: 700;
+		}
 
-	:global(.hero-title-mobile code) {
-		font-size: 1rem;
+		:global(.hero-title code) {
+			font-size: 1rem;
+		}
 	}
 
 	/* 特别为移动端 SocialItem 去掉文字 */

@@ -10,7 +10,7 @@
 	--font-sans:
 		'Google Sans', system-ui, -apple-system, PingFang SC, 'Microsoft YaHei', Segoe UI, Roboto,
 		Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
-	--font-serif: 'Noto Serif SC', 'Georgia', serif;
+	--font-serif: 'Noto Serif SC Variable', 'Noto Serif SC', 'Songti SC', 'STSong', 'Georgia', serif;
 	--font-mono: 'Victor Mono Variable', 'JetBrains Mono', monospace;
 
 	/* Colors: Ink (Warm Grayscale) */

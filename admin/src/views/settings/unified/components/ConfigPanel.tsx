@@ -1,7 +1,7 @@
 import { NButton, NCard, NCollapse, NCollapseItem, NEmpty, NForm, NSpin, NTag } from 'naive-ui'
 import { computed, defineComponent, watch, type PropType, type Ref, type VNodeChild } from 'vue'
 
-import ConfigItem from '@/components/config/ConfigItem'
+import ConfigItem, { type ConfigItemCustomRenderer } from '@/components/config/ConfigItem'
 import { useInjection } from '@/composables'
 import { subtreeHasAnyVisibleField } from '@/composables/sysconfig-tree-visibility'
 import {
@@ -141,6 +141,10 @@ export default defineComponent({
     excludeGroups: { type: Array as PropType<string[]>, default: undefined },
     excludeRootItemKeys: { type: Array as PropType<string[]>, default: undefined },
     excludeItemKeys: { type: Array as PropType<string[]>, default: undefined },
+    customRenderers: {
+      type: Object as PropType<Record<string, ConfigItemCustomRenderer>>,
+      default: undefined,
+    },
     onDirtyChange: { type: Function as PropType<(dirty: boolean) => void>, default: undefined },
   },
   setup(props, { expose }) {
@@ -250,6 +254,7 @@ export default defineComponent({
                         valueMap={valueMap}
                         jsonBufferMap={jsonBufferMap}
                         visible={isItemVisible}
+                        customRenderers={props.customRenderers}
                       />
                     ))}
                   </NForm>
@@ -326,6 +331,7 @@ export default defineComponent({
                           valueMap={valueMap}
                           jsonBufferMap={jsonBufferMap}
                           visible={isItemVisible}
+                          customRenderers={props.customRenderers}
                         />
                       ))}
                     </NForm>

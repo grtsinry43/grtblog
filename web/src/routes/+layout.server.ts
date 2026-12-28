@@ -20,37 +20,36 @@ export const load: LayoutServerLoad = async (event) => {
 	const { fetch } = event;
 	trackISRDeps(event, 'layout:nav', 'layout:website-info');
 
-	let navMenus: NavMenuItem[] = [];
-	let websiteInfo: WebsiteInfoMap = {};
-	let healthData: HealthSSRData = { maintenance: false, healthMode: 'healthy', isDev: false };
-
-	try {
-		navMenus = await fetchNavMenuTree(fetch);
-		websiteInfo = await fetchWebsiteInfo(fetch);
-	} catch (error) {
-		console.error('Failed to load layout data:', error);
-	}
-
-	// Fetch health/readiness (non-blocking — defaults to healthy on failure).
-	try {
-		const baseURL = resolveInternalBaseURL();
-		const resp = await fetch(`${baseURL}/health/readiness`, {
+	const baseURL = resolveInternalBaseURL();
+	const [navMenus, websiteInfo, healthData] = await Promise.all([
+		fetchNavMenuTree(fetch).catch((error) => {
+			console.error('Failed to load nav menus:', error);
+			return [] as NavMenuItem[];
+		}),
+		fetchWebsiteInfo(fetch).catch((error) => {
+			console.error('Failed to load website info:', error);
+			return {} as WebsiteInfoMap;
+		}),
+		fetch(`${baseURL}/health/readiness`, {
 			signal: AbortSignal.timeout(2000)
-		});
-		if (resp.ok) {
-			const envelope = await resp.json();
-			const data = envelope?.data;
-			if (data) {
-				healthData = {
+		})
+			.then(async (resp): Promise<HealthSSRData> => {
+				if (!resp.ok) {
+					return { maintenance: false, healthMode: 'healthy', isDev: false };
+				}
+				const envelope = await resp.json();
+				const data = envelope?.data;
+				if (!data) {
+					return { maintenance: false, healthMode: 'healthy', isDev: false };
+				}
+				return {
 					maintenance: data.maintenance === true,
 					healthMode: typeof data.healthMode === 'string' ? data.healthMode : 'healthy',
 					isDev: data.isDev === true
 				};
-			}
-		}
-	} catch {
-		// Ignore — default to healthy.
-	}
+			})
+			.catch((): HealthSSRData => ({ maintenance: false, healthMode: 'healthy', isDev: false }))
+	]);
 
 	return {
 		navMenus,

@@ -44,6 +44,7 @@
     "@vueuse/core": "^14.4.0",
     "chroma-js": "^3.2.0",
     "codemirror": "^6.0.2",
+    "cropperjs": "^1.6.2",
     "echarts": "^6.1.0",
     "exifreader": "^4.49.0",
     "highlight.js": "^11.12.0",

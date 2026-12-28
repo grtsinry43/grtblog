@@ -64,9 +64,9 @@
 		"vitest": "^4.1.11"
 	},
 	"dependencies": {
+		"@fontsource-variable/noto-serif-sc": "^6.0.0",
 		"@fontsource-variable/victor-mono": "^5.3.0",
 		"@fontsource/google-sans": "^5.3.2",
-		"@fontsource/noto-serif-sc": "^5.3.1",
 		"@iconify/icons-simple-icons": "^1.2.74",
 		"@iconify/svelte": "^5.2.2",
 		"@iconify/utils": "^3.1.7",
