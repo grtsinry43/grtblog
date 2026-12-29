@@ -150,22 +150,22 @@
 	}
 
 	.hero-blur-1 {
-		backdrop-filter: blur(4px);
 		-webkit-backdrop-filter: blur(4px);
+		backdrop-filter: blur(4px);
 		-webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 40%, transparent 70%);
 		mask-image: linear-gradient(to bottom, transparent 0%, black 40%, transparent 70%);
 	}
 
 	.hero-blur-2 {
-		backdrop-filter: blur(12px);
 		-webkit-backdrop-filter: blur(12px);
+		backdrop-filter: blur(12px);
 		-webkit-mask-image: linear-gradient(to bottom, transparent 30%, black 65%, transparent 90%);
 		mask-image: linear-gradient(to bottom, transparent 30%, black 65%, transparent 90%);
 	}
 
 	.hero-blur-3 {
-		backdrop-filter: blur(24px);
 		-webkit-backdrop-filter: blur(24px);
+		backdrop-filter: blur(24px);
 		background: linear-gradient(
 			to bottom,
 			transparent 40%,

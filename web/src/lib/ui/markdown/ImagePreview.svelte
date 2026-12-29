@@ -509,8 +509,8 @@
 		border: 0;
 		padding: 0;
 		background: rgba(12, 10, 9, 0.88);
-		backdrop-filter: blur(8px);
 		-webkit-backdrop-filter: blur(8px);
+		backdrop-filter: blur(8px);
 		cursor: pointer;
 		animation: ip-fade-in 240ms ease forwards;
 	}
@@ -656,8 +656,8 @@
 		padding: 5px 10px;
 		border-radius: var(--radius-default);
 		background: rgba(28, 25, 23, 0.75);
-		backdrop-filter: blur(16px);
 		-webkit-backdrop-filter: blur(16px);
+		backdrop-filter: blur(16px);
 		border: 1px solid rgba(68, 64, 60, 0.35);
 		box-shadow:
 			0 4px 24px rgba(0, 0, 0, 0.35),

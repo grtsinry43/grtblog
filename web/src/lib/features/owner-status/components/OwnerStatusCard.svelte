@@ -236,8 +236,8 @@
 		container-type: inline-size;
 		container-name: status-card;
 		background: color-mix(in oklch, var(--color-paper) 78%, transparent);
-		backdrop-filter: blur(22px) saturate(145%);
 		-webkit-backdrop-filter: blur(22px) saturate(145%);
+		backdrop-filter: blur(22px) saturate(145%);
 		border: 1px solid color-mix(in oklch, var(--color-ink-900) 9%, transparent);
 		box-shadow:
 			inset 0 1px 0 rgb(255 255 255 / 0.8),
@@ -275,14 +275,14 @@
 			color-mix(in oklch, var(--color-jade-500) 18%, transparent) 46%,
 			transparent 74%
 		);
-		mask:
-			linear-gradient(#000 0 0) content-box,
-			linear-gradient(#000 0 0);
-		mask-composite: exclude;
-		-webkit-mask:
-			linear-gradient(#000 0 0) content-box,
-			linear-gradient(#000 0 0);
+		-webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+		-webkit-mask-clip: content-box, border-box;
+		-webkit-mask-origin: content-box, border-box;
 		-webkit-mask-composite: xor;
+		mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+		mask-clip: content-box, border-box;
+		mask-origin: content-box, border-box;
+		mask-composite: exclude;
 		transition: opacity 280ms ease;
 	}
 

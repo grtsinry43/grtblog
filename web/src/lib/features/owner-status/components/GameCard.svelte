@@ -261,8 +261,8 @@
 			color-mix(in oklch, var(--color-paper) 54%, var(--game-accent) 10%) 0%,
 			color-mix(in oklch, var(--color-paper) 64%, var(--game-accent) 7%) 100%
 		);
-		backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
 		-webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
+		backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
 		box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.52);
 		transition: transform 560ms
 			linear(0, 0.02 2%, 0.18 6%, 0.62 14%, 0.89 22%, 1.01 32%, 1.028 42%, 1.006 64%, 1);
@@ -274,8 +274,8 @@
 			color-mix(in oklch, var(--color-ink-950) 42%, var(--game-accent) 14%) 0%,
 			color-mix(in oklch, var(--color-ink-950) 56%, var(--game-accent) 9%) 100%
 		);
-		backdrop-filter: blur(24px) saturate(185%) brightness(0.9);
 		-webkit-backdrop-filter: blur(24px) saturate(185%) brightness(0.9);
+		backdrop-filter: blur(24px) saturate(185%) brightness(0.9);
 		box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
 	}
 
