@@ -16,6 +16,7 @@
 ## Stable
 
 <!-- stable:start -->
+- [v2.4.3](/releases/v2.4.3) - 2026-12-29 · stable
 - [v2.4.2](/releases/v2.4.2) - 2026-12-29 · stable
 - [v2.4.1](/releases/v2.4.1) - 2026-12-28 · stable
 - [v2.4.0](/releases/v2.4.0) - 2026-12-27 · stable
