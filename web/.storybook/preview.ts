@@ -1,4 +1,9 @@
 import type { Preview } from '@storybook/sveltekit';
+import '@fontsource/google-sans/latin-400.css';
+import '@fontsource/google-sans/latin-500.css';
+import '@fontsource/google-sans/latin-700.css';
+import '@fontsource-variable/noto-serif-sc/wght.css';
+import '@fontsource-variable/victor-mono/index.css';
 import '../src/routes/layout.css';
 
 const preview: Preview = {
